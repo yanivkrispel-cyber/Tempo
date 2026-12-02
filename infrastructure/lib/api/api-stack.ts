@@ -281,7 +281,9 @@ export class ApiStack extends Stack {
       stageName: "$default",
       autoDeploy: true,
       throttle: { rateLimit: 50, burstLimit: 100 },
-      detailedMetricsEnabled: true,
+      // Per-route metrics bill as custom metrics ($0.30 each a month past the free 10): about $2.50 a
+      // month here in Nov 2026. ADR-0021: off; the free per-API Count/4xx/5xx/Latency metrics stay.
+      detailedMetricsEnabled: false,
       accessLogSettings: {
         destination: new LogGroupLogDestination(accessLogGroup),
         format: ACCESS_LOG_FORMAT
