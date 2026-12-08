@@ -357,6 +357,61 @@ public sealed class IdentitySchemaTests(PostgresFixture postgres) : IClassFixtur
     }
 
     [Fact]
+    public async Task ProfileLookup_GivesRemovedAndSuspendedMembersTheirNameButNotTheirEmail()
+    {
+        // #631 (migration 0042): the studio keeps a former or suspended member's name for its lists and audit log,
+        // but no longer reads their email. The member always reads their own.
+        var db = await MigrateAndSeedAsync();
+        var removed = Guid.CreateVersion7();
+        var suspended = Guid.CreateVersion7();
+        var invited = Guid.CreateVersion7();
+        await using (var master = postgres.ConnectAsMaster(db.Name))
+        {
+            await master.OpenAsync();
+            foreach (var (user, email, name, status) in new[]
+            {
+                (removed, "removed@example.com", "Removed Member", "removed"),
+                (suspended, "suspended@example.com", "Suspended Member", "suspended"),
+                (invited, "invited@example.com", "Invited Member", "invited")
+            })
+            {
+                await ExecuteAsync(
+                    master,
+                    "INSERT INTO identity.user_accounts (id, status, email, email_verified, display_name, identity_synced_at, created_at, updated_at) VALUES ($1, 'active', $2, true, $3, now(), now(), now())",
+                    user,
+                    email,
+                    name);
+                await ExecuteAsync(
+                    master,
+                    "INSERT INTO organizations.memberships (organization_id, id, user_account_id, role, status, created_at, updated_at) VALUES ($1, $2, $3, 'client', $4, now(), now())",
+                    tenantA,
+                    Guid.CreateVersion7(),
+                    user,
+                    status);
+            }
+        }
+
+        var asked = new[] { userA, removed, suspended, invited };
+        async Task<string> ProfilesAsync(Guid caller)
+        {
+            var found = string.Empty;
+            await AsAsync(db, db.App, caller, tenantA, async connection =>
+                found = await ScalarAsync<string>(
+                    connection,
+                    "SELECT string_agg(coalesce(email, '-') || ' ' || coalesce(display_name, '-'), ', ' ORDER BY array_position($1, id)) FROM identity.find_account_profiles($1)",
+                    asked));
+            return found;
+        }
+
+        (await ProfilesAsync(userA)).Should().Be(
+            "a@example.com -, - Removed Member, - Suspended Member, invited@example.com Invited Member",
+            "the owner sees every member's name, and the email of active and invited members only");
+        (await ProfilesAsync(removed)).Should().Be(
+            "a@example.com -, removed@example.com Removed Member, - Suspended Member, invited@example.com Invited Member",
+            "a member always reads their own email");
+    }
+
+    [Fact]
     public async Task Platform_ReadsEveryAccountButNoSignInLinksAndChangesNoAccount()
     {
         var db = await MigrateAndSeedAsync();
