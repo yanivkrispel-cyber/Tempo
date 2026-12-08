@@ -344,7 +344,7 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
 ## The day after the sprint (2026-11-07, board #627)
 
 - **Kris was still resting, so Ofir's machine ran both lanes again**, [K] under KR-1, KR-2 and LR-1 to LR-5, on
-  Ofir's go. Kris still has to confirm or undo that, with KR-1. 13 PRs merged on 2026-11-07, six of them by [K]; every deploy green, no revert. `main` ends at `86f4c7e`;
+  Ofir's go. Kris still has to confirm or undo that, with KR-1. 13 PRs merged on 2026-11-07, seven of them by [K] and six by [O]; every deploy green, no revert. `main` ends at `86f4c7e`;
   no PR is open.
 - **Dependabot:** #621, #622 and #623 merged. #622 moved the image library the upload path uses, so
   `premium-live-check` ran on dev after its deploy: the avatar went through the real bucket and came back as webp.
