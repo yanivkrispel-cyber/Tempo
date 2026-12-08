@@ -233,7 +233,9 @@ jobs:
             echo "No OpenAPI files yet - nothing to validate."
             exit 0
           fi
-          npx --yes @redocly/cli@latest lint "${files[@]}"
+          # Exact version (SR-30, #567): @latest ran whatever was published that minute. Bump it by hand, at least a
+          # day after its release (the same rule as minimumReleaseAge).
+          npx --yes @redocly/cli@2.87.0 lint "${files[@]}"
 
       - name: Validate event schemas (if any exist yet)
         if: steps.changes.outputs.relevant == 'true'
@@ -272,8 +274,9 @@ jobs:
       - name: Static analysis (Semgrep OSS, new findings only)
         # Layer 1 (ADR-0025). Only findings that this PR adds fail the job:
         # --baseline-commit compares with the PR's base. Known ones are in #115.
+        # The image is pinned by digest (SR-30, #567); security-weekly.yml scans everything.
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          docker run --rm -e BASE_SHA -v "$PWD:/src" -w /src semgrep/semgrep:1.140.0 sh -c \
+          docker run --rm -e BASE_SHA -v "$PWD:/src" -w /src semgrep/semgrep:1.140.0@sha256:4372a1de903521f9f10f877b6caf15d150d17e1ca592582682c8d02b77cbd4f6 sh -c \
             'git config --global --add safe.directory /src && semgrep scan --config p/default --metrics=off --error --baseline-commit "$BASE_SHA"'

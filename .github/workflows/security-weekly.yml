@@ -1,0 +1,40 @@
+name: Weekly security scan
+
+# SR-32 (#567): the PR scans see only what a PR adds. gitleaks reads only the PR's
+# commits and Semgrep fails only on new findings (--baseline-commit), so a secret
+# or a finding already on main never turns anything red. This run reads all of
+# main once a week: gitleaks over the whole history, Semgrep over every file.
+# No secrets, no AWS: it only reads the repo.
+on:
+  schedule:
+    - cron: "17 4 * * 1" # Mondays 04:17 UTC
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-weekly
+  cancel-in-progress: true
+
+jobs:
+  full-scan:
+    name: Full secret and static-analysis scan of main
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # On schedule and workflow_dispatch, gitleaks-action scans the full history.
+      - name: Secret scan of the whole history (gitleaks)
+        uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Static analysis of every file (Semgrep OSS, no baseline)
+        if: always()
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src semgrep/semgrep:1.140.0@sha256:4372a1de903521f9f10f877b6caf15d150d17e1ca592582682c8d02b77cbd4f6 sh -c \
+            'git config --global --add safe.directory /src && semgrep scan --config p/default --metrics=off --error'
