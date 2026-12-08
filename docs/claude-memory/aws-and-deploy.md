@@ -21,6 +21,10 @@
 - Normal path: merge to `main`, then `.github/workflows/deploy-development.yml` builds, deploys and smoke-tests dev.
   Its last step is the install gate (`tools/scripts/pwa-check.mjs`, since 2026-10-18): a deploy whose apps lose
   their manifest `id` or the 192, 512 or maskable PNG icon goes red, because Android then won't install them.
+- Since 2026-12-08 (#558, SR-6) the workflow has a `build` job with no AWS token (publish, `pnpm install`, `cdk synth`,
+  `cdk.out` uploaded as an artifact) and a `deploy` job that alone holds `id-token: write`: it installs no project
+  dependency and runs only `cdk deploy --app cdk.out` (the CLI at the version `infrastructure/package.json` pins),
+  the migrator invoke and `smoke-test.mjs`. A new step that needs AWS goes in `deploy` and must not install packages.
 - Manual path (announce it first, never during a CI run): `cdk diff`, review it, then
   `npx cdk deploy 'TempoDev/*' --require-approval never` from `infrastructure/`. Set `COMMIT_SHA` or health
   reports `version=local`.

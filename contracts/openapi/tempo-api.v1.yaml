@@ -4523,7 +4523,11 @@ components:
       properties:
         id: { type: string, format: uuid, description: The membership id. }
         userAccountId: { type: string, format: uuid }
-        email: { type: string, format: email }
+        email:
+          type: string
+          description: >-
+            The member's sign-in email. Empty for a removed or suspended member: the studio keeps their name but no
+            longer reads their address (#631, migration 0042).
         displayName: { type: [string, "null"] }
         role:
           $ref: "#/components/schemas/Role"

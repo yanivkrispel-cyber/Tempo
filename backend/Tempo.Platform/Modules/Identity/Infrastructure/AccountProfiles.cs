@@ -31,7 +31,10 @@ public sealed class AccountProfiles(IDataSourceProvider dataSources) : IAccountP
         while (await reader.ReadAsync(cancellationToken))
         {
             var id = reader.GetGuid(0);
-            profiles[id] = new AccountProfile(id, reader.GetString(1), await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetString(2));
+            profiles[id] = new AccountProfile(
+                id,
+                await reader.IsDBNullAsync(1, cancellationToken) ? null : reader.GetString(1),
+                await reader.IsDBNullAsync(2, cancellationToken) ? null : reader.GetString(2));
         }
 
         return profiles;
