@@ -162,16 +162,19 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
+    # The Cloudflare token is not in the job's env (#559, SR-7): only the secrets check and the publish step get it, so
+    # `pnpm install`, the Vite builds and ts-node never see it. wrangler is a devDependency of infrastructure, so it
+    # comes from the lockfile (minimumReleaseAge, trustPolicy, audit), not from `npx --yes`.
     env:
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      WRANGLER_VERSION: "4.147.0"
       COGNITO_DOMAIN: https://tempo-dev-687239340846.auth.eu-central-1.amazoncognito.com
       ADMIN_PROJECT: tempo-studio-console
       CLIENT_PROJECT: tempo-members
     steps:
       - name: Check the Cloudflare secrets
         id: secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
             echo "::warning::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not set; the web apps were not published"
@@ -225,15 +228,19 @@ jobs:
       # Creates each Pages project on the first run; later runs find it.
       - name: Publish to Cloudflare Pages
         if: steps.secrets.outputs.ready == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          projects=$(npx --yes "wrangler@$WRANGLER_VERSION" pages project list)
+          wrangler() { pnpm --filter @tempo/infrastructure exec wrangler "$@"; }
+          projects=$(wrangler pages project list)
           for pair in "$ADMIN_PROJECT:apps/admin-web/dist" "$CLIENT_PROJECT:apps/client-web/dist"; do
             project="${pair%%:*}"
             dir="${pair#*:}"
             if ! echo "$projects" | grep -q "$project"; then
-              npx --yes "wrangler@$WRANGLER_VERSION" pages project create "$project" --production-branch main
+              wrangler pages project create "$project" --production-branch main
             fi
-            npx --yes "wrangler@$WRANGLER_VERSION" pages deploy "$dir"               --project-name "$project" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
+            wrangler pages deploy "$GITHUB_WORKSPACE/$dir"               --project-name "$project" --branch main --commit-hash "$GITHUB_SHA" --commit-dirty=true
           done
 
       # Each app answers on its own address, a deep link falls back to the app (no 404.html, so Pages serves
