@@ -416,7 +416,6 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | `docs/29` C-9 to C-13 | Defaults apply unless Kris objects |
 | Dev sign-up allow list (#97 option B) | Add a real pilot member's address or domain to `/tempo/dev/identity/sign-up-allow-list` before they sign up on dev (`docs/runbooks/dev-sign-up-allow-list.md`) |
 | Narrow the Cloudflare API token's scope (#559) | #662 keeps it to one step; the token's own permissions are set in Cloudflare |
-| Dependabot #661: `aws-actions/configure-aws-credentials` 6.3.0 to 6.3.2 | A workflow change that EV-2 does not cover (the OIDC login step); its other two pins came with #665 |
 | #96, #123 | Kris decides; nobody else touches them |
 | Consent texts (P-4) and the accountant/lawyer check (P-2) | Before the pilot; P-2 now also covers the health form's wording and its retention (docs/31) |
 | A production copy of the health data key | docs/31 section 15 |
