@@ -159,7 +159,12 @@ export function MembersPage() {
                 <tr key={member.id}>
                   <td>{nameOfMember(member)}</td>
                   <td data-label="מייל">
-                    <bdi className="tp-ltr">{member.email}</bdi>
+                    {member.email ? (
+                      <bdi className="tp-ltr">{member.email}</bdi>
+                    ) : (
+                      // The studio no longer reads a removed or suspended member's email (#631, #657).
+                      <span className="tp-muted">מוסתר</span>
+                    )}
                   </td>
                   <td data-label="תפקיד">{memberRole(member)}</td>
                   <td data-label="מצב">

@@ -13,8 +13,8 @@ import { systemRoleIds } from "../roles/catalog";
 type Member = Schemas["Member"];
 type InvitableRole = Schemas["InvitableRole"];
 
-export const nameOfMember = (member: Member) =>
-  member.displayName?.trim() || member.email.split("@")[0] || member.email;
+/** Since migration 0042 (#631) a removed or suspended member has email "", so one with no display name either gets a placeholder (#657). */
+export const nameOfMember = (member: Member) => member.displayName?.trim() || member.email.split("@")[0] || "ללא שם";
 
 function useMembersKey() {
   const { organizationId } = useStudio();

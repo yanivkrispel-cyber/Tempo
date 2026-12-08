@@ -169,3 +169,30 @@ describe("member actions", () => {
     expect(api.requests.some((request) => request.method === "DELETE" && request.url.endsWith(client.id))).toBe(true);
   });
 });
+
+describe("a member whose email the studio no longer reads (#657)", () => {
+  // Since migration 0042 (#631) a removed or suspended member comes back with email "". With no display name either,
+  // the row used to show an empty name and an empty email cell.
+  const hidden = member("0199e5a1-0000-7000-8000-000000000104", "client", {
+    displayName: null,
+    email: "",
+    status: "suspended",
+  });
+
+  it("names the row 'ללא שם' and says the email is hidden", async () => {
+    renderAs("owner", { [`GET ${base}`]: { items: [owner, hidden], nextBefore: null } });
+    const row = await rowOf("ללא שם");
+    expect(within(row).getByText("מוסתר")).toBeInTheDocument();
+    expect(within(row).getByRole("button", { name: "פעולות עבור ללא שם" })).toBeInTheDocument();
+  });
+
+  it("still names a member with an email but no display name by the email's first part", async () => {
+    const noName = member("0199e5a1-0000-7000-8000-000000000105", "client", {
+      displayName: null,
+      email: "maya@example.com",
+    });
+    renderAs("owner", { [`GET ${base}`]: { items: [owner, noName], nextBefore: null } });
+    const row = await rowOf("maya");
+    expect(within(row).getByText("maya@example.com")).toBeInTheDocument();
+  });
+});
