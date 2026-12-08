@@ -130,6 +130,20 @@ before `cdk deploy`.
    ```bash
    npx cdk bootstrap aws://687239340846/eu-central-1 --bootstrap-kms-key-id AWS_MANAGED_KEY
    ```
+   Then add the zero-cost lifecycle rule to the assets bucket (ADR-0021). Each
+   deploy uploads new Lambda bundles and nothing deletes the old ones: by
+   2 Dec 2026 they filled 8.6 GB and billed S3 storage. The rule expires an
+   asset 14 days after upload (CDK uploads it again when a deploy needs it)
+   and removes the old version a day later. A later `cdk bootstrap` can reset
+   the bucket's rules, so run this again after one:
+   ```bash
+   aws s3api put-bucket-lifecycle-configuration \
+     --bucket cdk-hnb659fds-assets-687239340846-eu-central-1 \
+     --lifecycle-configuration '{"Rules":[
+       {"ID":"CleanupOldVersions","Filter":{"Prefix":""},"Status":"Enabled","NoncurrentVersionExpiration":{"NoncurrentDays":30}},
+       {"ID":"AbortIncompleteMultipartUploads","Filter":{"Prefix":""},"Status":"Enabled","AbortIncompleteMultipartUpload":{"DaysAfterInitiation":1}},
+       {"ID":"TempoZeroCostExpireOldAssets","Filter":{"Prefix":""},"Status":"Enabled","Expiration":{"Days":14},"NoncurrentVersionExpiration":{"NoncurrentDays":1}}]}'
+   ```
 3. Deploy `TempoDev/GitHubOidc` once with administrator credentials so the
    deployment role exists before CI first tries to assume it. Stacks inside a
    Stage are selected by path; `TempoDev-GitHubOidc` matches no stack:

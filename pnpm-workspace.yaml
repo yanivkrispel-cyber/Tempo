@@ -31,3 +31,9 @@ trustPolicyExclude:
 # names the issue that removes it; nothing else goes here.
 auditConfig:
   ignoreGhsas: []
+# Security overrides: a dependency of a dependency held to its patched line. Remove each when every parent pulls the
+# patched version on its own.
+overrides:
+  # GHSA-ghv9-86vm-4v8m (critical), GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f (high), found 2026-12-08 (board #651).
+  # eslint, lint-staged and others pull 7.0.6; 7.1.x keeps the same API.
+  "cross-spawn@>=7.0.0 <7.1.1": ^7.1.1
