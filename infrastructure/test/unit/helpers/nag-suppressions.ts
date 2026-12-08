@@ -19,7 +19,8 @@ const LAMBDA_ROLES = [
   "Database/NeonUsageFunction/ServiceRole",
   "Messaging/OutboxWorkerFunction/Function/ServiceRole",
   "Edge/CanaryFunction/ServiceRole",
-  "Canary/CanaryFunction/ServiceRole"
+  "Canary/CanaryFunction/ServiceRole",
+  "Identity/SignUpAllowListFunction/ServiceRole"
 ];
 
 const TRACKED_IN_CFR4 = "Needs the custom domain and an ACM certificate; tracked in issue #241 (moved out of #109).";
