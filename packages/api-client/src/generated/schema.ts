@@ -3334,7 +3334,7 @@ export interface components {
             id: string;
             /** Format: uuid */
             userAccountId: string;
-            /** Format: email */
+            /** @description The member's sign-in email. Empty for a removed or suspended member: the studio keeps their name but no longer reads their address (#631, migration 0042). */
             email: string;
             displayName?: string | null;
             /**
