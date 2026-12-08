@@ -142,8 +142,8 @@ about 3.5 s before the first byte on a fully cold instance, under 1.3 s here bec
 | P3 F4 | Nothing tells the owner that a member joined and needs a pass | API: #599 (`joined_without_pass` card; a used-up card counts as no pass); the console card is #625 |
 | P3 F5 | A new room opens its map at once | kept: D20 is Ofir's decision |
 | P3 F6 | Toasts stack up | fix: #588 (three at most) |
-| P3 F7 | Booking toast not found by the test | fixed: #640 (board #651). A timetable booking in a room with a map says "נרשמת לשיעור. מכשיר 6 שמור לך."; `pilot-p3` now expects it |
-| P3 F8 | 19 clicks to the first class | product question for Kris and Ofir; options in `docs/42_First_Class_Clicks_Note.md` |
+| P3 F7 | Booking toast not found by the test | fixed: #640 (board #651). A timetable booking in a room with a map says "נרשמת לשיעור. מכשיר 6 שמור לך."; `pilot-p3` checked it until option A moved the room after the booking; the unit test in `member.test.tsx` keeps it |
+| P3 F8 | 19 clicks to the first class | option A built (board #651): 12 clicks to a bookable class, measured by `pilot-p3` run `mxeyy5bo` (`docs/42`) |
 
 ### P3 again on the final `main` (board #612, O6)
 
@@ -155,10 +155,11 @@ removed, so every screen passes axe on its own. The one finding is #640.
 
 | Milestone | Clicks on #584 | Clicks now |
 |---|---|---|
-| First weekly class | 19 | 19 |
-| First member joined | 25 | 25 |
-| First attended booking | 35 | 35 |
-| Passes imported (new step) | none | 41 (owner 35, member 6) |
+| First weekly class | 19 | 12 (option A, run `mxeyy5bo`; 19 before) |
+| First member joined | 25 | 18 |
+| First attended booking | 35 | 28 |
+| Passes imported (new step) | none | 34 |
+| Brand and room (after the booking since option A) | in the first 19 | 41 (owner 35, member 6) |
 
 Minutes are machine pace and moved between runs the same day, so they say nothing about a person's time.
 

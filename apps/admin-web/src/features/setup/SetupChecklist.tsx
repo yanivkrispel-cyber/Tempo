@@ -14,6 +14,8 @@ interface Step {
   hint: string;
   path: string;
   done: boolean;
+  /** Not needed for the first booking (docs/42 option A): listed last and marked as able to wait. */
+  later?: boolean;
 }
 
 const dismissKey = (organizationId: string) => `tempo.setup-checklist.dismissed.${organizationId}`;
@@ -89,6 +91,8 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
   if (reads.some((read) => !read.data) || !sessions.data) return null;
 
   const base = `/o/${slug}`;
+  // docs/42 option A (board #651): the steps a first booking needs, in the order they are best done, the join link
+  // before the people it brings; the brand and the room after them, since a class can start without either.
   const steps: Step[] = [
     {
       key: "details",
@@ -96,20 +100,6 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       hint: "השם, השפה ואזור הזמן",
       path: `${base}/settings#settings-studio`,
       done: true, // The sign-up asks for them, so a studio always starts with this one done.
-    },
-    {
-      key: "brand",
-      title: "לוגו וצבעים",
-      hint: "מה שהמתאמנים רואים באפליקציה",
-      path: `${base}/settings#settings-brand`,
-      done: brand.data!.customized,
-    },
-    {
-      key: "room",
-      title: "חדר",
-      hint: "איפה השיעורים מתקיימים וכמה מקומות יש",
-      path: `${base}/rooms`,
-      done: rooms.data!.length > 0,
     },
     {
       key: "class-type",
@@ -133,13 +123,6 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       done: products.data!.length > 0,
     },
     {
-      key: "people",
-      title: "מתאמנים",
-      hint: "ייבוא מקובץ, הזמנה או הצטרפות בקישור",
-      path: `${base}/people/import`,
-      done: people.data!.items.length > 0,
-    },
-    {
       key: "join-link",
       title: "קישור הצטרפות",
       hint: "קישור אחד לשלוח בקבוצת הסטודיו",
@@ -147,11 +130,34 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
       done: organization.data!.joinLinkEnabled,
     },
     {
+      key: "people",
+      title: "מתאמנים",
+      hint: "ייבוא מקובץ, הזמנה או הצטרפות בקישור",
+      path: `${base}/people/import`,
+      done: people.data!.items.length > 0,
+    },
+    {
       key: "booking",
       title: "הרשמה ראשונה",
       hint: "מתאמן אחד שנרשם לשיעור השבוע",
       path: `${base}/schedule`,
       done: sessions.data!.some((session) => session.bookedCount > 0),
+    },
+    {
+      key: "brand",
+      title: "לוגו וצבעים",
+      hint: "מה שהמתאמנים רואים באפליקציה",
+      path: `${base}/settings#settings-brand`,
+      done: brand.data!.customized,
+      later: true,
+    },
+    {
+      key: "room",
+      title: "חדר",
+      hint: "איפה השיעורים מתקיימים וכמה מקומות יש",
+      path: `${base}/rooms`,
+      done: rooms.data!.length > 0,
+      later: true,
     },
   ];
 
@@ -164,7 +170,7 @@ function Steps({ onDismiss }: { onDismiss: () => void }) {
     key: step.key,
     title: step.title,
     meta: step.hint,
-    aside: step.done ? <Chip tone="success">בוצע</Chip> : undefined,
+    aside: step.done ? <Chip tone="success">בוצע</Chip> : step.later ? <Chip>אפשר אחר כך</Chip> : undefined,
     to: step.path,
   }));
 
