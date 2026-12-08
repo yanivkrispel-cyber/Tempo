@@ -147,7 +147,7 @@ public sealed class OrganizationServiceTests(PostgresFixture postgres) : IClassF
 
         changed.Role.Should().Be(MembershipRole.Client);
         changed.Status.Should().Be(MembershipStatus.Suspended);
-        changed.Email.Should().Be("staff@example.com");
+        changed.Email.Should().BeEmpty("a suspended member keeps the name but not the email (#631, migration 0042)");
         (await promote.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("membership.forbidden_role_change");
         (await touchAdmin.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("membership.forbidden_role_change");
         (await db.AsMasterAsync("SELECT string_agg(action, ',' ORDER BY action) FROM audit.audit_events WHERE target_id = $1", staff.MembershipId))
