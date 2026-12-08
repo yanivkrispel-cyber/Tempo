@@ -39,6 +39,8 @@ node tools/scripts/demo-studio.mjs clean   --profile tempo
 
 1. **Sign up.** The owner opens the console (admin-web) and signs up with the Hosted UI: email, password, verified
    email. No invitation is needed for an owner.
+   **On dev, first add the owner's address to the sign-up allow list** (`dev-sign-up-allow-list.md`, #97): dev refuses
+   any other self sign-up. Members who join through the studio's link need the same, or the studio's domain.
 2. **Create the studio.** `POST /api/v1/organizations` from the console: display name, slug, time zone (default
    `Asia/Jerusalem`), locale (`he-IL`). The creator becomes the owner; the owner role is set only here and never by
    invitation (docs/26 section 6). The studio starts on the `pilot` plan with an **active** subscription (docs/28):

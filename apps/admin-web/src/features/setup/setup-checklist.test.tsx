@@ -55,25 +55,32 @@ const titles = (region: HTMLElement) =>
     .map((item) => item.querySelector(".tp-row__title")?.textContent);
 
 describe("the owner's setup checklist", () => {
-  it("starts a new studio at one of nine, with the brand on top and every step linking to its screen", async () => {
+  it("starts a new studio at one of nine, on the way to the first booking, with every step linking to its screen", async () => {
     renderAs("owner", empty);
     const region = await checklist();
-    expect(within(region).getByText("1 מתוך 9 שלבים. הבא בתור: לוגו וצבעים.")).toBeInTheDocument();
+    expect(within(region).getByText("1 מתוך 9 שלבים. הבא בתור: סוג שיעור.")).toBeInTheDocument();
     expect(within(region).getByRole("progressbar", { name: "ההתקדמות בהכנת הסטודיו" })).toHaveAttribute(
       "aria-valuenow",
       "1",
     );
+    // docs/42 option A (board #651, EV-3): what a booking needs first, the join link before the people, and the brand
+    // and the room last, marked as able to wait.
     expect(titles(region)).toEqual([
-      "לוגו וצבעים",
-      "חדר",
       "סוג שיעור",
       "שיעורים קבועים",
       "כרטיסייה או מנוי",
-      "מתאמנים",
       "קישור הצטרפות",
+      "מתאמנים",
       "הרשמה ראשונה",
+      "לוגו וצבעים",
+      "חדר",
       "פרטי הסטודיו",
     ]);
+    expect(within(region).getAllByText("אפשר אחר כך")).toHaveLength(2);
+    expect(within(region).getByRole("link", { name: /^לוגו וצבעים.*אפשר אחר כך/ })).toHaveAttribute(
+      "href",
+      "/o/neshima/settings#settings-brand",
+    );
     expect(within(region).getByRole("link", { name: /^חדר/ })).toHaveAttribute("href", "/o/neshima/rooms");
     expect(within(region).getByRole("link", { name: /^מתאמנים/ })).toHaveAttribute("href", "/o/neshima/people/import");
   });
@@ -84,6 +91,18 @@ describe("the owner's setup checklist", () => {
     expect(within(region).getByText("6 מתוך 9 שלבים. הבא בתור: שיעורים קבועים.")).toBeInTheDocument();
     expect(titles(region).slice(0, 4)).toEqual(["שיעורים קבועים", "מתאמנים", "הרשמה ראשונה", "פרטי הסטודיו"]);
     expect(within(region).getAllByText("בוצע")).toHaveLength(6);
+    expect(within(region).queryByText("אפשר אחר כך")).not.toBeInTheDocument();
+  });
+
+  it("once the first booking is in, offers what was left to wait", async () => {
+    renderAs("owner", {
+      ...done,
+      [`GET ${org}/brand`]: { appName: "סטודיו נשימה", accentId: "sage", customized: false, version: "1" },
+      [`GET ${org}/rooms`]: { items: [] },
+    });
+    const region = await checklist();
+    expect(within(region).getByText("7 מתוך 9 שלבים. הבא בתור: לוגו וצבעים.")).toBeInTheDocument();
+    expect(titles(region).slice(0, 2)).toEqual(["לוגו וצבעים", "חדר"]);
   });
 
   it("hides when every step is done", async () => {
