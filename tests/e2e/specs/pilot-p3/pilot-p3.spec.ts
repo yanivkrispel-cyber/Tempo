@@ -172,35 +172,11 @@ test("1. the owner opens the studio from zero and sets it up at a computer", asy
   await expectNoSeriousA11yViolations(ownerPage, testInfo, "first screen of a new studio");
   await shot(ownerPage, "01-owner-first-screen");
 
-  // The brand (Settings).
-  await goTo(ownerPage, "הגדרות", "הגדרות הסטודיו");
-  await expectNoSeriousA11yViolations(ownerPage, testInfo, "settings");
-  const accents = ownerPage.getByRole("radiogroup", { name: "צבע המותג" }).getByRole("radio");
-  await accents.nth(2).click();
-  await ownerPage.getByRole("button", { name: "שמירת המיתוג" }).click();
-  await expect(ownerPage.getByText("המיתוג נשמר")).toBeVisible();
-
-  // A room.
-  await goTo(ownerPage, "חדרים", "חדרים");
-  await expectNoSeriousA11yViolations(ownerPage, testInfo, "rooms");
-  await ownerPage.getByRole("button", { name: "חדר חדש" }).first().click();
-  let dialog = ownerPage.getByRole("dialog", { name: "חדר חדש" });
-  await dialog.getByRole("textbox", { name: /^שם/ }).fill(roomName);
-  await dialog.getByRole("textbox", { name: /^מקומות/ }).fill("4");
-  await dialog.getByRole("button", { name: "שמירה" }).click();
-  // A new room opens its map (D20): a person has to take it or leave it before going on.
-  const map = ownerPage.getByRole("dialog", { name: /מפת החדר/ });
-  await expect(map).toBeVisible({ timeout: 15_000 });
-  await expectNoSeriousA11yViolations(ownerPage, testInfo, "room map dialog", "[role=dialog]");
-  await map.getByRole("button", { name: "שמירה" }).click();
-  await expect(map).toBeHidden({ timeout: 15_000 });
-  await expect(ownerPage.getByText(roomName).first()).toBeVisible();
-
   // A class type.
   await goTo(ownerPage, "סוגי שיעורים", "סוגי שיעורים");
   await expectNoSeriousA11yViolations(ownerPage, testInfo, "class types");
   await ownerPage.getByRole("button", { name: "סוג שיעור חדש" }).first().click();
-  dialog = ownerPage.getByRole("dialog", { name: "סוג שיעור חדש" });
+  let dialog = ownerPage.getByRole("dialog", { name: "סוג שיעור חדש" });
   await dialog.getByRole("textbox", { name: /^שם/ }).fill(typeName);
   await dialog.getByRole("textbox", { name: /^משך בדקות/ }).fill("30");
   await dialog.getByRole("button", { name: "שמירה" }).click();
@@ -224,7 +200,9 @@ test("1. the owner opens the studio from zero and sets it up at a computer", asy
   await ownerPage.getByRole("button", { name: "שיעור חדש" }).first().click();
   dialog = ownerPage.getByRole("dialog", { name: "שיעור חדש" });
   await dialog.getByRole("combobox", { name: /סוג שיעור/ }).selectOption({ label: typeName });
-  await dialog.getByRole("combobox", { name: "חדר", exact: true }).selectOption({ label: roomName });
+  // docs/42 option A (board #651): the first class comes before any room, so it is "בלי חדר" with its places typed.
+  await expect(dialog.getByRole("combobox", { name: "חדר", exact: true })).toHaveValue("");
+  await dialog.getByRole("textbox", { name: /^מקומות/ }).fill("4");
   const start = studioParts(new Date(Date.now() + classLeadMinutes * 60_000));
   classStart = start.time;
   const day = dialog.getByRole("textbox", { name: /^תאריך/ });
@@ -310,16 +288,9 @@ test("2. the member opens the join link, signs in, joins, gets a pass and books"
   const sheet = memberPage.getByRole("dialog", { name: new RegExp(`הרשמה לשיעור.*${typeName}`) });
   await expectNoSeriousA11yViolations(memberPage, testInfo, "booking sheet", "[role=dialog]");
   await sheet.getByRole("button", { name: "אישור ההרשמה" }).click();
-  // P3 F7: the member should be told it worked, not only by the row's chip. In a room with a map no message shows
-  // (#640), so the run records it; with that fix this becomes a plain expect.
-  const told = await memberPage
-    .getByText(/נרשמת לשיעור/)
-    .waitFor({ timeout: 6_000 })
-    .then(
-      () => true,
-      () => false,
-    );
-  if (!told) findings.push("#640: no booking confirmation on the timetable in a room with a map");
+  // P3 F7 (#640): the member is told it worked, not only by the row's chip. Since docs/42 option A the first class has
+  // no room, so the message names no spot; member.test.tsx covers the one with a spot.
+  await expect(memberPage.getByText(/נרשמת לשיעור\./)).toBeVisible();
   await shot(memberPage, "05b-member-after-booking");
   await expect(memberPage.getByRole("listitem").filter({ hasText: typeName }).first()).toContainText("נרשמת");
 });
@@ -382,6 +353,34 @@ test("3b. the owner brings people and their passes over from the last system", a
   });
   await shot(ownerPage, "07-owner-pass-import");
   mark("d_passes_imported");
+});
+
+test("3c. what can wait: the owner sets the brand and adds a room after the first booking (docs/42 option A)", async () => {
+  const testInfo = test.info();
+  // The brand (Settings).
+  await goTo(ownerPage, "הגדרות", "הגדרות הסטודיו");
+  await expectNoSeriousA11yViolations(ownerPage, testInfo, "settings");
+  const accents = ownerPage.getByRole("radiogroup", { name: "צבע המותג" }).getByRole("radio");
+  await accents.nth(2).click();
+  await ownerPage.getByRole("button", { name: "שמירת המיתוג" }).click();
+  await expect(ownerPage.getByText("המיתוג נשמר")).toBeVisible();
+
+  // A room.
+  await goTo(ownerPage, "חדרים", "חדרים");
+  await expectNoSeriousA11yViolations(ownerPage, testInfo, "rooms");
+  await ownerPage.getByRole("button", { name: "חדר חדש" }).first().click();
+  const dialog = ownerPage.getByRole("dialog", { name: "חדר חדש" });
+  await dialog.getByRole("textbox", { name: /^שם/ }).fill(roomName);
+  await dialog.getByRole("textbox", { name: /^מקומות/ }).fill("4");
+  await dialog.getByRole("button", { name: "שמירה" }).click();
+  // A new room opens its map (D20): a person has to take it or leave it before going on.
+  const map = ownerPage.getByRole("dialog", { name: /מפת החדר/ });
+  await expect(map).toBeVisible({ timeout: 15_000 });
+  await expectNoSeriousA11yViolations(ownerPage, testInfo, "room map dialog", "[role=dialog]");
+  await map.getByRole("button", { name: "שמירה" }).click();
+  await expect(map).toBeHidden({ timeout: 15_000 });
+  await expect(ownerPage.getByText(roomName).first()).toBeVisible();
+  mark("e_brand_and_room_done");
 });
 
 test("4. the owner's screens fit a 390px phone", async ({ browser }) => {

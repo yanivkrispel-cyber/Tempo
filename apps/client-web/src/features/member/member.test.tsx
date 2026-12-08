@@ -254,6 +254,24 @@ describe("booking a class", () => {
     await waitFor(() => expect(within(row).getByText("נרשמת")).toHaveClass("tp-chip--success"));
   });
 
+  it("confirms a timetable booking in a room with a map, naming the spot the server chose (#640)", async () => {
+    const { studio } = renderAt("/book");
+    // The room has spots and the member chose none: the server assigns one and returns it on the booking.
+    const route = `POST /api/v1/organizations/${organizationId}/sessions/${sessionIds.prenatal}/bookings`;
+    const book = studio.routes[route] as (request: Request) => Promise<Response> | Response;
+    studio.routes[route] = async (request: Request) => {
+      const booking = (await (await book(request)).json()) as Record<string, unknown>;
+      return Response.json({ ...booking, spot: { id: "0199e5a1-0000-7000-8000-000000000606", label: "6" } }, { status: 201 });
+    };
+
+    await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור יוגה בהריון ב-19:00" }));
+    const sheet = screen.getByRole("dialog", { name: "הרשמה לשיעור יוגה בהריון" });
+    await userEvent.click(within(sheet).getByRole("button", { name: "אישור ההרשמה" }));
+
+    expect(await findToast("נרשמת לשיעור. מכשיר 6 שמור לך. בכרטיסייה כרטיסיית 10 נשארו 6 כניסות.")).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("warns in the sheet when booking now is already past the free-cancel time", async () => {
     renderAt("/book");
     await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור פילאטיס מזרן ב-17:30" }));
