@@ -19,7 +19,8 @@ const LAMBDA_ROLES = [
   "Database/NeonUsageFunction/ServiceRole",
   "Messaging/OutboxWorkerFunction/Function/ServiceRole",
   "Edge/CanaryFunction/ServiceRole",
-  "Canary/CanaryFunction/ServiceRole"
+  "Canary/CanaryFunction/ServiceRole",
+  "Identity/SignUpAllowListFunction/ServiceRole"
 ];
 
 const TRACKED_IN_CFR4 = "Needs the custom domain and an ACM certificate; tracked in issue #241 (moved out of #109).";
@@ -36,8 +37,13 @@ export const NAG_ACKNOWLEDGMENTS: NagAcknowledgment[] = [
     id: "AwsSolutions-L1",
     reason:
       "Node.js 24 is the newest generally available Lambda runtime. aws-cdk-lib 2.278 knows nodejs26.x, which is a public " +
-      "preview with no SLA (AWS, 2026-08); move these three functions when it reaches GA and drop this entry.",
-    paths: ["Database/NeonUsageFunction/Resource", "Edge/CanaryFunction/Resource", "Canary/CanaryFunction/Resource"]
+      "preview with no SLA (AWS, 2026-08); move these four functions when it reaches GA and drop this entry.",
+    paths: [
+      "Database/NeonUsageFunction/Resource",
+      "Edge/CanaryFunction/Resource",
+      "Canary/CanaryFunction/Resource",
+      "Identity/SignUpAllowListFunction/Resource"
+    ]
   },
   {
     id: "AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",

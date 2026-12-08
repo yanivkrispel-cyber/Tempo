@@ -111,6 +111,12 @@ export interface FeatureFlags {
    * edge canary.
    */
   readonly enableDevCanary?: boolean;
+  /**
+   * Dev only (#97 option B, board #651 EV-4): a pre-sign-up trigger on the customer pool lets a self sign-up through
+   * only when its address or domain is on the list in the SSM parameter signUpAllowListParameterName(config). The
+   * list is written by a person and never lives in the repo. Admin-created users always pass. Never in production.
+   */
+  readonly enableSignUpAllowList?: boolean;
 }
 
 /** Steady requests per second and the burst API Gateway allows on one route. */
@@ -320,6 +326,9 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
     }
     if (config.featureFlags.enableSmokeTestSignIn) {
       errors.push("production must not enable featureFlags.enableSmokeTestSignIn");
+    }
+    if (config.featureFlags.enableSignUpAllowList) {
+      errors.push("production must not enable featureFlags.enableSignUpAllowList");
     }
   }
 
