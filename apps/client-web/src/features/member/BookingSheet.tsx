@@ -29,10 +29,17 @@ export function useBookingFlow(organizationId: string) {
             tone: "success",
             message: `נכנסת לרשימת ההמתנה, ${waitText(booking.waitlistPosition)}. אם יתפנה מקום נרשום אותך ונודיע לך.`,
           });
-        } else if (!booking.spot) {
+        } else {
+          // A screen without its own confirmation still confirms a place the server put on a spot (#640): the
+          // timetable in a room with a map, where the server picks the usual or first free spot.
           toast.show({
             tone: "success",
-            message: <>נרשמת לשיעור. {passTakenText(booking.pass)}</>,
+            message: (
+              <>
+                נרשמת לשיעור. {booking.spot ? <>מכשיר {booking.spot.label} שמור לך. </> : null}
+                {passTakenText(booking.pass)}
+              </>
+            ),
           });
         }
       },
