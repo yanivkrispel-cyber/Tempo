@@ -101,3 +101,21 @@ describe("No fixed-cost resources outside the allowlist (ADR-0021)", () => {
     expect(stale, `Remove these entries; their resources are gone: ${JSON.stringify(stale, null, 2)}`).toEqual([]);
   });
 });
+
+describe("No paid CloudWatch metrics from API Gateway (ADR-0021)", () => {
+  it.each([
+    ["dev", dev],
+    ["prod", prod]
+  ] as const)("%s keeps HTTP API detailed (per-route) metrics off", (_name, stage) => {
+    const enabled: string[] = [];
+    for (const stack of stage.node.findAll().filter(Stack.isStack)) {
+      const stages = Template.fromStack(stack).findResources("AWS::ApiGatewayV2::Stage");
+      for (const [logicalId, resource] of Object.entries(stages)) {
+        const settings = (resource as { Properties?: { DefaultRouteSettings?: { DetailedMetricsEnabled?: unknown } } })
+          .Properties?.DefaultRouteSettings;
+        if (settings?.DetailedMetricsEnabled === true) enabled.push(`${stack.node.id}/${logicalId}`);
+      }
+    }
+    expect(enabled, "detailed metrics bill $0.30 per route metric a month").toEqual([]);
+  });
+});
