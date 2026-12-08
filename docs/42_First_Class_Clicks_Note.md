@@ -69,3 +69,22 @@ The map dialog (1 click, P3 F5) stays in every option, because D20 decided it. R
 ## What we need from you
 
 Choose A, B, C or none. Nothing happens until you do.
+
+## Decided: option A, and what it measured (2026-12-08)
+
+Kris chose option A on board #651 (EV-3). The checklist now runs class type, weekly classes, pass, join link,
+members, first booking, then the brand and the room marked "אפשר אחר כך". `pilot-p3` follows that order: the first
+weekly class is created "בלי חדר" with its places typed, and the brand and a room with its map (D20) come after the
+first booking.
+
+Run `mxeyy5bo` on dev, 6 of 6 passed, axe clean:
+
+| Milestone | Clicks before (run `mw6hhvw1`) | Clicks with option A |
+|---|---|---|
+| First weekly class, bookable | 19 | **12** |
+| First member joined | 25 | 18 |
+| First attended booking | 35 | 28 |
+| Passes imported | 41 | 34 |
+| Brand and room done (now after the booking) | in the first 19 | 41 |
+
+The 12 is the figure this note counted from the code. Options B and C were not built.

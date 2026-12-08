@@ -82,7 +82,8 @@ const developmentConfig: TempoEnvironmentConfig = {
     enableFrontendHosting: false,
     enableWaf: false,
     enableSmokeTestSignIn: true,
-    enableDevCanary: true
+    enableDevCanary: true,
+    enableSignUpAllowList: true
   },
 
   // The Cloudflare Pages sites come first: the API builds invitation and join
