@@ -34,6 +34,13 @@ export const NAG_ACKNOWLEDGMENTS: NagAcknowledgment[] = [
     paths: ["Api/HttpApi"]
   },
   {
+    id: "AwsSolutions-L1",
+    reason:
+      "Node.js 24 is the newest generally available Lambda runtime. aws-cdk-lib 2.278 knows nodejs26.x, which is a public " +
+      "preview with no SLA (AWS, 2026-08); move these three functions when it reaches GA and drop this entry.",
+    paths: ["Database/NeonUsageFunction/Resource", "Edge/CanaryFunction/Resource", "Canary/CanaryFunction/Resource"]
+  },
+  {
     id: "AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
     reason: "The AWS-managed basic execution policy only allows writing the function's own CloudWatch logs.",
     paths: LAMBDA_ROLES
