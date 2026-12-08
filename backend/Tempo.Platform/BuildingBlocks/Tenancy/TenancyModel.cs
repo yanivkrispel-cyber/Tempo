@@ -122,13 +122,15 @@ public interface IMembershipDirectory
 }
 
 /// <summary>Name and email of an account, for member lists. Implemented by the Identity module.</summary>
-public sealed record AccountProfile(Guid UserAccountId, string Email, string? DisplayName);
+/// <summary><paramref name="Email"/> is null for a removed or suspended member of the studio (#631, migration 0042).</summary>
+public sealed record AccountProfile(Guid UserAccountId, string? Email, string? DisplayName);
 
 public interface IAccountProfiles
 {
     /// <summary>
     /// The profiles among <paramref name="userAccountIds"/> that the caller may see: its own, and those of accounts
     /// with a membership (any status) in <paramref name="organizationId"/>. Others are left out (#561, migration 0040).
+    /// A removed or suspended member comes back with a name but no email (#631, migration 0042).
     /// </summary>
     Task<IReadOnlyDictionary<Guid, AccountProfile>> FindAsync(
         Guid callerAccountId,
