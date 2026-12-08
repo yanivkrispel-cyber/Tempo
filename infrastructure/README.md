@@ -107,7 +107,8 @@ backend/<ProjectName>/bin/Release/net10.0/linux-arm64/publish
 
 `deploy-development.yml` runs `dotnet publish --configuration Release
 --runtime linux-arm64 --self-contained false` for `Tempo.Api`, `Tempo.Worker`
-and `Tempo.DatabaseMigrator` before `cdk deploy`. If that folder does not
+and `Tempo.DatabaseMigrator` before `cdk synth`, in a build job with no AWS
+token; the deploy job then runs `cdk deploy --app cdk.out` on that assembly (#558). If that folder does not
 exist (e.g. running `cdk synth`/CDK tests on a machine without the .NET SDK
 installed), a placeholder asset is used instead so infrastructure can still
 be synthesized and reviewed - see
