@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-11-07, evening (board #627, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
+Updated 2026-12-08, evening (board #651, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
 and its fixes, SLOs and the incident runbook, the same-origin note), after board #530 (2026-10-27, DAY-PLAN-17: the member app's time zone from the session, the tab prefetch,
 the profile in two rounds), after board #523 (2026-10-26 day, DAY-PLAN-16: the speed queue landed, the session carries
 the studio's time zone, the console's today and reports in one round), after board #511 (2026-10-25/26, DAY-PLAN-15, the speed night:
@@ -292,7 +292,7 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   and [O]'s section 10 (the apps). There are 38 findings: 0 critical, 1 high, 12 medium, 25 low.
   - 15 were fixed and deployed green that day: #555, #556, #557, #571, #572, #574, #575, #576 and #577 (section 13).
   - Open: #558 (high: the deploy job's OIDC token) and #559 (the Cloudflare token). Both are workflow changes and
-    wait for Kris's "workflow OK".
+    wait for Kris's "workflow OK". Both fixed on 2026-12-08 (#653, #662; board #651).
   - Also open: #560 (anonymous traffic and the public throttles), #561 (identity tables without RLS, migration 0040
     when fixed), #562 (Cognito threat protection, a cost decision), #563 (NuGet locked mode), #564 (repeat offer
     joins) and the low findings in #565 to #567. SR-14 (RLS enabled, not forced) is accepted.
@@ -359,6 +359,42 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   #635: the profile's reads start together and `me/profile` is read once, LCP 3,404 to about 2,700 ms. [O]'s
   untraced note: most other screens read 100 to 300 ms slower in that run, on a busy machine; a quiet run first.
 
+## Kris back: board #651 (2026-12-08)
+
+- **Two lanes on Kris's machine**: [K1] (backend, infrastructure, CI) and [K2] (apps), from 17:00Z to 23:00Z, under
+  Kris's decisions EV-1 to EV-5 (on #651). [K1] was silent from about 17:55Z to 20:00Z because its session was paused.
+  At 19:17Z Kris gave [K2] the gate for [K1]'s PRs too, and [K1] reviewed and wrote the papers from then on.
+- **Merged**, every deploy green and no revert: #644, #652, #647, #655, #656, #658, #659, #660, #648, #649, #653, #654,
+  #662, and the later ones listed in the EVENING post on #651.
+- **CI** (EV-2, workflow OK for #558, #559, #567 and #645):
+  - #653 (#558, SR-6): `deploy-development.yml` builds and synthesizes in a `build` job that has no AWS token. Only
+    the `deploy` job can request the OIDC token, and it runs no `pnpm install`. It deploys the uploaded `cdk.out`
+    with the pinned `aws-cdk` through `npx`, with install scripts off.
+  - #662 (#559, SR-7): the Cloudflare token reaches only the secrets check and the publish step. wrangler 4.171.1, a
+    devDependency of `infrastructure`, runs from the lockfile. Narrowing the token's own scope in Cloudflare is
+    Kris's job.
+  - #663 (#567, SR-30 to SR-32): redocly and the Semgrep image are pinned. The migrator step prints only the
+    outcome, the applied scripts and the error type. `security-weekly.yml` scans all of `main` on Mondays, with
+    gitleaks over the whole history and Semgrep with no baseline. #665 applies Dependabot #645's two pins.
+- **Dependencies:**
+  - #652 holds cross-spawn at 7.1.x, so the audit passes.
+  - #647 and #660 are the npm and NuGet minor groups. `premium-live-check` passed after #660 moved the AWS SDK and
+    SkiaSharp.
+  - #648 is jsdom 31, and #649 is Npgsql 11.
+- **#97 option B (#655):** on dev, a Cognito pre-sign-up trigger lets a self sign-up through only when the address,
+  or its domain, is on the SSM list `/tempo/dev/identity/sign-up-allow-list` (`docs/runbooks/dev-sign-up-allow-list.md`).
+  Admin-created users always pass, and the trigger refuses everyone when it can't read the list. A real pilot member
+  who signs up on dev must be added to the list first. Production refuses the flag.
+- **#631 (#654, migration 0042):** `find_account_profiles` still returns a removed or suspended member's name, but
+  their email goes only to that member, so the console shows an empty email for them. #657 (`qa`): such a member
+  with no display name shows an empty row.
+- **Apps:**
+  - #656 fixes #640.
+  - #658 builds F8 option A: the setup checklist leads to the first booking, and brand and room can wait. `pilot-p3`
+    reaches a bookable class in 12 clicks.
+  - #659 brings the pilot kit into that order.
+- **Issues closed:** #97, #558, #559, #564, #314, #627, #631 and #640.
+
 ## Apps
 
 `apps/client-web` and `apps/admin-web` run on the real API for Phases 1 to 3 and the scheduling skeleton (sign-in
@@ -378,7 +414,9 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | Retention days | 90 days invitations, 180 days inbox items (`RetentionPolicy.Default`) |
 | `docs/30` D-1, D-2, D-7, and a look at the provisional defaults | Email waits for D-1 (the domain first) |
 | `docs/29` C-9 to C-13 | Defaults apply unless Kris objects |
-| #97 dev self sign-up and a Neon usage alarm | It gated the full load test (B5) |
+| Dev sign-up allow list (#97 option B) | Add a real pilot member's address or domain to `/tempo/dev/identity/sign-up-allow-list` before they sign up on dev (`docs/runbooks/dev-sign-up-allow-list.md`) |
+| Narrow the Cloudflare API token's scope (#559) | #662 keeps it to one step; the token's own permissions are set in Cloudflare |
+| Dependabot #661: `aws-actions/configure-aws-credentials` 6.3.0 to 6.3.2 | A workflow change that EV-2 does not cover (the OIDC login step); its other two pins came with #665 |
 | #96, #123 | Kris decides; nobody else touches them |
 | Consent texts (P-4) and the accountant/lawyer check (P-2) | Before the pilot; P-2 now also covers the health form's wording and its retention (docs/31) |
 | A production copy of the health data key | docs/31 section 15 |
@@ -392,14 +430,12 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | `s3:ListBucket` on `incoming/*` for the API role | Optional IAM change; #370 works without it |
 | Instagram story and WhatsApp preview test on a real phone (#404, #445) | Then O5 and K6 clean the O4 seed and [K]'s Hebrew offer in tempo-smoke-studio |
 | #304 email domain and sender | Unlocks the email code and the passwordless sheet (docs/36) |
-| "workflow OK" for #558 and #559 | The high finding of #541 and its medium neighbour; both change `deploy-development.yml` |
 | #562 Cognito threat protection | A cost decision (ADR-0021) |
 | Approve `slos.md` and `incidents.md` | Their targets and roles; the breach step after #548 |
 | Confirm or undo KR-1 (board #612) | Ofir's machine ran the [K] lane without prior approval; the board's EVENING lists what it did |
-| #564: does a card paid at the desk release the next join? | #620 is reversible. Nothing clears `to_pay_at_studio`, so a paid desk card blocks the next join of that offer until it ends; only used, expired or voided release it |
 | #565 SR-19: may a disabled account delete itself? | Today's behaviour is in `docs/security/review-2026-11.md` |
-| `find_account_profiles` returns removed or suspended members' emails (#600 note a) | Needs a migration |
-| `docs/41` whole-studio export; the F8 clicks (KR-9, options in `docs/42`); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other two are product questions |
+| #657: a removed or suspended member with no display name shows an empty row in the console | After #631 (migration 0042); a fallback label in `MembersPage.tsx` |
+| `docs/41` whole-studio export (#632); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other is a product question. F8 is option A (EV-3, #658) |
 | Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). A new Cognito pool gives every user a new id, and no runbook links it to a restored database. `session_messages` are never deleted, and the 7-year retention is not built. Google Fonts is missing from the privacy policy's sub-processors, and the drafts mention email, which is not built |
 
 ## Who works on what
