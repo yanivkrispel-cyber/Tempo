@@ -361,6 +361,8 @@ function StaffSpot({
     .filter(Boolean)
     .join(" ");
   const label = [
+    // Label in Name: a spot with initials shows them before its number, so the name opens with both.
+    person && !person.avatarUrl ? `${initials(person.displayName)} ${spot.label}` : null,
     `מכשיר ${spot.label}`,
     person ? person.displayName : spot.state === "maintenance" ? "בתחזוקה" : "פנוי",
     arrived ? "הגיע.ה" : spot.attendance === "no_show" ? "לא הגיע.ה" : null,
@@ -397,6 +399,7 @@ function StaffSpot({
             <Icon name="info" />
           </span>
         )}
+        {/* Label in Name: axe joins the spans without a space, so the initials and the number need this one. */}{" "}
         <span className="tp-spot__label">{spot.label}</span>
       </button>
       {person && <span className="tp-spot__name">{person.displayName.split(" ")[0]}</span>}
