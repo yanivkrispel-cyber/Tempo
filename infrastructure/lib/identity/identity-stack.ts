@@ -1,3 +1,4 @@
+import * as path from "node:path";
 import { CfnOutput, Duration, RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
 import {
   AccountRecovery,
@@ -7,15 +8,27 @@ import {
   OAuthScope,
   PasskeyUserVerification,
   UserPool,
-  UserPoolClient
+  UserPoolClient,
+  UserPoolOperation
 } from "aws-cdk-lib/aws-cognito";
+import { Architecture, Code, Function as LambdaFunction, LoggingFormat, Runtime } from "aws-cdk-lib/aws-lambda";
+import { StringParameter } from "aws-cdk-lib/aws-ssm";
 import { Construct } from "constructs";
 import { TempoEnvironmentConfig, resourceName } from "../../config/environment-config";
+import { createLogGroup } from "../constructs/log-group-defaults";
 import { applyStandardTags } from "../constructs/tagging";
 
 /** SSM path of the smoke-test user's `email` (String) and `password` (SecureString), created by hand. */
 export function smokeTestParameterPath(config: TempoEnvironmentConfig): string {
   return `/tempo/${config.environmentName}/smoke-test`;
+}
+
+/**
+ * SSM path of the dev sign-up allow list (#97, a String created and edited by hand, never in the repo): addresses and
+ * `@domain` entries separated by commas or new lines. docs/runbooks/dev-sign-up-allow-list.md says how to add one.
+ */
+export function signUpAllowListParameterName(config: TempoEnvironmentConfig): string {
+  return `/tempo/${config.environmentName}/identity/sign-up-allow-list`;
 }
 
 /**
@@ -89,6 +102,10 @@ export class IdentityStack extends Stack {
       deletionProtection: config.enableDeletionProtection,
       removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
     });
+
+    if (config.featureFlags.enableSignUpAllowList) {
+      this.addSignUpAllowList(config);
+    }
 
     // Domain prefix is globally unique across all AWS accounts; the account
     // id suffix avoids collisions with any other Cognito user in the world.
@@ -170,6 +187,33 @@ export class IdentityStack extends Stack {
     });
 
     applyStandardTags(this, config, "identity", "Confidential");
+  }
+
+  /**
+   * #97 option B (board #651 EV-4): the dev repo is public, so a stranger could sign up and keep Neon awake. A
+   * pre-sign-up trigger refuses every self sign-up whose address is not on the SSM list; admin-created users pass.
+   * $0: Lambda free tier, a log group with the usual retention, no alarm and no metric.
+   */
+  private addSignUpAllowList(config: TempoEnvironmentConfig): void {
+    const functionName = resourceName(config, "sign-up-allow-list");
+    const parameterName = signUpAllowListParameterName(config);
+    const logGroup = createLogGroup(this, "SignUpAllowListLogGroup", config, { logGroupName: `/aws/lambda/${functionName}` });
+    const trigger = new LambdaFunction(this, "SignUpAllowListFunction", {
+      functionName,
+      description: "Dev pre-sign-up trigger: self sign-up only for addresses on the SSM allow list (#97)",
+      runtime: Runtime.NODEJS_24_X,
+      architecture: Architecture.ARM_64,
+      memorySize: 128,
+      // Cognito waits five seconds for a trigger.
+      timeout: Duration.seconds(5),
+      loggingFormat: LoggingFormat.JSON,
+      logGroup,
+      handler: "index.handler",
+      code: Code.fromAsset(path.join(__dirname, "../../lambda/sign-up-allow-list"), { exclude: ["*.d.ts"] }),
+      environment: { ALLOW_LIST_PARAMETER: parameterName }
+    });
+    StringParameter.fromStringParameterName(this, "SignUpAllowList", parameterName).grantRead(trigger);
+    this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, trigger);
   }
 
   private addBrowserClient(
