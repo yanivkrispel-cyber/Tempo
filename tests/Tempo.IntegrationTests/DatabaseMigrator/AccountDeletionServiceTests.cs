@@ -131,6 +131,23 @@ public sealed class AccountDeletionServiceTests(PostgresFixture postgres) : ICla
         (await db.AsMasterAsync("SELECT created_by_user_id IS NULL FROM organizations.organizations WHERE id = $1", studio.OrganizationId)).Should().Be(true);
     }
 
+    [Fact]
+    public async Task ADisabledAccount_CanStillDeleteItself()
+    {
+        // SR-19 (#565, D-4): a disabled account keeps the right to erasure. DELETE /me reads the sign-in only, not
+        // the account's status (CallerAccount's 403 account.disabled is for every other route), and this pins it.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var owner = await StudioAsync(db, (await AccountAsync(db, "owner")).Account, "main");
+        var (member, signIn) = await AccountAsync(db, "member");
+        var (membershipId, _) = await JoinAsync(db, owner, member.Id, "client");
+        await db.AsMasterAsync("UPDATE identity.user_accounts SET status = 'disabled' WHERE id = $1", member.Id);
+
+        await new AccountDeletionService(db).DeleteMineAsync(signIn, "member@example.com", CancellationToken.None);
+
+        (await db.AsMasterAsync("SELECT count(*) FROM identity.user_accounts WHERE id = $1", member.Id)).Should().Be(0L);
+        (await db.AsMasterAsync("SELECT status FROM organizations.memberships WHERE id = $1", membershipId)).Should().Be("removed");
+    }
+
     private sealed record Account(Guid Id);
 
     private static async Task<(Account Account, SignIn SignIn)> AccountAsync(MigratedDatabase db, string name)
