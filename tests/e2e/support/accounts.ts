@@ -38,12 +38,12 @@ export function userPoolId(): string {
 }
 
 /** The Cognito CLI with its input in a temporary file, so a password never appears on a command line. */
-function cognito(command: string, input: Record<string, unknown>): string | null {
+function cognito(command: string, input: Record<string, unknown>, timeout?: number): string | null {
   const dir = mkdtempSync(join(tmpdir(), "tempo-e2e-"));
   try {
     const file = join(dir, "input.json");
     writeFileSync(file, JSON.stringify(input), { mode: 0o600 });
-    return aws(["cognito-idp", command, "--cli-input-json", `file://${file}`]);
+    return aws(["cognito-idp", command, "--cli-input-json", `file://${file}`], timeout);
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -69,6 +69,40 @@ export function createUser(poolId: string, user: User) {
     Permanent: true,
   });
   if (!userExists(poolId, user)) throw new Error(`Could not create the Cognito user ${user.email}.`);
+}
+
+/**
+ * Does what the emailed code does for a self sign-up (the e2e addresses at example.com receive no mail): confirms the
+ * user and marks the address verified, which the API requires before a studio is opened.
+ */
+export function confirmSignUp(poolId: string, user: User) {
+  const slow = 120_000;
+  const state = () =>
+    aws(
+      [
+        "cognito-idp",
+        "admin-get-user",
+        "--user-pool-id",
+        poolId,
+        "--username",
+        user.email,
+        "--query",
+        "[UserStatus, UserAttributes[?Name=='email_verified'].Value | [0]]",
+      ],
+      slow,
+    )?.split(/\s+/) ?? [];
+  // The AWS CLI answers null on any error (a throttle included), so read the user back and try again until it holds.
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const [status, verified] = state();
+    if (status === "CONFIRMED" && verified === "true") return;
+    if (status !== "CONFIRMED") cognito("admin-confirm-sign-up", { UserPoolId: poolId, Username: user.email }, slow);
+    cognito(
+      "admin-update-user-attributes",
+      { UserPoolId: poolId, Username: user.email, UserAttributes: [{ Name: "email_verified", Value: "true" }] },
+      slow,
+    );
+  }
+  throw new Error(`Could not confirm the sign-up of ${user.email}: ${state().join(" ")}`);
 }
 
 export function deleteUser(poolId: string, user: User): boolean {

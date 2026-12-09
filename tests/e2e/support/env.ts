@@ -39,15 +39,18 @@ export interface AppEnv {
   clientClientId: string;
 }
 
-/** Runs the AWS CLI and returns trimmed stdout, or null when the CLI is missing or not signed in. */
-export function aws(args: string[]): string | null {
+/**
+ * Runs the AWS CLI and returns trimmed stdout, or null when the CLI is missing, not signed in or slower than
+ * `timeout` ms (the Cognito endpoint sometimes takes a minute to answer).
+ */
+export function aws(args: string[], timeout = 30_000): string | null {
   try {
     const out = execFileSync("aws", [...args, "--profile", awsProfile, "--region", region, "--output", "text"], {
       encoding: "utf8",
       stdio: ["ignore", "pipe", "pipe"],
       // Git Bash rewrites arguments that look like paths (/tempo/dev/...) into Windows paths.
       env: { ...process.env, MSYS_NO_PATHCONV: "1" },
-      timeout: 30_000,
+      timeout,
     }).trim();
     return out && out !== "None" ? out : null;
   } catch {

@@ -109,6 +109,12 @@ export default defineConfig({
       testDir: "./specs/pilot-p3",
     },
     {
+      // Pilot rehearsal (board #667, O2-2 and O2-3): docs/pilot/owner-first-hour.md and the member's first visit, with
+      // a self sign-up through the dev allow list. One screen per run: E2E_REHEARSAL=computer (1280) or phone (390).
+      name: "pilot-n24",
+      testDir: "./specs/pilot-n24",
+    },
+    {
       // D15 (#317): every screen of both apps on phones, tablets and computers. Each test sizes its own contexts
       // (support/screens.ts). E2E_SCREENSHOTS=1 also keeps a full-page picture of each for review.
       name: "screens",
