@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-08, evening (board #651, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
+Updated 2026-12-09, evening (board #667, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
 and its fixes, SLOs and the incident runbook, the same-origin note), after board #530 (2026-10-27, DAY-PLAN-17: the member app's time zone from the session, the tab prefetch,
 the profile in two rounds), after board #523 (2026-10-26 day, DAY-PLAN-16: the speed queue landed, the session carries
 the studio's time zone, the console's today and reports in one round), after board #511 (2026-10-25/26, DAY-PLAN-15, the speed night:
@@ -395,6 +395,33 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   - #659 brings the pilot kit into that order.
 - **Issues closed:** #97, #558, #559, #564, #314, #627, #631 and #640.
 
+## Board #667 (2026-12-09 evening)
+
+- **Planned as a night board for 2026-12-08** (four lanes: [L] the lead and only merger, [K] on Kris's machine, [O1]
+  and [O2] on Ofir's), it did not run that night: Kris's machine restarted at 23:16Z. Kris ran it on 2026-12-09 from
+  18:35Z to 23:30Z (DECISION L-1). [O1] was silent all evening and [K] stopped after 20:08Z, so [L] reviewed [K]'s PRs
+  (L-3) and moved the app work to [K] and then [O2] (L-4, L-5).
+- **Merged**, every deploy green and no revert: #669 (`configure-aws-credentials` 6.3.2, the last workflow PR under
+  N-2), #673, #672, #674, #671, #675, #677, #676, #679, #680 and #684 (11 PRs). #678 did not start: no lane was free.
+- **Security (#565 closed):**
+  - #674, migration **0043** (SR-15): `memberships_app` is one policy per command, so a DELETE reaches only the
+    current tenant; `tempo_app` may UPDATE only the four columns of `people.health_declarations` the code changes.
+  - #675, migration **0044** (SR-16, DECISION L-2): `tempo_platform` reads only what its seven code paths read; no
+    health answers, names or personal columns of `people.people` beyond `display_name`. Retention, reminders and
+    delivery ran clean on dev after it.
+  - #676 (SR-19, D-4): a disabled account may still delete itself, pinned in the deletion service. Kris confirms.
+  - #677 (SR-28, D-6): account-level S3 Block Public Access through a custom resource in `AccountBaseline`, deployed
+    by CI; all four settings on, presigned uploads pass `premium-live-check`.
+  - #560's code part (D-5) was already on `main` (#607's `CanonicalPathFilter`); #671 adds the apps' side.
+- **CI:** #672 makes the weekly full scan green (the RFC 8291 test vectors at their `main` commits, a read-only root
+  filesystem for the local compose services).
+- **Pilot:** #680 is a rehearsal spec (`pilot-n24`) of the owner's first hour and the member's first visit, at 1280
+  and 390, with kit wording fixes. It found #678 (a sign-up refused by the dev allow list shows the generic error).
+- **Numbers:** #673 makes `screens-perf.mjs` sign in on pages.dev itself and refuse numbers taken on a sign-in page.
+  #684 holds the first real after numbers since 2026-11-06: first visits 20 to 34% slower, mostly the HTML's TTFB
+  (#683); Today's CLS 0.318 (#682).
+- **Load test:** #679, script and runbook, not run (N-3).
+
 ## Apps
 
 `apps/client-web` and `apps/admin-web` run on the real API for Phases 1 to 3 and the scheduling skeleton (sign-in
@@ -432,8 +459,12 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | #562 Cognito threat protection | A cost decision (ADR-0021) |
 | Approve `slos.md` and `incidents.md` | Their targets and roles; the breach step after #548 |
 | Confirm or undo KR-1 (board #612) | Ofir's machine ran the [K] lane without prior approval; the board's EVENING lists what it did |
-| #565 SR-19: may a disabled account delete itself? | Today's behaviour is in `docs/security/review-2026-11.md` |
-| #657: a removed or suspended member with no display name shows an empty row in the console | After #631 (migration 0042); a fallback label in `MembersPage.tsx` |
+| Confirm D-4 (SR-19): a disabled account may still delete itself | Kept and pinned by a test in the deletion service (#676, `docs/security/review-2026-11.md`) |
+| Confirm DECISION L-2 (board #667) | 0044 keeps for `tempo_platform` what its seven code paths read, not only retention and the tripwire; a stricter cut needs code changes |
+| Clean up dev after board #667 | Studios `e2e-n24-*` (3 full rehearsals and about 6 partial), and `e2e-premium-7e25c581` leftovers in the smoke studio (two `@example.com` users, their memberships, a buddy link, a one-off class with two bookings, a card product, avatar objects) |
+| The load test (#679, `docs/runbooks/load-test.md`) | Written and not run (N-3); running it needs Kris's go, then `cleanup --apply` and `e2e-cleanup.mjs --apply` |
+| #682 Today's layout shift (CLS 0.027 to 0.318) and #683 (TTFB about 270 to 620 ms, `member/bookings` API) | From the after numbers of 2026-12-09 (#684); #682 is a real regression |
+| #678 (a sign-up refused by the dev allow list shows the generic error), O1-4 axe at phone width on the setup checklist and the members screens, #681 (a toast over the room map at 390) | App work not done on board #667 ([O1] was silent; [K] and [O2] stopped before it) |
 | `docs/41` whole-studio export (#632); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other is a product question. F8 is option A (EV-3, #658) |
 | Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). A new Cognito pool gives every user a new id, and no runbook links it to a restored database. `session_messages` are never deleted, and the 7-year retention is not built. Google Fonts is missing from the privacy policy's sub-processors, and the drafts mention email, which is not built |
 
