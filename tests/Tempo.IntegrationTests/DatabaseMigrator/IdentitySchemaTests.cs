@@ -112,6 +112,66 @@ public sealed class IdentitySchemaTests(PostgresFixture postgres) : IClassFixtur
     }
 
     [Fact]
+    public async Task App_DeletingMemberships_ReachesOnlyTheCurrentTenant()
+    {
+        // SR-15 (#565, migration 0043): the caller's own memberships in other studios are visible (GET /me), but a
+        // DELETE without an organization predicate must not reach them, in a tenant or on an account route.
+        var db = await MigrateAndSeedAsync();
+        var userAInB = await AddMembershipAsync(db, tenantB, userA);
+
+        await AsAsync(db, db.App, userA, tenantA, async connection =>
+            (await ExecuteAsync(connection, "DELETE FROM organizations.memberships WHERE user_account_id = $1", userA))
+                .Should().Be(1, "only the membership in the current tenant"));
+        await AsAsync(db, db.App, userA, organizationId: null, async connection =>
+            (await ExecuteAsync(connection, "DELETE FROM organizations.memberships WHERE user_account_id = $1", userA))
+                .Should().Be(0, "an account route has no tenant to delete in"));
+
+        (await MasterScalarAsync<long>(db, "SELECT count(*) FROM organizations.memberships WHERE organization_id = $1 AND id = $2", tenantB, userAInB))
+            .Should().Be(1);
+    }
+
+    [Fact]
+    public async Task App_OnAnAccountRoute_StillLocksItsOwnMembershipsButChangesThemOnlyInTheirTenant()
+    {
+        // DELETE /me locks the caller's memberships in every studio first (AccountDeletionService), so the UPDATE
+        // policy keeps them visible; its check still refuses a change outside the current tenant (SR-15).
+        var db = await MigrateAndSeedAsync();
+        await AddMembershipAsync(db, tenantB, userA);
+
+        await AsAsync(db, db.App, userA, organizationId: null, async connection =>
+            (await ScalarAsync<long>(connection, "SELECT count(*) FROM (SELECT id FROM organizations.memberships WHERE user_account_id = $1 FOR UPDATE) locked", userA))
+                .Should().Be(2));
+
+        var update = () => AsAsync(db, db.App, userA, tenantA, connection =>
+            ExecuteAsync(connection, "UPDATE organizations.memberships SET status = 'suspended' WHERE user_account_id = $1", userA));
+
+        (await update.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
+    }
+
+    [Theory]
+    [InlineData("has_yes = false")]
+    [InlineData("answers_ciphertext = '\\x00'::bytea")]
+    [InlineData("signed_at = now()")]
+    [InlineData("organization_id = organization_id")]
+    public async Task App_MayUpdateOnlyTheHealthDeclarationColumnsTheCodeChanges(string assignment)
+    {
+        // SR-15 (#565, migration 0043): superseding, the medical approval and a merge of two people are the only
+        // updates (HealthDeclarationService, PersonLifecycleService). A signed declaration is never rewritten.
+        var db = await MigrateAndSeedAsync();
+
+        await AsAsync(db, db.App, userA, tenantA, async connection =>
+            (await ExecuteAsync(
+                connection,
+                "UPDATE people.health_declarations SET superseded_at = now(), medical_approval_on = NULL, medical_approval_by = NULL, person_id = person_id WHERE organization_id = $1",
+                tenantA)).Should().Be(0));
+
+        var update = () => AsAsync(db, db.App, userA, tenantA, connection =>
+            ExecuteAsync(connection, $"UPDATE people.health_declarations SET {assignment} WHERE organization_id = $1", tenantA));
+
+        (await update.Should().ThrowAsync<PostgresException>()).Which.SqlState.Should().Be(InsufficientPrivilege);
+    }
+
+    [Fact]
     public async Task App_CreatingAStudio_MayOnlyNameItselfAsCreator()
     {
         var db = await MigrateAndSeedAsync();
@@ -536,6 +596,27 @@ public sealed class IdentitySchemaTests(PostgresFixture postgres) : IClassFixtur
             organizationId?.ToString() ?? string.Empty);
         await work(connection);
         await transaction.CommitAsync();
+    }
+
+    private async Task<Guid> AddMembershipAsync(Database db, Guid organizationId, Guid userAccountId)
+    {
+        var id = Guid.CreateVersion7();
+        await using var connection = postgres.ConnectAsMaster(db.Name);
+        await connection.OpenAsync();
+        await ExecuteAsync(
+            connection,
+            "INSERT INTO organizations.memberships (organization_id, id, user_account_id, role, status, created_at, updated_at) VALUES ($1, $2, $3, 'staff', 'active', now(), now())",
+            organizationId,
+            id,
+            userAccountId);
+        return id;
+    }
+
+    private async Task<T> MasterScalarAsync<T>(Database db, string sql, params object[] parameters)
+    {
+        await using var connection = postgres.ConnectAsMaster(db.Name);
+        await connection.OpenAsync();
+        return await ScalarAsync<T>(connection, sql, parameters);
     }
 
     private static Task<long> CountAsync(NpgsqlConnection connection, string table) =>

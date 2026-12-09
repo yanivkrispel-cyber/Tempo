@@ -32,7 +32,7 @@ public sealed class AccountDeletionService(IDataSourceProvider dataSources) : IA
             throw new DomainRuleViolationException(ViolationKind.Validation, "account.confirmation_mismatch", "Type your account's email to confirm.", "confirmEmail");
         }
 
-        // As the account, memberships_app and people_app_select show its own rows in every studio.
+        // As the account, memberships_app_update (0043) and people_app_select show its own rows in every studio.
         await AsAccountAsync(unitOfWork, accountId, cancellationToken);
 
         var memberships = new List<(Guid OrganizationId, Guid Id, string Role, string Status)>();
