@@ -320,10 +320,11 @@ retention table (item 6), the sub-processor list, the security controls in item 
 **Exists.** `tools/scripts/booking-load-test.mjs`: 20 fictional members, at most 60 booking requests, sized under
 the Neon Free quota; the schema holds under contention (20 parallel bookings for 8 places give 8 booked and 12
 waiting). The perf audit of 2026-10-20 and its scripts in `tests/e2e/perf/`; the cold start went from 8.4 s to
-about 3.5 s on board #445.
+about 3.5 s on board #445. Since board #667: `tools/scripts/load-test.mjs`, the dev load test (50 studios, 1,500
+members, parallel steps under the concurrency of 40, a stop at 35% of Neon's compute), written and not run
+(`load-test.md`).
 
-**Missing.** The full test: many studios, many members, the public surface, the worker. It waits for #97 (dev
-self sign-up) and must not run on dev's Neon Free quota.
+**Missing.** The numbers: the dev load test runs when Kris says so; the test on a production-like stage, the worker.
 
 **Default.** Run it on a production-like stage on a Neon branch, sized at Kris's goal of 50 studios with 200 members
 each (the ADR-0021 model), before the first paying studio. The concurrency quota (#298) sets the ceiling; record
