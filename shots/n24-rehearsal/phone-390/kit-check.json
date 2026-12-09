@@ -1,0 +1,33 @@
+{
+  "run": "mxgjrksxp",
+  "slug": "e2e-n24-mxgjrksxp",
+  "screen": "phone-390",
+  "misses": [
+    {
+      "step": "4 membership",
+      "word": "שיעורים בשבוע"
+    },
+    {
+      "step": "5 join link made",
+      "word": "שיתוף"
+    },
+    {
+      "step": "first week settings",
+      "word": "האפליקציה בטלפון ובמחשב"
+    },
+    {
+      "step": "first week settings",
+      "word": "התקנת האפליקציה"
+    },
+    {
+      "step": "6 person card",
+      "word": "הזמנה לאפליקציה"
+    }
+  ],
+  "notes": [
+    "owner sign-up ended on /confirm",
+    "stranger sign-up: הרשמה אימייל וסיסמה, ואז קוד קצר שנשלח למייל. אימייל סיסמה לפחות 12 תווים, עם אות גדולה ואות קטנה באנגלית, ספרה וסימן. משהו השתבש. אפשר להיכנס גם בדרך הרגילה. כניסה בדרך הרגילה יצירת חשבון כבר יש לכם חשבון? כניסה",
+    "health form: 7 questions answered",
+    "health form kept its answers on a resize"
+  ]
+}
