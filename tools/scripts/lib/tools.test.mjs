@@ -112,6 +112,16 @@ test("every local compose service runs with no-new-privileges (#115)", () => {
   }
 });
 
+test("every local compose service has a read-only root filesystem (weekly Semgrep, #667 K0)", () => {
+  const compose = readFileSync(new URL("docker-compose.local.yml", root), "utf8").replace(/\r\n/g, "\n");
+  const services = compose.split(/^services:$/m)[1].split(/^volumes:$/m)[0];
+  const blocks = services.split(/^ {2}(?=[a-z][\w-]*:$)/m).filter((block) => block.trim());
+  assert.ok(blocks.length >= 2, "found the services");
+  for (const block of blocks) {
+    assert.match(block, /^ {4}read_only: true$/m, `${block.split(":")[0]} has read_only: true`);
+  }
+});
+
 test("the pnpm supply-chain settings stay on (#115, W-3)", () => {
   const workspace = readFileSync(new URL("pnpm-workspace.yaml", root), "utf8").replace(/\r\n/g, "\n");
   assert.match(workspace, /^minimumReleaseAge: \d+$/m);
