@@ -27,7 +27,7 @@ const fixedPart = (path: string) => path.replace(/\$\{[^}]*\}/g, "").replace(/\{
 function upperCasePaths(files: string[]): string[] {
   return files.flatMap((file) =>
     [...readFileSync(file, "utf8").matchAll(apiPath)]
-      .map((match) => match[1])
+      .flatMap((match) => (match[1] ? [match[1]] : []))
       .filter((path) => /[A-Z]/.test(fixedPart(path)))
       .map((path) => `${relative(repoRoot, file).replaceAll("\\", "/")}: ${path}`),
   );
