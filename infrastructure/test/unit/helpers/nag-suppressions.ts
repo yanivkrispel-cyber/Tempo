@@ -121,5 +121,26 @@ export const NAG_ACKNOWLEDGMENTS: NagAcknowledgment[] = [
     reason: "The media bucket is private and reached only through presigned URLs the API issues and audits (media.uploaded); access logs cost storage (ADR-0021, D17).",
     paths: ["Api/MediaBucket"]
   },
-  { id: "AwsSolutions-CFR4", reason: TRACKED_IN_CFR4, paths: ["Edge/Distribution"] }
+  { id: "AwsSolutions-CFR4", reason: TRACKED_IN_CFR4, paths: ["Edge/Distribution"] },
+  // SR-28 (#566): the account-level S3 Block Public Access custom resource. Its function is the one aws-cdk-lib
+  // provides for AwsCustomResource (a singleton named by a hash); it runs only during a deploy of the stack.
+  {
+    id: "AwsSolutions-IAM5[Resource::*]",
+    reason:
+      "s3:PutAccountPublicAccessBlock has no resource-level permissions (the account is the resource), so the statement " +
+      "must name '*'. It is the only action in the policy (account-public-access-block.test.ts).",
+    paths: ["AccountBaseline/S3AccountPublicAccessBlock/CustomResourcePolicy/Resource"]
+  },
+  {
+    id: "AwsSolutions-IAM4[Policy::arn:<AWS::Partition>:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole]",
+    reason: "aws-cdk-lib's AwsCustomResource function role; the managed policy only writes its own logs.",
+    paths: ["AccountBaseline/AWS679f53fac002430cb0da5b7982bd2287/ServiceRole/Resource"]
+  },
+  {
+    id: "AwsSolutions-L1",
+    reason:
+      "aws-cdk-lib sets the AwsCustomResource function's runtime and offers no prop to change it; it moves with aws-cdk-lib " +
+      "(Dependabot). It runs only during a deploy of the account baseline.",
+    paths: ["AccountBaseline/AWS679f53fac002430cb0da5b7982bd2287/Resource"]
+  }
 ];
