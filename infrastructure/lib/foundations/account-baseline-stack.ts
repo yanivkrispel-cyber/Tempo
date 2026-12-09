@@ -1,6 +1,9 @@
 import { CfnAnomalyMonitor, CfnAnomalySubscription } from "aws-cdk-lib/aws-ce";
 import { CfnBudget } from "aws-cdk-lib/aws-budgets";
-import { Stack, StackProps } from "aws-cdk-lib";
+import { RemovalPolicy, Stack, StackProps } from "aws-cdk-lib";
+import { PolicyStatement } from "aws-cdk-lib/aws-iam";
+import { LogGroup, RetentionDays } from "aws-cdk-lib/aws-logs";
+import { AwsCustomResource, AwsCustomResourcePolicy, PhysicalResourceId } from "aws-cdk-lib/custom-resources";
 import { Construct } from "constructs";
 import { TempoEnvironmentConfig, firstCentAlertPercent, resourceName } from "../../config/environment-config";
 import { applyStandardTags } from "../constructs/tagging";
@@ -86,6 +89,36 @@ export class AccountBaselineStack extends Stack {
           Values: ["1"],
           MatchOptions: ["GREATER_THAN_OR_EQUAL"]
         }
+      })
+    });
+
+    // SR-28: all four settings on for the whole account. Presigned uploads and the
+    // private buckets are not affected; only public ACLs and public bucket policies are.
+    const publicAccessBlockCall = {
+      service: "S3Control",
+      action: "PutPublicAccessBlock",
+      parameters: {
+        AccountId: this.account,
+        PublicAccessBlockConfiguration: {
+          BlockPublicAcls: true,
+          IgnorePublicAcls: true,
+          BlockPublicPolicy: true,
+          RestrictPublicBuckets: true
+        }
+      },
+      physicalResourceId: PhysicalResourceId.of(`${this.account}-s3-account-public-access-block`)
+    };
+    new AwsCustomResource(this, "S3AccountPublicAccessBlock", {
+      onCreate: publicAccessBlockCall,
+      onUpdate: publicAccessBlockCall,
+      // The action has no resource-level permissions: "*" is the account itself.
+      policy: AwsCustomResourcePolicy.fromStatements([
+        new PolicyStatement({ actions: ["s3:PutAccountPublicAccessBlock"], resources: ["*"] })
+      ]),
+      installLatestAwsSdk: false,
+      logGroup: new LogGroup(this, "S3AccountPublicAccessBlockLogs", {
+        retention: RetentionDays.ONE_WEEK,
+        removalPolicy: RemovalPolicy.DESTROY
       })
     });
 
