@@ -12,3 +12,12 @@
 # The same RFC 8291 example keys in the communications live check (tools/scripts), PR #231, 2026-10-16.
 92522d4d2adce4593e1324536ac146ef8b513bd2:tools/scripts/communications-live-check.mjs:generic-api-key:45
 92522d4d2adce4593e1324536ac146ef8b513bd2:tools/scripts/communications-live-check.mjs:generic-api-key:46
+# The same RFC 8291 example values as above, at the commits where they reached main (squash merges, so new
+# fingerprints). Seen by the first weekly full-history scan, run 48155179672, 2026-12-09 (#667 K0).
+4fda9dba7d937a30c36ee266605a328d6453b815:tests/Tempo.UnitTests/Notifications/WebPushTests.cs:generic-api-key:20
+4fda9dba7d937a30c36ee266605a328d6453b815:tests/Tempo.IntegrationTests/Api/NotificationFlowTests.cs:generic-api-key:268
+4fda9dba7d937a30c36ee266605a328d6453b815:tests/Tempo.IntegrationTests/Api/NotificationFlowTests.cs:generic-api-key:269
+ca781a59d652246a295bbc8f423a440c82c2966a:tools/scripts/notifications-live-check.mjs:generic-api-key:36
+ca781a59d652246a295bbc8f423a440c82c2966a:tools/scripts/notifications-live-check.mjs:generic-api-key:37
+813a3132c332118f2732169ca0c0af111d7f409a:tools/scripts/communications-live-check.mjs:generic-api-key:45
+813a3132c332118f2732169ca0c0af111d7f409a:tools/scripts/communications-live-check.mjs:generic-api-key:46

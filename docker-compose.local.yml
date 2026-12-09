@@ -3,9 +3,15 @@ version: "3.9"
 services:
   postgres:
     image: postgres:18-alpine
-    # #115: no process in the container may gain privileges (setuid). The filesystem stays writable for the data.
+    # #115: no process in the container may gain privileges (setuid).
     security_opt:
       - no-new-privileges:true
+    # Weekly Semgrep (#667 K0): the root filesystem is read-only. PostgreSQL writes only to
+    # its data volume below, its socket and lock in /var/run/postgresql, and /tmp.
+    read_only: true
+    tmpfs:
+      - /var/run/postgresql
+      - /tmp
     environment:
       POSTGRES_DB: tempo
       POSTGRES_USER: tempo
@@ -27,6 +33,12 @@ services:
     image: mcr.microsoft.com/azure-storage/azurite:latest
     security_opt:
       - no-new-privileges:true
+    # Read-only root filesystem. Azurite keeps its blobs in /data, which was never a volume
+    # (gone with the container), so a tmpfs there keeps the same behaviour.
+    read_only: true
+    tmpfs:
+      - /data
+      - /tmp
     ports:
       - "10000:10000"
       - "10001:10001"
