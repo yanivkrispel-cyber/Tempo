@@ -135,7 +135,7 @@ public sealed class AccountDeletionServiceTests(PostgresFixture postgres) : ICla
     public async Task ADisabledAccount_CanStillDeleteItself()
     {
         // SR-19 (#565, D-4): a disabled account keeps the right to erasure. DELETE /me reads the sign-in only, not
-        // the account's status (CallerAccount's 403 account.disabled is for every other route), and this pins it.
+        // the account's status (CallerAccount's 403 account.disabled is for every other route). This pins the service only: it calls AccountDeletionService, not the endpoint.
         await using var db = await MigratedDatabase.CreateAsync(postgres);
         var owner = await StudioAsync(db, (await AccountAsync(db, "owner")).Account, "main");
         var (member, signIn) = await AccountAsync(db, "member");
