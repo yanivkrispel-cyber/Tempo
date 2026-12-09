@@ -19,8 +19,11 @@ The "after" of board #530 is `after-2026-10-27.json` and `after-2026-10-27-inp.j
 The "after" of board #612 is `after-2026-11-06.json` and `after-2026-11-06-inp.json` (the median of 3 tap runs), on
 `main` `f903c0a`. From this file on, each screen also has `preflights` and `preflightMs` (CDP, `docs/39`).
 
-They need `.auth/smoke-user.json` signed in on the **deployed** apps. Make it with the sign-in project pointed at
-Cloudflare Pages (Playwright then reuses those URLs instead of starting the local servers):
+They need `.auth/smoke-user.json` signed in on the **deployed** apps. `screens-perf.mjs` checks the state first: when
+it holds no session for the two pages.dev origins (it was saved on the local Vite servers, or there is none), it runs
+the sign-in project against them itself (`E2E_ADMIN_URL` / `E2E_CLIENT_URL`, so Playwright starts no local server).
+A run in which any screen ends on `/login`, `/auth/...` or the Hosted UI writes no file and exits 1. The other two
+scripts still need the state made by hand:
 
 ```sh
 E2E_ADMIN_URL=https://tempo-studio-console.pages.dev E2E_CLIENT_URL=https://tempo-members.pages.dev \

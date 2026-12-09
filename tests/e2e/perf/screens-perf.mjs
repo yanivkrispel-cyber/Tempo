@@ -1,9 +1,13 @@
 /* global window */ // page.evaluate and addInitScript bodies run in the browser
 // Screen performance baseline: each key screen of both apps on a mid-range phone profile
 // (Pixel 7 viewport, Lighthouse "Slow 4G" network, CPU slowed 4x), first visit and repeat visit.
-// Usage: node perf/screens-perf.mjs [outFile]   (needs .auth/smoke-user.json from the sign-in project)
+// Usage: node perf/screens-perf.mjs [outFile]   (from tests/e2e)
+// It needs .auth/smoke-user.json signed in on the apps it measures. When that state holds no session for them (it was
+// saved on the local Vite servers, or not at all), the script first runs the sign-in project against them.
 import { chromium, devices } from "@playwright/test";
-import { writeFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { landedOnSignIn, originsWithoutSession } from "../../../tools/scripts/lib/perf-session.mjs";
 
 const CLIENT = process.env.E2E_CLIENT_URL ?? "https://tempo-members.pages.dev";
 const ADMIN = process.env.E2E_ADMIN_URL ?? "https://tempo-studio-console.pages.dev";
@@ -129,6 +133,21 @@ async function measure(page, cdp, url) {
   };
 }
 
+const readState = () => (existsSync(STATE) ? JSON.parse(readFileSync(STATE, "utf8")) : null);
+if (originsWithoutSession(readState(), [ADMIN, CLIENT]).length > 0) {
+  console.log(`No session for ${ADMIN} and ${CLIENT} in ${STATE}: running the sign-in project against them.`);
+  const signIn = spawnSync("npx", ["playwright", "test", "--project=sign-in"], {
+    stdio: "inherit",
+    shell: process.platform === "win32",
+    env: { ...process.env, E2E_ADMIN_URL: ADMIN, E2E_CLIENT_URL: CLIENT },
+  });
+  const missing = originsWithoutSession(readState(), [ADMIN, CLIENT]);
+  if (signIn.status !== 0 || missing.length > 0) {
+    console.error(`Sign-in failed, still no session for: ${missing.join(", ") || "(see the output above)"}.`);
+    process.exit(1);
+  }
+}
+
 const browser = await chromium.launch();
 const results = [];
 for (const [app, name, url] of screens) {
@@ -156,4 +175,11 @@ for (const [app, name, url] of screens) {
   }
 }
 await browser.close();
+// A screen that ended on a sign-in page measured that page: no file, so such numbers never pass for the screen's.
+const signedOut = results.filter((r) => landedOnSignIn(r.first.finalUrl) || landedOnSignIn(r.repeat.finalUrl));
+if (signedOut.length > 0) {
+  const names = [...new Set(signedOut.map((r) => `${r.app}/${r.name}`))].join(", ");
+  console.error(`${signedOut.length} runs ended on a sign-in page (${names}); no file written.`);
+  process.exit(1);
+}
 writeFileSync(process.argv[2] ?? "perf-results.json", JSON.stringify(results, null, 2));
