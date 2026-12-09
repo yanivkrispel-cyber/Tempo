@@ -1,0 +1,2624 @@
+[
+  {
+    "app": "member",
+    "name": "home",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 668.7000000476837,
+      "domContentLoaded": 1941,
+      "load": 2655.5,
+      "lcp": 3220,
+      "cls": 0.0004178027383175431,
+      "fcp": 2884,
+      "apiCount": 3,
+      "apiDone": 4398.6939140625,
+      "preflights": 3,
+      "preflightMs": 383,
+      "jsTransferBytes": 202918,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2184.311767578125,
+          "end": 3054.244767578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2943.545166015625,
+          "end": 3279.324166015625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 2900.3369140625,
+          "end": 4398.6939140625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 239.69999980926514,
+      "load": 255.5,
+      "lcp": 488,
+      "cls": 0,
+      "fcp": 448,
+      "apiCount": 3,
+      "apiDone": 1305.843900390625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58338,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 239.83203125,
+          "end": 422.10603125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 441.90283203125,
+          "end": 442.76983203125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 426.097900390625,
+          "end": 1305.843900390625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "home",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 722.0999999046326,
+      "domContentLoaded": 1987.2999999523163,
+      "load": 3737.7999999523163,
+      "lcp": 2804,
+      "cls": 0.0004178027383175431,
+      "fcp": 2456,
+      "apiCount": 3,
+      "apiDone": 3173.127220703125,
+      "preflights": 3,
+      "preflightMs": 365,
+      "jsTransferBytes": 203008,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2198.367919921875,
+          "end": 2585.967919921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2539.801025390625,
+          "end": 2788.225025390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 2452.876220703125,
+          "end": 3173.127220703125,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 252.29999995231628,
+      "load": 255.70000004768372,
+      "lcp": 504,
+      "cls": 0,
+      "fcp": 464,
+      "apiCount": 3,
+      "apiDone": 1029.033912109375,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58324,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 252.740966796875,
+          "end": 433.393966796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 457.046875,
+          "end": 457.985875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 438.034912109375,
+          "end": 1029.033912109375,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "home",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 581.7000000476837,
+      "domContentLoaded": 1853.6000001430511,
+      "load": 3980.2999999523163,
+      "lcp": 2636,
+      "cls": 0.0004178027383175431,
+      "fcp": 2320,
+      "apiCount": 3,
+      "apiDone": 3688.9609453125,
+      "preflights": 3,
+      "preflightMs": 352,
+      "jsTransferBytes": 203072,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2065.611083984375,
+          "end": 2458.257083984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2382.403076171875,
+          "end": 2620.497076171875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 2332.0439453125,
+          "end": 3688.9609453125,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/",
+      "ttfb": 151.10000014305115,
+      "domContentLoaded": 257,
+      "load": 270.2000000476837,
+      "lcp": 588,
+      "cls": 0,
+      "fcp": 556,
+      "apiCount": 3,
+      "apiDone": 1460.27413671875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58294,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 257.470947265625,
+          "end": 529.964947265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 549.583984375,
+          "end": 550.602984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/home",
+          "start": 534.64013671875,
+          "end": 1460.27413671875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "book",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 589.2000000476837,
+      "domContentLoaded": 1855.9000000953674,
+      "load": 3558.5,
+      "lcp": 2776,
+      "cls": 0.006403576041182798,
+      "fcp": 2328,
+      "apiCount": 5,
+      "apiDone": 2809.883228515625,
+      "preflights": 5,
+      "preflightMs": 488,
+      "jsTransferBytes": 203031,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2073.070068359375,
+          "end": 2474.993068359375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2387.622802734375,
+          "end": 2626.970802734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 2342.1650390625,
+          "end": 2686.4090390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2339.990966796875,
+          "end": 2702.681966796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2339.959228515625,
+          "end": 2809.883228515625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 243.29999995231628,
+      "load": 255.19999980926514,
+      "lcp": 820,
+      "cls": 0.006403576041182798,
+      "fcp": 444,
+      "apiCount": 5,
+      "apiDone": 801.522125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58300,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 243.865966796875,
+          "end": 416.89796679687504,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 436.671875,
+          "end": 437.629875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 422.679931640625,
+          "end": 590.094931640625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 422.1142578125,
+          "end": 678.6832578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 422.828125,
+          "end": 801.522125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "book",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 615,
+      "domContentLoaded": 1841,
+      "load": 3552.100000143051,
+      "lcp": 2792,
+      "cls": 0.006403576041182798,
+      "fcp": 2296,
+      "apiCount": 5,
+      "apiDone": 2807.82912109375,
+      "preflights": 5,
+      "preflightMs": 489,
+      "jsTransferBytes": 203004,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2056.304931640625,
+          "end": 2447.091931640625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 2309.087158203125,
+          "end": 2543.014158203125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2356.166015625,
+          "end": 2613.055015625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2319.252197265625,
+          "end": 2767.450197265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2309.22412109375,
+          "end": 2807.82912109375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 151.10000014305115,
+      "domContentLoaded": 216.80000019073486,
+      "load": 230.90000009536743,
+      "lcp": 700,
+      "cls": 0,
+      "fcp": 416,
+      "apiCount": 5,
+      "apiDone": 728.689111328125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58352,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 217.762939453125,
+          "end": 390.867939453125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 412.33203125,
+          "end": 413.48103125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 397.5791015625,
+          "end": 572.8201015625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 397.881103515625,
+          "end": 683.045103515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 397.089111328125,
+          "end": 728.689111328125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "book",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 593,
+      "domContentLoaded": 1856.1000001430511,
+      "load": 3583.9000000953674,
+      "lcp": 2760,
+      "cls": 0.006403576041182798,
+      "fcp": 2320,
+      "apiCount": 5,
+      "apiDone": 4229.108060546875,
+      "preflights": 5,
+      "preflightMs": 490,
+      "jsTransferBytes": 202931,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2081.06591796875,
+          "end": 2478.65791796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 2334.251953125,
+          "end": 2573.617953125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2334.345947265625,
+          "end": 2703.773947265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2334.238037109375,
+          "end": 2795.638037109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2376.362060546875,
+          "end": 4229.108060546875,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/book",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 235.5,
+      "load": 248.29999995231628,
+      "lcp": 1220,
+      "cls": 0.004420536875393798,
+      "fcp": 892,
+      "apiCount": 5,
+      "apiDone": 1327.910232421875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58312,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 236.36181640625,
+          "end": 860.28681640625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 885.43798828125,
+          "end": 886.31798828125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/booking-policy",
+          "start": 866.37890625,
+          "end": 1048.18990625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 867.677978515625,
+          "end": 1204.523978515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 866.313232421875,
+          "end": 1327.910232421875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "bookings",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 644.2000000476837,
+      "domContentLoaded": 1886.3000001907349,
+      "load": 2632,
+      "lcp": 2672,
+      "cls": 0,
+      "fcp": 2376,
+      "apiCount": 4,
+      "apiDone": 2877.841931640625,
+      "preflights": 4,
+      "preflightMs": 453,
+      "jsTransferBytes": 203038,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2127.848876953125,
+          "end": 2552.065876953125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 2395.1357421875,
+          "end": 2652.1627421875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2445.493896484375,
+          "end": 2691.402896484375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 2386.304931640625,
+          "end": 2877.841931640625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 190.89999985694885,
+      "domContentLoaded": 267.89999985694885,
+      "load": 270,
+      "lcp": 496,
+      "cls": 0,
+      "fcp": 476,
+      "apiCount": 4,
+      "apiDone": 705.5349140625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58350,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 268.7080078125,
+          "end": 445.8570078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 471.029052734375,
+          "end": 472.000052734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 453.77001953125,
+          "end": 633.3400195312499,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 454.4619140625,
+          "end": 705.5349140625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "bookings",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 647.9000000953674,
+      "domContentLoaded": 1916.7000000476837,
+      "load": 2669,
+      "lcp": 5960,
+      "cls": 0.0005461797342439532,
+      "fcp": 5660,
+      "apiCount": 4,
+      "apiDone": 8816.59280859375,
+      "preflights": 4,
+      "preflightMs": 419,
+      "jsTransferBytes": 202935,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2133.539794921875,
+          "end": 5813.128794921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 5675.863037109375,
+          "end": 6341.504037109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 5678.0419921875,
+          "end": 8332.2229921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 5721.27880859375,
+          "end": 8816.59280859375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 151,
+      "domContentLoaded": 231.5,
+      "load": 234.10000014305115,
+      "lcp": 3536,
+      "cls": 0.0005450101844918249,
+      "fcp": 3512,
+      "apiCount": 4,
+      "apiDone": 6993.508138671875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58324,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 232.60498046875,
+          "end": 3483.71498046875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 3504.825927734375,
+          "end": 3505.733927734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 3489.426025390625,
+          "end": 3988.926025390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 3489.067138671875,
+          "end": 6993.508138671875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "bookings",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 638.2000000476837,
+      "domContentLoaded": 1891,
+      "load": 2718.5,
+      "lcp": 2876,
+      "cls": 0.0005461797342439532,
+      "fcp": 2548,
+      "apiCount": 4,
+      "apiDone": 5575.321927734375,
+      "preflights": 4,
+      "preflightMs": 426,
+      "jsTransferBytes": 203018,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2101.47412109375,
+          "end": 2692.94812109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 2572.052734375,
+          "end": 3002.992734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 2565.075927734375,
+          "end": 3022.663927734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2604.825927734375,
+          "end": 5575.321927734375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/bookings",
+      "ttfb": 151.29999995231628,
+      "domContentLoaded": 240.70000004768372,
+      "load": 243.29999995231628,
+      "lcp": 940,
+      "cls": 0.0005450101844918249,
+      "fcp": 920,
+      "apiCount": 4,
+      "apiDone": 1337.449845703125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58374,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 241.225830078125,
+          "end": 890.311830078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 914.864013671875,
+          "end": 915.746013671875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/bookings",
+          "start": 898.375244140625,
+          "end": 1079.831244140625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 898.891845703125,
+          "end": 1337.449845703125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "profile",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 640.6999998092651,
+      "domContentLoaded": 1857,
+      "load": 2574.899999856949,
+      "lcp": 2896,
+      "cls": 0,
+      "fcp": 2336,
+      "apiCount": 8,
+      "apiDone": 5695.64701171875,
+      "preflights": 8,
+      "preflightMs": 772,
+      "jsTransferBytes": 203107,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2070.809814453125,
+          "end": 2479.035814453125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 2349.881103515625,
+          "end": 2595.488103515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2393.844970703125,
+          "end": 2802.627970703125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 2344.27783203125,
+          "end": 2837.07983203125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2349.86279296875,
+          "end": 2873.29079296875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 2720.05810546875,
+          "end": 3125.69510546875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 2719.93603515625,
+          "end": 3151.58703515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 2349.81201171875,
+          "end": 5695.64701171875,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 151.40000009536743,
+      "domContentLoaded": 251,
+      "load": 254.29999995231628,
+      "lcp": 972,
+      "cls": 0.051613746428931656,
+      "fcp": 624,
+      "apiCount": 8,
+      "apiDone": 2637.4419316406247,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58338,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 250.510986328125,
+          "end": 599.534986328125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 620.173095703125,
+          "end": 620.890095703125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 605.4189453125,
+          "end": 775.0589453125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 606.116943359375,
+          "end": 806.570943359375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 642.9169921875,
+          "end": 925.3559921875001,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 604.39501953125,
+          "end": 941.73901953125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 604.701171875,
+          "end": 1034.306171875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 642.804931640625,
+          "end": 2637.4419316406247,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "profile",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 601.3000001907349,
+      "domContentLoaded": 1818.6000001430511,
+      "load": 2689,
+      "lcp": 2892,
+      "cls": 0,
+      "fcp": 2488,
+      "apiCount": 8,
+      "apiDone": 3164.385931640625,
+      "preflights": 8,
+      "preflightMs": 681,
+      "jsTransferBytes": 202323,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2045.98291015625,
+          "end": 2647.05991015625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 2498.333984375,
+          "end": 2730.429984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 2494.805908203125,
+          "end": 2751.761908203125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2547.02197265625,
+          "end": 2787.05597265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2498.249755859375,
+          "end": 2879.3557558593748,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 2493.781005859375,
+          "end": 2974.774005859375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 2799.125,
+          "end": 3162.876,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 2799.429931640625,
+          "end": 3164.385931640625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 238.29999995231628,
+      "load": 241.79999995231628,
+      "lcp": 812,
+      "cls": 0.051613746428931656,
+      "fcp": 444,
+      "apiCount": 8,
+      "apiDone": 782.117052734375,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58342,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 237.6767578125,
+          "end": 413.13175781250004,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 438.955078125,
+          "end": 439.797078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 423.64208984375,
+          "end": 585.84008984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 464.300048828125,
+          "end": 639.423048828125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 423.065185546875,
+          "end": 643.884185546875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 424.368896484375,
+          "end": 660.6118964843749,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 464.15576171875,
+          "end": 710.88476171875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 422.279052734375,
+          "end": 782.117052734375,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "profile",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 635.0999999046326,
+      "domContentLoaded": 1867.7000000476837,
+      "load": 2628.7999999523163,
+      "lcp": 2892,
+      "cls": 0,
+      "fcp": 2352,
+      "apiCount": 8,
+      "apiDone": 3168.036193359375,
+      "preflights": 8,
+      "preflightMs": 804,
+      "jsTransferBytes": 203103,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2090.51904296875,
+          "end": 2504.91104296875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 2369.908935546875,
+          "end": 2643.135935546875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 2370.281005859375,
+          "end": 2658.970005859375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2417.1689453125,
+          "end": 2691.2619453125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 2370.2041015625,
+          "end": 2836.9451015625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 2370.375,
+          "end": 2876.808,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 2734.97412109375,
+          "end": 3138.07012109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 2735.273193359375,
+          "end": 3168.036193359375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/profile",
+      "ttfb": 151.29999995231628,
+      "domContentLoaded": 228.89999985694885,
+      "load": 242.5,
+      "lcp": 768,
+      "cls": 0.051613746428931656,
+      "fcp": 436,
+      "apiCount": 8,
+      "apiDone": 2486.2282265625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58338,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 228.59716796875,
+          "end": 410.11616796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 430.119873046875,
+          "end": 430.955873046875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/buddies",
+          "start": 415.60595703125,
+          "end": 592.33795703125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/share-link",
+          "start": 415.7548828125,
+          "end": 592.1838828125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/profile",
+          "start": 414.720947265625,
+          "end": 608.433947265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/progress",
+          "start": 451.782958984375,
+          "end": 620.379958984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/passes",
+          "start": 414.7109375,
+          "end": 742.9159374999999,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/health-declaration",
+          "start": 451.7822265625,
+          "end": 2486.2282265625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "inbox",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 598,
+      "domContentLoaded": 1903.9000000953674,
+      "load": 2725.2999999523163,
+      "lcp": 3680,
+      "cls": 0,
+      "fcp": 2536,
+      "apiCount": 3,
+      "apiDone": 3656.417943359375,
+      "preflights": 3,
+      "preflightMs": 387,
+      "jsTransferBytes": 203094,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2140.635009765625,
+          "end": 2710.731009765625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2609.27685546875,
+          "end": 2958.22385546875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 2893.241943359375,
+          "end": 3656.417943359375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 151.10000014305115,
+      "domContentLoaded": 233.90000009536743,
+      "load": 236.10000014305115,
+      "lcp": 888,
+      "cls": 0,
+      "fcp": 448,
+      "apiCount": 3,
+      "apiDone": 834.958822265625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58322,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 236.448974609375,
+          "end": 425.85897460937497,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 443.41796875,
+          "end": 444.52696875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 459.142822265625,
+          "end": 834.958822265625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "inbox",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 602.7999999523163,
+      "domContentLoaded": 1835.1999998092651,
+      "load": 3318.399999856949,
+      "lcp": 3388,
+      "cls": 0,
+      "fcp": 2300,
+      "apiCount": 3,
+      "apiDone": 3357.632125,
+      "preflights": 3,
+      "preflightMs": 369,
+      "jsTransferBytes": 202916,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2060.798095703125,
+          "end": 2460.694095703125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2369.345947265625,
+          "end": 2611.720947265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 2622.078125,
+          "end": 3357.632125,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 248.69999980926514,
+      "load": 251.5,
+      "lcp": 760,
+      "cls": 0,
+      "fcp": 456,
+      "apiCount": 3,
+      "apiDone": 709.561064453125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58314,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 251.082763671875,
+          "end": 434.991763671875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 452.313232421875,
+          "end": 453.589232421875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 466.716064453125,
+          "end": 709.561064453125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "member",
+    "name": "inbox",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 597.2999999523163,
+      "domContentLoaded": 1852.1000001430511,
+      "load": 3662,
+      "lcp": 3412,
+      "cls": 0,
+      "fcp": 2324,
+      "apiCount": 3,
+      "apiDone": 3401.2339492187502,
+      "preflights": 3,
+      "preflightMs": 389,
+      "jsTransferBytes": 203180,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2085.010009765625,
+          "end": 2497.723009765625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 2397.64013671875,
+          "end": 2638.10513671875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 2661.27294921875,
+          "end": 3401.2339492187502,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-members.pages.dev/inbox",
+      "ttfb": 151.20000004768372,
+      "domContentLoaded": 245.70000004768372,
+      "load": 260.10000014305115,
+      "lcp": 804,
+      "cls": 0,
+      "fcp": 464,
+      "apiCount": 3,
+      "apiDone": 753.349123046875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -58332,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 248.487060546875,
+          "end": 437.948060546875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/public/studios/tempo-smoke-studio/manifest.webmanifest",
+          "start": 459.962890625,
+          "end": 461.135890625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/me/notifications",
+          "start": 478.776123046875,
+          "end": 753.349123046875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "today",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 590.8000001907349,
+      "domContentLoaded": 1805.7000000476837,
+      "load": 3484.4000000953674,
+      "lcp": 3300,
+      "cls": 0.33298352668464026,
+      "fcp": 2484,
+      "apiCount": 7,
+      "apiDone": 3661.30107421875,
+      "preflights": 7,
+      "preflightMs": 621,
+      "jsTransferBytes": 196944,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2096.39697265625,
+          "end": 2568.63397265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 2772.68701171875,
+          "end": 3050.75801171875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 2772.93017578125,
+          "end": 3095.32217578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 2772.843994140625,
+          "end": 3157.806994140625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 2772.794921875,
+          "end": 3200.689921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2784.279052734375,
+          "end": 3289.130052734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 3305.97607421875,
+          "end": 3661.30107421875,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 151.20000004768372,
+      "domContentLoaded": 246.20000004768372,
+      "load": 250.79999995231628,
+      "lcp": 1104,
+      "cls": 0.2657282964357361,
+      "fcp": 500,
+      "apiCount": 7,
+      "apiDone": 1272.363103515625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -54856,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 286.1669921875,
+          "end": 461.32699218749997,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 786.5859375,
+          "end": 975.3149375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 787.38623046875,
+          "end": 990.0952304687501,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 786.911865234375,
+          "end": 1025.289865234375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 787.91015625,
+          "end": 1064.72415625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 788.31396484375,
+          "end": 1101.50596484375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 1082.256103515625,
+          "end": 1272.363103515625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "today",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 623.8999998569489,
+      "domContentLoaded": 1839.3999998569489,
+      "load": 3583.5,
+      "lcp": 3104,
+      "cls": 0.26704328951582895,
+      "fcp": 2484,
+      "apiCount": 7,
+      "apiDone": 3487.8670195312498,
+      "preflights": 7,
+      "preflightMs": 648,
+      "jsTransferBytes": 196949,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2129.617919921875,
+          "end": 2573.505919921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 2773.114990234375,
+          "end": 3047.913990234375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 2783.154052734375,
+          "end": 3071.293052734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2775.711181640625,
+          "end": 3114.620181640625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 2775.724853515625,
+          "end": 3188.119853515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 2775.847900390625,
+          "end": 3311.090900390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 3134.27001953125,
+          "end": 3487.8670195312498,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 151.39999985694885,
+      "domContentLoaded": 262.19999980926514,
+      "load": 269.2999999523163,
+      "lcp": 1244,
+      "cls": 0.31402489547350043,
+      "fcp": 532,
+      "apiCount": 7,
+      "apiDone": 1480.4929296875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -54892,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 322.005859375,
+          "end": 497.160859375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 833.52099609375,
+          "end": 1002.7449960937499,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 837.01611328125,
+          "end": 1009.80911328125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 834.19287109375,
+          "end": 1053.34487109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 831.27001953125,
+          "end": 1055.73801953125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 835.417236328125,
+          "end": 1198.746236328125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 1219.1279296875,
+          "end": 1480.4929296875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "today",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 593.9000000953674,
+      "domContentLoaded": 1835.9000000953674,
+      "load": 3462.7000000476837,
+      "lcp": 3172,
+      "cls": 0.3179733206508596,
+      "fcp": 2460,
+      "apiCount": 7,
+      "apiDone": 3508.308904296875,
+      "preflights": 7,
+      "preflightMs": 681,
+      "jsTransferBytes": 197019,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2131.10205078125,
+          "end": 2575.42205078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 2771.0361328125,
+          "end": 3020.5021328125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 2785.06103515625,
+          "end": 3054.93503515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 2771.1669921875,
+          "end": 3065.0089921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 2765.139892578125,
+          "end": 3111.000892578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2765.490966796875,
+          "end": 3175.507966796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 3212.826904296875,
+          "end": 3508.308904296875,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/today",
+      "ttfb": 151.10000014305115,
+      "domContentLoaded": 230.60000014305115,
+      "load": 246,
+      "lcp": 1060,
+      "cls": 0.3160876269447877,
+      "fcp": 496,
+      "apiCount": 7,
+      "apiDone": 1359.67509765625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -54844,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 283.385009765625,
+          "end": 469.438009765625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/sales",
+          "start": 797.10009765625,
+          "end": 961.61509765625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/occupancy",
+          "start": 797.578125,
+          "end": 961.185125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/suggestions",
+          "start": 798.77001953125,
+          "end": 981.4020195312501,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 798.373046875,
+          "end": 988.670046875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/insights/activity",
+          "start": 798.22607421875,
+          "end": 1185.62707421875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions/:id/spots",
+          "start": 1031.97509765625,
+          "end": 1359.67509765625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "schedule",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 613.2999999523163,
+      "domContentLoaded": 1866.5,
+      "load": 3274.5999999046326,
+      "lcp": 2708,
+      "cls": 0,
+      "fcp": 2452,
+      "apiCount": 2,
+      "apiDone": 3202.6170390625,
+      "preflights": 2,
+      "preflightMs": 302,
+      "jsTransferBytes": 173143,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2137.948974609375,
+          "end": 2546.548974609375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2744.0400390625,
+          "end": 3202.6170390625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 151.39999985694885,
+      "domContentLoaded": 228.69999980926514,
+      "load": 231.29999995231628,
+      "lcp": 792,
+      "cls": 0,
+      "fcp": 468,
+      "apiCount": 2,
+      "apiDone": 1157.8778750000001,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -41936,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 267.72119140625,
+          "end": 439.85419140625004,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 773.421875,
+          "end": 1157.8778750000001,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "schedule",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 600.7000000476837,
+      "domContentLoaded": 1825.5999999046326,
+      "load": 3272.2999999523163,
+      "lcp": 2704,
+      "cls": 0,
+      "fcp": 2452,
+      "apiCount": 2,
+      "apiDone": 3207.4740781250002,
+      "preflights": 2,
+      "preflightMs": 316,
+      "jsTransferBytes": 173250,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2126.675048828125,
+          "end": 2570.657048828125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2733.080078125,
+          "end": 3207.4740781250002,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 151.20000004768372,
+      "domContentLoaded": 228.39999985694885,
+      "load": 239.39999985694885,
+      "lcp": 804,
+      "cls": 0,
+      "fcp": 476,
+      "apiCount": 2,
+      "apiDone": 1085.255091796875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -41956,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 277.391845703125,
+          "end": 451.10684570312503,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 782.819091796875,
+          "end": 1085.255091796875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "schedule",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 595.7999999523163,
+      "domContentLoaded": 1837.9000000953674,
+      "load": 3275.4000000953674,
+      "lcp": 2692,
+      "cls": 0,
+      "fcp": 2444,
+      "apiCount": 2,
+      "apiDone": 3216.330865234375,
+      "preflights": 2,
+      "preflightMs": 282,
+      "jsTransferBytes": 173188,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2121.72021484375,
+          "end": 2533.01321484375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 2760.036865234375,
+          "end": 3216.330865234375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/schedule",
+      "ttfb": 151.29999995231628,
+      "domContentLoaded": 229.40000009536743,
+      "load": 241.70000004768372,
+      "lcp": 836,
+      "cls": 0,
+      "fcp": 516,
+      "apiCount": 2,
+      "apiDone": 1031.55917578125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -41918,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 278.037109375,
+          "end": 478.109109375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/sessions",
+          "start": 811.18017578125,
+          "end": 1031.55917578125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "people",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 659.5999999046326,
+      "domContentLoaded": 1919.7000000476837,
+      "load": 1920.7000000476837,
+      "lcp": 3176,
+      "cls": 0,
+      "fcp": 2516,
+      "apiCount": 3,
+      "apiDone": 3189.3147402343748,
+      "preflights": 3,
+      "preflightMs": 344,
+      "jsTransferBytes": 165395,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2201.597900390625,
+          "end": 2602.965900390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 2799.176025390625,
+          "end": 3128.520025390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 2797.583740234375,
+          "end": 3189.3147402343748,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 151.20000004768372,
+      "domContentLoaded": 224.90000009536743,
+      "load": 232.29999995231628,
+      "lcp": 1080,
+      "cls": 0,
+      "fcp": 512,
+      "apiCount": 3,
+      "apiDone": 1038.155998046875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -40058,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 275.60205078125,
+          "end": 448.98005078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 795.718017578125,
+          "end": 1022.605017578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 796.072998046875,
+          "end": 1038.155998046875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "people",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 595.2999999523163,
+      "domContentLoaded": 1818.8999998569489,
+      "load": 1819.7999999523163,
+      "lcp": 3068,
+      "cls": 0,
+      "fcp": 2400,
+      "apiCount": 3,
+      "apiDone": 3086.399185546875,
+      "preflights": 3,
+      "preflightMs": 361,
+      "jsTransferBytes": 165406,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2088.177001953125,
+          "end": 2483.732001953125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 2680.5400390625,
+          "end": 3010.3080390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 2680.690185546875,
+          "end": 3086.399185546875,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 151.39999985694885,
+      "domContentLoaded": 240.59999990463257,
+      "load": 241.09999990463257,
+      "lcp": 1084,
+      "cls": 0,
+      "fcp": 492,
+      "apiCount": 3,
+      "apiDone": 1047.91824609375,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -40088,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 274.724853515625,
+          "end": 456.43285351562497,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 786.2900390625,
+          "end": 984.2900390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 786.92724609375,
+          "end": 1047.91824609375,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "people",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 585.7999999523163,
+      "domContentLoaded": 1827.3999998569489,
+      "load": 1828.2999999523163,
+      "lcp": 3140,
+      "cls": 0,
+      "fcp": 2440,
+      "apiCount": 3,
+      "apiDone": 3161.7239765625,
+      "preflights": 3,
+      "preflightMs": 355,
+      "jsTransferBytes": 165369,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2115.777099609375,
+          "end": 2529.2490996093748,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 2721.037841796875,
+          "end": 2988.523841796875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 2720.8759765625,
+          "end": 3161.7239765625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/people",
+      "ttfb": 151.09999990463257,
+      "domContentLoaded": 226,
+      "load": 232.79999995231628,
+      "lcp": 1080,
+      "cls": 0,
+      "fcp": 496,
+      "apiCount": 3,
+      "apiDone": 1042.702248046875,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -40094,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 271.172119140625,
+          "end": 467.23611914062496,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/tags",
+          "start": 809.1337890625,
+          "end": 981.9727890624999,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/people",
+          "start": 809.854248046875,
+          "end": 1042.702248046875,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "passes",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 631,
+      "domContentLoaded": 1875.6000001430511,
+      "load": 1876.4000000953674,
+      "lcp": 2772,
+      "cls": 0,
+      "fcp": 2528,
+      "apiCount": 2,
+      "apiDone": 3464.57684375,
+      "preflights": 2,
+      "preflightMs": 290,
+      "jsTransferBytes": 159912,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2165.998046875,
+          "end": 2621.791046875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 2813.46484375,
+          "end": 3464.57684375,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 151.80000019073486,
+      "domContentLoaded": 221.40000009536743,
+      "load": 227.70000004768372,
+      "lcp": 796,
+      "cls": 0,
+      "fcp": 488,
+      "apiCount": 2,
+      "apiDone": 1146.653751953125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -34606,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 263.0458984375,
+          "end": 461.0888984375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 776.270751953125,
+          "end": 1146.653751953125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "passes",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 721.5,
+      "domContentLoaded": 1966.7999999523163,
+      "load": 1967.9000000953674,
+      "lcp": 2808,
+      "cls": 0,
+      "fcp": 2544,
+      "apiCount": 2,
+      "apiDone": 3440.455822265625,
+      "preflights": 2,
+      "preflightMs": 281,
+      "jsTransferBytes": 159828,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2248.03125,
+          "end": 2640.70525,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 2840.517822265625,
+          "end": 3440.455822265625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 151,
+      "domContentLoaded": 231,
+      "load": 231.20000004768372,
+      "lcp": 796,
+      "cls": 0,
+      "fcp": 484,
+      "apiCount": 2,
+      "apiDone": 1078.863080078125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -34586,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 272.06298828125,
+          "end": 452.78798828125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 774.382080078125,
+          "end": 1078.863080078125,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "passes",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 593.0999999046326,
+      "domContentLoaded": 1826.2999999523163,
+      "load": 1827.0999999046326,
+      "lcp": 2664,
+      "cls": 0,
+      "fcp": 2416,
+      "apiCount": 2,
+      "apiDone": 3293.6720097656253,
+      "preflights": 2,
+      "preflightMs": 275,
+      "jsTransferBytes": 159774,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2099.336181640625,
+          "end": 2482.208181640625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 2692.385009765625,
+          "end": 3293.6720097656253,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/passes",
+      "ttfb": 151.29999995231628,
+      "domContentLoaded": 230.20000004768372,
+      "load": 230.5,
+      "lcp": 800,
+      "cls": 0,
+      "fcp": 484,
+      "apiCount": 2,
+      "apiDone": 1085.989884765625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -34566,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 268.18212890625,
+          "end": 453.74712890625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/pass-products",
+          "start": 781.806884765625,
+          "end": 1085.989884765625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "reports",
+    "run": 0,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 627.0999999046326,
+      "domContentLoaded": 1852.4000000953674,
+      "load": 3047.7999999523163,
+      "lcp": 2704,
+      "cls": 0.000019457583935906976,
+      "fcp": 2428,
+      "apiCount": 5,
+      "apiDone": 3081.6219765625,
+      "preflights": 5,
+      "preflightMs": 498,
+      "jsTransferBytes": 166802,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2128.15478515625,
+          "end": 2525.58378515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 2726.345947265625,
+          "end": 3013.274947265625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 2726.093017578125,
+          "end": 3018.053017578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 2725.872802734375,
+          "end": 3036.119802734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 2725.8759765625,
+          "end": 3081.6219765625,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 151,
+      "domContentLoaded": 229.10000014305115,
+      "load": 231.60000014305115,
+      "lcp": 788,
+      "cls": 0,
+      "fcp": 480,
+      "apiCount": 5,
+      "apiDone": 1094.996728515625,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -36418,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 264.52978515625,
+          "end": 441.28478515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 764.85302734375,
+          "end": 945.69402734375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 766.01220703125,
+          "end": 959.84020703125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 766.59814453125,
+          "end": 974.97814453125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 765.271728515625,
+          "end": 1094.996728515625,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "reports",
+    "run": 1,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 660.2000000476837,
+      "domContentLoaded": 1859.2000000476837,
+      "load": 3077.5,
+      "lcp": 2736,
+      "cls": 0.000019457583935906976,
+      "fcp": 2472,
+      "apiCount": 5,
+      "apiDone": 3219.71592578125,
+      "preflights": 5,
+      "preflightMs": 511,
+      "jsTransferBytes": 166753,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2151.24609375,
+          "end": 2552.50809375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 2811.474853515625,
+          "end": 3052.393853515625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 2815.08203125,
+          "end": 3084.96603125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 2813.882080078125,
+          "end": 3100.049080078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 2814.14892578125,
+          "end": 3219.71592578125,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 150.90000009536743,
+      "domContentLoaded": 217.70000004768372,
+      "load": 230.90000009536743,
+      "lcp": 820,
+      "cls": 0,
+      "fcp": 496,
+      "apiCount": 5,
+      "apiDone": 1103.7169863281251,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -36420,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 276.94580078125,
+          "end": 467.15780078125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 790.629150390625,
+          "end": 967.869150390625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 792.009765625,
+          "end": 1022.994765625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 792.27294921875,
+          "end": 1038.76394921875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 791.635986328125,
+          "end": 1103.7169863281251,
+          "status": 200
+        }
+      ]
+    }
+  },
+  {
+    "app": "console",
+    "name": "reports",
+    "run": 2,
+    "first": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 612.5,
+      "domContentLoaded": 1861,
+      "load": 3036.899999856949,
+      "lcp": 2700,
+      "cls": 0.000019457583935906976,
+      "fcp": 2440,
+      "apiCount": 5,
+      "apiDone": 3054.029720703125,
+      "preflights": 5,
+      "preflightMs": 466,
+      "jsTransferBytes": 166819,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 2133.906005859375,
+          "end": 2523.812005859375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 2723.964111328125,
+          "end": 2965.523111328125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 2724.02392578125,
+          "end": 3005.99992578125,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 2723.68994140625,
+          "end": 3006.48294140625,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 2724.063720703125,
+          "end": 3054.029720703125,
+          "status": 200
+        }
+      ]
+    },
+    "repeat": {
+      "finalUrl": "https://tempo-studio-console.pages.dev/o/tempo-smoke-studio/reports",
+      "ttfb": 151.29999995231628,
+      "domContentLoaded": 230.29999995231628,
+      "load": 231.89999985694885,
+      "lcp": 800,
+      "cls": 0,
+      "fcp": 492,
+      "apiCount": 5,
+      "apiDone": 1148.812845703125,
+      "preflights": 0,
+      "preflightMs": 0,
+      "jsTransferBytes": -36446,
+      "api": [
+        {
+          "path": "/api/v1/session",
+          "start": 265.9521484375,
+          "end": 455.7061484375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/passes-ending",
+          "start": 784.05908203125,
+          "end": 974.2100820312501,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/sources",
+          "start": 783.34521484375,
+          "end": 975.35721484375,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/members-at-risk",
+          "start": 785.0029296875,
+          "end": 989.4949296875,
+          "status": 200
+        },
+        {
+          "path": "/api/v1/organizations/:id/reports/summary",
+          "start": 783.641845703125,
+          "end": 1148.812845703125,
+          "status": 200
+        }
+      ]
+    }
+  }
+]

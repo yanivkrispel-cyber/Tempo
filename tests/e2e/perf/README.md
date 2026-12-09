@@ -18,6 +18,9 @@ The "after" of board #530 is `after-2026-10-27.json` and `after-2026-10-27-inp.j
 `main` `b198e59`, with the member app's time zone from the session, the tab prefetch and the referral card's read.
 The "after" of board #612 is `after-2026-11-06.json` and `after-2026-11-06-inp.json` (the median of 3 tap runs), on
 `main` `f903c0a`. From this file on, each screen also has `preflights` and `preflightMs` (CDP, `docs/39`).
+The "after" of board #667 is `after-2026-12-09.json`, on `main` `70f9406`, measured from Ofir's machine: the HTML's
+TTFB was about 620 ms against about 270 ms on 2026-11-06 on every screen, so compare FCP-to-LCP and API times, not
+the first visit's totals (#683; Today's layout shift is #682).
 
 They need `.auth/smoke-user.json` signed in on the **deployed** apps. `screens-perf.mjs` checks the state first: when
 it holds no session for the two pages.dev origins (it was saved on the local Vite servers, or there is none), it runs
