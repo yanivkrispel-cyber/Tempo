@@ -115,6 +115,12 @@ export default defineConfig({
       testDir: "./specs/pilot-n24",
     },
     {
+      // The console build on a made-up origin with every API answer mocked (support/mocked-console.ts): no dev, no
+      // sign-in, no Vite server. E2E_NO_SERVERS=1 skips the two dev servers below when only this project runs.
+      name: "mocked",
+      testDir: "./specs/mocked",
+    },
+    {
       // D15 (#317): every screen of both apps on phones, tablets and computers. Each test sizes its own contexts
       // (support/screens.ts). E2E_SCREENSHOTS=1 also keeps a full-page picture of each for review.
       name: "screens",
@@ -122,20 +128,22 @@ export default defineConfig({
       dependencies: ["sign-in"],
     },
   ],
-  webServer: [
-    {
-      command: "pnpm --filter @tempo/admin-web dev",
-      url: adminUrl,
-      reuseExistingServer: true,
-      timeout: 120_000,
-      env: viteEnv(appEnv, "admin-web"),
-    },
-    {
-      command: "pnpm --filter @tempo/client-web dev",
-      url: clientUrl,
-      reuseExistingServer: true,
-      timeout: 120_000,
-      env: viteEnv(appEnv, "client-web"),
-    },
-  ],
+  webServer: process.env.E2E_NO_SERVERS
+    ? []
+    : [
+        {
+          command: "pnpm --filter @tempo/admin-web dev",
+          url: adminUrl,
+          reuseExistingServer: true,
+          timeout: 120_000,
+          env: viteEnv(appEnv, "admin-web"),
+        },
+        {
+          command: "pnpm --filter @tempo/client-web dev",
+          url: clientUrl,
+          reuseExistingServer: true,
+          timeout: 120_000,
+          env: viteEnv(appEnv, "client-web"),
+        },
+      ],
 });

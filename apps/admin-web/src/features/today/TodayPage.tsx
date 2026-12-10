@@ -86,6 +86,10 @@ function DayView({ timeZone }: { timeZone: string }) {
   const dayWord = day === "today" ? "היום" : "מחר";
   const live = day === "today" ? liveSession(all, openedAt) : null;
   const summary = sessions.data && day === "today" ? daySummary(all, dayWord) : null;
+  // The live card leads the page once the day's classes are known, and "מחכה לך" follows the cards once the suggestions
+  // are. Until both are, one placeholder holds the page, so neither pushes what is already on screen down when it
+  // arrives (#682: a class within 90 minutes moved the whole page by 0.32).
+  const settling = day === "today" && (sessions.isPending || (reports && suggestions.isPending));
 
   // "מחכה לך" further down: the bell and the greeting's link take the owner there and focus its heading.
   const showWaiting = () => {
@@ -182,102 +186,125 @@ function DayView({ timeZone }: { timeZone: string }) {
         )}
       </header>
 
-      <div className={styles.page}>
-        {(live || reports) && (
-          <div className={live ? styles.first : `${styles.first} ${styles.firstEven}`}>
-            {live && <LiveCard session={live} timeZone={timeZone} openedAt={openedAt} />}
-            {reports && <SalesCard />}
-            {reports && <OccupancyCard />}
-          </div>
-        )}
-
-        {reports && <Suggestions suggestions={suggestions.data ?? []} timeZone={timeZone} heading={attention} />}
-
-        <div className={feed ? styles.lower : undefined}>
-          <section className={styles.dayPart} aria-labelledby="today-day">
-            <div className={styles.dayHead}>
-              <div className={styles.heading}>
-                <h2 id="today-day" className={styles.dayTitle}>
-                  {dayWord} בסטודיו
-                </h2>
-                {day === "tomorrow" && (
-                  <span className="tp-caption tp-num">
-                    יום {weekdayNames[dayOfWeek(date)]} · {formatDate(date)}
-                  </span>
-                )}
-              </div>
-              <div className={styles.tools}>
-                <Segmented
-                  label="איזה יום"
-                  value={day}
-                  onChange={setDay}
-                  options={[
-                    { value: "today", label: "היום" },
-                    { value: "tomorrow", label: "מחר" },
-                  ]}
-                />
-                <ButtonLink to={`/o/${studio.slug}/schedule`} variant="ghost" size="sm" icon="calendar">
-                  מערכת שבועית
-                </ButtonLink>
-              </div>
+      {settling ? (
+        <DayPlaceholder reports={reports} wide={wide} />
+      ) : (
+        <div className={styles.page}>
+          {(live || reports) && (
+            <div className={live ? styles.first : `${styles.first} ${styles.firstEven}`}>
+              {live && <LiveCard session={live} timeZone={timeZone} openedAt={openedAt} />}
+              {reports && <SalesCard />}
+              {reports && <OccupancyCard />}
             </div>
-
-            {sessions.isError ? (
-              <Banner tone="danger" icon="info">
-                {errorMessage(sessions.error, "לא הצלחנו לטעון את השיעורים. נסו שוב.")}
-              </Banner>
-            ) : !sessions.data ? (
-              <div aria-busy="true" className="tp-stack">
-                <span className="tp-sr-only">טוענים את השיעורים…</span>
-                <Skeleton height={96} />
-                <Skeleton height={96} />
-              </div>
-            ) : all.length === 0 ? (
-              <EmptyState
-                icon="calendar"
-                title={`אין שיעורים ${dayWord}.`}
-                action={
-                  <ButtonLink to={`/o/${studio.slug}/schedule`} variant="secondary">
-                    למערכת השבועית
-                  </ButtonLink>
-                }
-              >
-                שיעור חדש או שיעור קבוע נוספים מהמערכת השבועית.
-              </EmptyState>
-            ) : mine.length > 0 ? (
-              <>
-                <section className={styles.section} aria-labelledby="today-mine">
-                  <h3 id="today-mine" className={styles.subTitle}>
-                    השיעורים שלי
-                  </h3>
-                  {list(mine)}
-                </section>
-                {others.length > 0 && (
-                  <section className={styles.section} aria-labelledby="today-others">
-                    <h3 id="today-others" className={styles.subTitle}>
-                      שאר השיעורים {dayWord}
-                    </h3>
-                    {list(others)}
-                  </section>
-                )}
-              </>
-            ) : (
-              <section className={styles.section} aria-label={`השיעורים ${dayWord}`}>
-                {list(all)}
-              </section>
-            )}
-          </section>
-
-          {feed && (
-            <aside className={styles.side} aria-labelledby="activity-title">
-              <ActivityFeed timeZone={timeZone} openedAt={openedAt} />
-            </aside>
           )}
+
+          {reports && <Suggestions suggestions={suggestions.data ?? []} timeZone={timeZone} heading={attention} />}
+
+          <div className={feed ? styles.lower : undefined}>
+            <section className={styles.dayPart} aria-labelledby="today-day">
+              <div className={styles.dayHead}>
+                <div className={styles.heading}>
+                  <h2 id="today-day" className={styles.dayTitle}>
+                    {dayWord} בסטודיו
+                  </h2>
+                  {day === "tomorrow" && (
+                    <span className="tp-caption tp-num">
+                      יום {weekdayNames[dayOfWeek(date)]} · {formatDate(date)}
+                    </span>
+                  )}
+                </div>
+                <div className={styles.tools}>
+                  <Segmented
+                    label="איזה יום"
+                    value={day}
+                    onChange={setDay}
+                    options={[
+                      { value: "today", label: "היום" },
+                      { value: "tomorrow", label: "מחר" },
+                    ]}
+                  />
+                  <ButtonLink to={`/o/${studio.slug}/schedule`} variant="ghost" size="sm" icon="calendar">
+                    מערכת שבועית
+                  </ButtonLink>
+                </div>
+              </div>
+
+              {sessions.isError ? (
+                <Banner tone="danger" icon="info">
+                  {errorMessage(sessions.error, "לא הצלחנו לטעון את השיעורים. נסו שוב.")}
+                </Banner>
+              ) : !sessions.data ? (
+                <div aria-busy="true" className="tp-stack">
+                  <span className="tp-sr-only">טוענים את השיעורים…</span>
+                  <Skeleton height={96} />
+                  <Skeleton height={96} />
+                </div>
+              ) : all.length === 0 ? (
+                <EmptyState
+                  icon="calendar"
+                  title={`אין שיעורים ${dayWord}.`}
+                  action={
+                    <ButtonLink to={`/o/${studio.slug}/schedule`} variant="secondary">
+                      למערכת השבועית
+                    </ButtonLink>
+                  }
+                >
+                  שיעור חדש או שיעור קבוע נוספים מהמערכת השבועית.
+                </EmptyState>
+              ) : mine.length > 0 ? (
+                <>
+                  <section className={styles.section} aria-labelledby="today-mine">
+                    <h3 id="today-mine" className={styles.subTitle}>
+                      השיעורים שלי
+                    </h3>
+                    {list(mine)}
+                  </section>
+                  {others.length > 0 && (
+                    <section className={styles.section} aria-labelledby="today-others">
+                      <h3 id="today-others" className={styles.subTitle}>
+                        שאר השיעורים {dayWord}
+                      </h3>
+                      {list(others)}
+                    </section>
+                  )}
+                </>
+              ) : (
+                <section className={styles.section} aria-label={`השיעורים ${dayWord}`}>
+                  {list(all)}
+                </section>
+              )}
+            </section>
+
+            {feed && (
+              <aside className={styles.side} aria-labelledby="activity-title">
+                <ActivityFeed timeZone={timeZone} openedAt={openedAt} />
+              </aside>
+            )}
+          </div>
         </div>
-      </div>
+      )}
 
       {creating && <NewClassDialog day={date} today={today} onClose={() => setCreating(false)} />}
     </>
+  );
+}
+
+/** Today while its classes and suggestions load: the cards' and the day's shapes, all replaced at once (#682). */
+function DayPlaceholder({ reports, wide }: { reports: boolean; wide: boolean }) {
+  return (
+    <div className={styles.page} aria-busy="true">
+      <span className="tp-sr-only">טוענים את היום…</span>
+      {reports && (
+        <div className={`${styles.first} ${styles.firstEven}`}>
+          <Skeleton height={208} />
+          <Skeleton height={wide ? 236 : 293} className={styles.span} />
+        </div>
+      )}
+      <div className="tp-stack">
+        <Skeleton height={96} />
+        <Skeleton height={96} />
+      </div>
+    </div>
   );
 }
 
@@ -322,7 +349,10 @@ function LiveCard({ session, timeZone, openedAt }: { session: Session; timeZone:
   const studio = useStudio();
   const instructor = session.instructor?.membershipId === studio.membership.membershipId;
   const staff = studio.can("bookings.manage") || instructor;
-  const spots = useSessionSpots(session.id, staff && session.room?.spotSelection === true, true);
+  const mapped = staff && session.room?.spotSelection === true;
+  const spots = useSessionSpots(session.id, mapped, true);
+  // "הגיעו" holds its place while the room map loads, so the card does not grow under the owner's eyes (#682).
+  const showArrived = spots.data ? spots.data.spotSelection : mapped && !spots.isError;
   const started = new Date(session.startsAt).getTime() <= openedAt;
   const minutesLeft = Math.max(1, Math.round((new Date(session.startsAt).getTime() - openedAt) / minute));
   const arrived = spots.data?.spots.filter((spot) => spot.attendance === "attended").length ?? 0;
@@ -363,10 +393,10 @@ function LiveCard({ session, timeZone, openedAt }: { session: Session; timeZone:
                 <small> מתוך {session.capacity}</small>
               </dd>
             </div>
-            {spots.data?.spotSelection && (
+            {showArrived && (
               <div>
                 <dt>הגיעו</dt>
-                <dd className="tp-num">{arrived}</dd>
+                <dd className="tp-num">{spots.data ? arrived : "–"}</dd>
               </div>
             )}
             <div>
