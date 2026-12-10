@@ -31,8 +31,8 @@ import { applyStandardTags } from "../constructs/tagging";
 
 /**
  * The web apps' Content-Security-Policy (#133). The API is same-origin (/api/*); sign-in exchanges the code at the
- * Cognito domain, two-step sign-in setup calls the Cognito user API (#127), and the design system loads Heebo and
- * IBM Plex Mono from Google Fonts. Inline style attributes are allowed (React's `style`); inline scripts are not.
+ * Cognito domain, two-step sign-in setup calls the Cognito user API (#127). The fonts are served with the
+ * apps (board #686 W-2), so fonts and styles come from 'self' only. Inline style attributes are allowed (React's `style`); inline scripts are not.
  * `apiOrigins` adds an API that is not same-origin: on Cloudflare Pages the apps call the execute-api URL (ADR-0027).
  * Pictures (docs/33 section 6) go to and come from the media bucket's presigned URLs, so its origin is in both
  * `connect-src` (the upload POST) and `img-src` (the presigned GETs).
@@ -44,8 +44,8 @@ export function appContentSecurityPolicy(config: TempoEnvironmentConfig, apiOrig
   return [
     "default-src 'self'",
     "script-src 'self'",
-    "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-    "font-src 'self' https://fonts.gstatic.com",
+    "style-src 'self' 'unsafe-inline'",
+    "font-src 'self'",
     // A studio's manifest and icons come from the API (docs/35 W-6), cross-origin where the API is.
     [`img-src 'self' data: blob:`, mediaBucket, ...apiOrigins].join(" "),
     ["connect-src 'self'", ...apiOrigins, cognitoDomain, cognitoApi, mediaBucket].join(" "),

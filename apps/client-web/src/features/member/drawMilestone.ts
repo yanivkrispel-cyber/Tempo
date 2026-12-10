@@ -13,8 +13,6 @@ const CONDENSED = '"Karantina", "IBM Plex Sans Hebrew", sans-serif';
 const GROUND = "#2b2420";
 const ACCENT = "#d7aa9c";
 
-const KARANTINA = "https://fonts.googleapis.com/css2?family=Karantina:wght@700&display=swap";
-
 export interface MilestoneCardInput {
   count: number;
   /** "השיעור החמישים שלי". */
@@ -24,20 +22,12 @@ export interface MilestoneCardInput {
   stats: readonly { value: string; label: string }[];
 }
 
-/** Loads the card's faces before drawing, or the canvas keeps a system font. The condensed face is added here only. */
+/**
+ * Loads the card's faces before drawing, or the canvas keeps a system font. The design system's fonts.css declares
+ * them all, Karantina included (served with the app, board #686 W-2); a face downloads here.
+ */
 export async function loadCardFonts(): Promise<void> {
   if (typeof document === "undefined" || !("fonts" in document)) return;
-  if (!document.querySelector(`link[href="${KARANTINA}"]`)) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = KARANTINA;
-    const loaded = new Promise<void>((resolve) => {
-      link.onload = () => resolve();
-      link.onerror = () => resolve();
-    });
-    document.head.append(link);
-    await loaded;
-  }
   const sample = "אבג 0123:";
   await Promise.all(
     [`500 100px ${DISPLAY_FACE}`, `500 36px ${UI_FACE}`, `600 36px ${UI_FACE}`, `700 100px ${CONDENSED}`].map((font) =>
@@ -62,7 +52,14 @@ function wrap(ctx: CanvasRenderingContext2D, text: string, width: number): strin
 }
 
 /** Shrinks the font until the text fits `width` (a long studio or instructor name). */
-export function fitText(ctx: CanvasRenderingContext2D, text: string, weight: number, size: number, face: string, width: number) {
+export function fitText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  weight: number,
+  size: number,
+  face: string,
+  width: number,
+) {
   let px = size;
   ctx.font = `${weight} ${px}px ${face}`;
   while (px > 24 && ctx.measureText(text).width > width) {
