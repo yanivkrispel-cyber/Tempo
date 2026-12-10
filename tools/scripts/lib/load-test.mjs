@@ -71,3 +71,11 @@ export function summarize(results, expected) {
     failed: results.filter((r) => !throttle(r.status) && !expected.includes(r.status)).length,
   };
 }
+
+/**
+ * A member the seed made (`e2e-load-sNN-mNN@example.com`): the only people the clean-up erases. Not the owner's own
+ * person row (`e2e-load-owner-NN`), which the API refuses with 403 `person.erase_self`.
+ */
+export function isLoadMember(email) {
+  return /^e2e-load-s\d{2}-m\d{2}@example\.com$/.test(String(email ?? "").toLowerCase());
+}

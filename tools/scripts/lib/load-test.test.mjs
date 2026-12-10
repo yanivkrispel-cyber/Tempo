@@ -4,6 +4,7 @@ import { test } from "node:test";
 
 import {
   assertLoadName,
+  isLoadMember,
   LIMITS,
   memberEmail,
   ownerEmail,
@@ -71,4 +72,11 @@ test("a step's summary gives the percentiles, the throttling (503 and 429) and t
   assert.equal(s.p50, 190);
   assert.equal(s.p95, 900);
   assert.equal(s.max, 900);
+});
+
+test("the clean-up erases the seeded members only, never the owner's own person row", () => {
+  assert.equal(isLoadMember(memberEmail(7, 30)), true);
+  assert.equal(isLoadMember(ownerEmail(3)), false);
+  assert.equal(isLoadMember("someone@example.com"), false);
+  assert.equal(isLoadMember(null), false);
 });

@@ -1,8 +1,8 @@
 # Dev load test (#300)
 
 `tools/scripts/load-test.mjs` puts a pilot-sized load on dev: many studios, many members, bookings and
-cancellations in parallel, the staff and public reads. It was written on board #667 (O2-4) and **has not run**: Kris
-decided on 2026-12-08 that it does not run that night (N-3). Running it needs Kris's go, because its Neon compute
+cancellations in parallel, the staff and public reads. It was written on board #667 (O2-4) and **ran once, on 2026-12-10** (numbers at the end). Kris
+held it on 2026-12-08 (N-3). Every run needs Kris's go, because its Neon compute
 counts against the Free plan's 100 CU-hours a month that both developers share.
 
 The small test that already ran is `tools/scripts/booking-load-test.mjs` (60 requests, one studio). This one is the
@@ -74,3 +74,28 @@ the stage's 50 a second with a burst of 100) and how many failed otherwise.
 2. The 50 studios stay, empty. Studios cannot be deleted through the API: they go on Kris's list for the operator's
    `tools/scripts/e2e-cleanup.mjs --apply`, which removes studios whose slug starts with `e2e-`.
 3. Read Neon's usage once more (`plan`) and write the difference next to the numbers.
+
+## First run (2026-12-10, Kris's go in the chat, `main` `7cbea02`)
+
+50 studios, 1,500 members, steps 5, 10, 20 and 30. Times in ms, p50 / p95 / max; "throttled" is 429 or 503.
+
+| Step | Book | Cancel | Staff timetable | Throttled |
+| --- | --- | --- | --- | --- |
+| 5 | 200 / 3,789 / 3,820 | 178 / 410 / 717 | 131 / 346 / 371 | none |
+| 10 | 184 / 451 / 3,144 | 145 / 376 / 3,014 | 141 / 348 / 3,183 | none |
+| 20 | 181 / 484 / 3,109 | 156 / 368 / 474 | 136 / 350 / 3,412 | public reads only (80 of 200) |
+| 30 | 69 / 425 / 3,482 | 131 / 345 / 447 | 69 / 267 / 366 | 177 of 300 bookings, 181 of 300 staff reads |
+
+- **No failure** in bookings, cancellations or staff reads. p95 is under 1 s from step 10 on; step 5's p95 is the cold
+  start (about 3.8 s, the 3 s maxima later are new Lambda instances).
+- **Throttling starts at 30 parallel workers** (and at 20 for the fast public reads): the stage's 50 requests a second.
+- **The public timetable was not measured:** every read answered 404 `studio.not_found`, because the seed did not turn
+  the public page on. Fixed here: the seed turns it on.
+- **The first clean-up stopped** at 403 `person.erase_self`: it tried to erase the owner's own person row. Fixed here:
+  it erases only `e2e-load-sNN-mNN` members (`isLoadMember`). The second clean-up finished: 50 studios emptied, 17
+  owners deleted.
+- **Neon:** 11.7% before, and the reading stayed at 11.7% during the whole run; 11.9% about an hour after. Neon's
+  project usage lags, so the 35% stop sees a run only after it. The test itself used about 0.2 points.
+
+**A second run** needs the 50 `e2e-load-` studios removed first (operator token, `e2e-cleanup.mjs --apply`): their
+owners are deleted, and a new owner cannot reuse the slugs.
