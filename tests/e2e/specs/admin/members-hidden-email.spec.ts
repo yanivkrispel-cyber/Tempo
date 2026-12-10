@@ -19,9 +19,9 @@ const hidden = {
   version: "1",
 };
 
-for (const width of [360, 1280]) {
+for (const width of [360, 390, 1280]) {
   test(`a member with no name and a hidden email at ${width} px (#657)`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
+    await page.setViewportSize({ width, height: width === 360 ? 780 : width === 390 ? 844 : 900 });
     await page.route(/\/api\/v1\/organizations\/[^/]+\/members(\?.*)?$/, async (route) => {
       if (route.request().method() !== "GET") return route.continue();
       const response = await route.fetch();
