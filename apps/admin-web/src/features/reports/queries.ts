@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { unwrap, type Schemas } from "@tempo/api-client";
 import { useApi } from "../../api/ApiProvider";
 import { useStudio } from "../console/studio";
@@ -30,6 +30,8 @@ export function useReportSummary(period: Period | null, enabled = true) {
         }),
       ),
     enabled,
+    // Another period keeps the report on screen until its own is in, so nothing below it unmounts (#701, #703 review).
+    placeholderData: keepPreviousData,
   });
 }
 
