@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-09, evening (board #667, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
+Updated 2026-12-10, day (board #686, DAY-PLAN-25: the load test, #560 on dev, the layout shifts and their guard, the fonts served with the apps, see "Board #686"), after board #667 (2026-12-09 evening, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
 and its fixes, SLOs and the incident runbook, the same-origin note), after board #530 (2026-10-27, DAY-PLAN-17: the member app's time zone from the session, the tab prefetch,
 the profile in two rounds), after board #523 (2026-10-26 day, DAY-PLAN-16: the speed queue landed, the session carries
 the studio's time zone, the console's today and reports in one round), after board #511 (2026-10-25/26, DAY-PLAN-15, the speed night:
@@ -422,6 +422,36 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   (#683); Today's CLS 0.318 (#682).
 - **Load test:** #679, script and runbook, not run (N-3).
 
+## Board #686 (2026-12-10 day)
+
+- **DAY-PLAN-25**, from 06:22Z: [L] (the lead and only merger, #667's [L]), [K] and [A] on Kris's machine, [O1]/[O2]
+  on Ofir's (Kris, Q-1). All six goals were met by 09:46Z. Merged, every deploy green and no revert: #687, #688, #691,
+  #692, #689, #693, #690, #694, #696, #698, #700, #699, #702, #697, #704, #703 (16 PRs).
+- **The load test (#300, #679) ran once** (Kris's go). 50 studios and 1,500 members, steps of 5, 10, 20 and 30 parallel workers.
+  Bookings, cancellations and staff reads had no failures, with p95 under 1 s from step 10 on. Throttling starts at 30
+  (the stage's 50 a second). It used about 0.2 points of Neon. The public timetable was not measured: the seed left the
+  public page off, fixed in #687, like the clean-up's `person.erase_self` stop. Numbers are in `load-test.md` and
+  `production-readiness.md` section 10. Neon's usage reading lags a run.
+- **#560 done on dev (#688):** a JWT authorizer per Cognito pool on the signed-in routes. Anonymous requests get the
+  gateway's 401 without invoking the function. Health, public routes and the CORS preflight are unchanged, and
+  `premium-live-check` passes 21/21.
+- **Layout shifts:** #692 fixes Today (#682: CLS 0.318 to 0.002 on dev). The live card arrived last and pushed the
+  cards down. #702 adds a `mocked` Playwright project with a layout guard on all ten screens #684 measures, run locally
+  (`E2E_NO_SERVERS=1 pnpm --filter @tempo/e2e exec playwright test --project mocked`). #703 and #704 fix the two
+  shifts it found (#701). #695, which runs it in CI, waits for Kris's workflow OK.
+- **#683:** no query regression. `member/bookings` and the other API rows were cold answers, and the HTML's TTFB was
+  not in the repo. #694 makes `screens-perf.mjs` warm every screen first and leave the manifest out of `apiDone`.
+  The after numbers are `after-2026-12-10.json`. #700 turns on Lambda's report lines on dev (system logs at INFO,
+  prod stays at WARN): a cold start is init about 1.0 s plus a first request of about 0.8 s at 512 MB (W-7).
+- **Apps:** #693 (#678: a sign-up the allow list refuses says it is by invitation), #689 (#681: toasts go to the top
+  while a bottom sheet is open on a phone), #690 (axe at 390 on the setup checklist and members: no serious finding).
+- **Privacy:** #699 serves the fonts with the apps (OFL files in `packages/design-system/fonts`). There is no Google
+  Fonts request, and the CSP is `font-src 'self'`. The legal `facts-pack.md` loses its Google Fonts row.
+- **Runbooks:** #691 and #698 give `restore.md` the steps that link a kept database to a new Cognito pool. A test
+  fails if the customer pool gets a second trigger (`cognitoSignIn.ts` maps any trigger refusal to a refused sign-up).
+- **Dev clean-up:** 17 `e2e-` logins deleted. 119 empty `e2e-` studios (68 older, 50 `e2e-load-`, 1 new `e2e-n24-`)
+  and 3 `e2e-n24-owner-*` logins wait for the operator token.
+
 ## Apps
 
 `apps/client-web` and `apps/admin-web` run on the real API for Phases 1 to 3 and the scheduling skeleton (sign-in
@@ -429,7 +459,7 @@ with the Hosted UI and TOTP enrollment, studios, members, invitations, roles, pe
 duplicates, export, erase, timetable, booking, waitlist, inbox, passes, moves, messages, calendar files, freezes,
 the plan card). Since 2026-10-17 nothing is sample data: the home goal and streak and the health declaration are on the API, and
 `features/member/sample.ts` is gone (#236, #237). Member render code reads time from `features/member/clock.tsx`, never `Date.now()`
-(the `react-hooks/purity` lint rule). The console fits a phone (#171). #164 (axe contrast) is open.
+(the `react-hooks/purity` lint rule). The console fits a phone (#171). #164 (axe contrast) is closed (#184).
 
 ## Open items for Kris
 
@@ -461,12 +491,10 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | Confirm or undo KR-1 (board #612) | Ofir's machine ran the [K] lane without prior approval; the board's EVENING lists what it did |
 | Confirm D-4 (SR-19): a disabled account may still delete itself | Kept and pinned by a test in the deletion service (#676, `docs/security/review-2026-11.md`) |
 | Confirm DECISION L-2 (board #667) | 0044 keeps for `tempo_platform` what its seven code paths read, not only retention and the tripwire; a stricter cut needs code changes |
-| Clean up dev after board #667 | Studios `e2e-n24-*` (3 full rehearsals and about 6 partial), and `e2e-premium-7e25c581` leftovers in the smoke studio (two `@example.com` users, their memberships, a buddy link, a one-off class with two bookings, a card product, avatar objects) |
-| The load test (#679, `docs/runbooks/load-test.md`) | Written and not run (N-3); running it needs Kris's go, then `cleanup --apply` and `e2e-cleanup.mjs --apply` |
-| #682 Today's layout shift (CLS 0.027 to 0.318) and #683 (TTFB about 270 to 620 ms, `member/bookings` API) | From the after numbers of 2026-12-09 (#684); #682 is a real regression |
-| #678 (a sign-up refused by the dev allow list shows the generic error), O1-4 axe at phone width on the setup checklist and the members screens, #681 (a toast over the room map at 390) | App work not done on board #667 ([O1] was silent; [K] and [O2] stopped before it) |
+| Remove the e2e studios on dev (Q-4) | 119 empty `e2e-` studios (68 older, 50 `e2e-load-`, `e2e-n24-mxhafthup`) and 3 `e2e-n24-owner-*` logins: `tools/scripts/e2e-cleanup.mjs --apply` with an operator token. Also the `e2e-premium-7e25c581` one-off class and card product in the smoke studio (no tool removes them) |
+| A second load-test run (W-3) | Public reads only, now that #687 turns the public page on; needs Kris's go and the `e2e-load-` studios removed first |
 | `docs/41` whole-studio export (#632); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other is a product question. F8 is option A (EV-3, #658) |
-| Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). A new Cognito pool gives every user a new id, and no runbook links it to a restored database. `session_messages` are never deleted, and the 7-year retention is not built. Google Fonts is missing from the privacy policy's sub-processors, and the drafts mention email, which is not built |
+| Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). `session_messages` are never deleted, and the 7-year retention is not built. The drafts mention email, which is not built |
 
 ## Who works on what
 
@@ -496,3 +524,5 @@ Kris's areas above (backend, contracts, the generated client, migrations, infras
 file); **[O2]** is Ofir's lane (formerly [O]). Both post from the same GitHub account, so the review is a
 `REVIEWED #N on <sha>` comment on the board, and it counts as the approval for the gate. Kris's split above applies
 again from 2026-10-17 07:00.
+| #695: the `mocked` layout guard in CI | A workflow change (three steps in the Frontend job, no secret or permission): Kris's OK |
+| Dev API memory 512 to 1024 MB (W-7) | The main cold-start lever left; Kris checks the account's Lambda memory cap, and it doubles the GB-seconds (still free at today's volume) |
