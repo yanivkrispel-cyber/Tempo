@@ -51,7 +51,6 @@ const screens: Screen[] = [
     name: "console/reports",
     path: `/o/${mockedSlug}/reports`,
     reads: ["/reports/summary", "/reports/members-at-risk", "/reports/passes-ending", "/reports/sources"],
-    known: [{ width: "1280", issue: "#701 (the summary arrives taller than its skeleton, 0.104)" }],
   },
 ];
 

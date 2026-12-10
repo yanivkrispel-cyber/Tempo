@@ -73,6 +73,10 @@ export function ReportsPage() {
   const summary = useReportSummary(period, ready);
   const passesEnding = usePassesEnding(canSeePeople);
   const membersAtRisk = useMembersAtRisk(canSeePeople);
+  // The summary's height depends on its class types, so no skeleton can match it. Until the first one is in, the lists
+  // and the sources card below wait, and then appear with it instead of being pushed down (#701: 0.104 at 1280).
+  // Another period keeps the last report as a placeholder (queries.ts), so this is the first load only.
+  const settling = ready && summary.isPending;
 
   if (!canView) {
     return (
@@ -129,10 +133,18 @@ export function ReportsPage() {
             </Field>
           </div>
         )}
-        {summary.data && (
+        {summary.data ? (
           <p className="tp-muted" aria-live="polite">
             מ־<bdi>{formatDate(summary.data.from)}</bdi> עד <bdi>{formatDate(summary.data.to)}</bdi>
           </p>
+        ) : (
+          settling && (
+            // The period's line holds its place while the report loads, so the page under it does not jump (#701). A
+            // no-break space: a plain one collapses, and the line with it.
+            <p className="tp-muted" aria-hidden="true">
+              {" "}
+            </p>
+          )
         )}
       </section>
 
@@ -152,27 +164,33 @@ export function ReportsPage() {
           <Skeleton height={220} />
         </div>
       ) : (
-        <Summary report={summary.data} />
+        <Summary report={summary.data} busy={summary.isPlaceholderData} />
       )}
 
-      {canSeePeople && (
+      {canSeePeople && !settling && (
         <div className={styles.lists}>
           <PassesEnding query={passesEnding} slug={studio.slug} />
           <MembersAtRisk query={membersAtRisk} slug={studio.slug} />
         </div>
       )}
 
-      <SourcesCard />
+      {!settling && <SourcesCard />}
     </>
   );
 }
 
-function Summary({ report }: { report: ReportSummary }) {
+function Summary({ report, busy = false }: { report: ReportSummary; busy?: boolean }) {
   const { totals, previous } = report;
   const nothingHeld = totals.sessionsHeld === 0;
   return (
     <>
-      <div className={`tp-kpis ${styles.kpis}`} role="group" aria-label="מדדי התקופה">
+      <div
+        className={`tp-kpis ${styles.kpis}`}
+        role="group"
+        aria-label="מדדי התקופה"
+        // The last period's figures while another one loads (#703 review).
+        aria-busy={busy || undefined}
+      >
         <KpiTile
           label="ביקורים"
           value={String(totals.attended)}
