@@ -22,8 +22,9 @@ How the API is put together since the Phase 1 building blocks (docs/26 sections 
   email and verification.
 - `GET /api/v1/me` is the only route a disabled account may call. `PATCH /api/v1/me` goes through `CallerAccount`.
 - Audit events are written with `AuditWriter` inside the caller's unit of work.
-- API Gateway has one `ANY /api/v1/{proxy+}` route without a gateway authorizer; the API checks tokens itself. The old
-  `GET /api/v1/me` route with the JWT authorizer still exists and wins for that path.
+- API Gateway has one `/api/v1/{proxy+}` route (GET, POST, PUT, PATCH, DELETE) behind the customer pool's JWT authorizer,
+  and `/api/v1/platform/{proxy+}` behind the operator pool's own (#560, SR-8). The API still checks tokens itself. The
+  health check and the public routes stay anonymous; `GET /api/v1/me` keeps its own route with the customer authorizer.
 - The API reaches Neon's pooled endpoint from `neon.pooledHost` and `neon.databaseName` in the environment config.
   Dev: `ep-bold-art-b94ii1t4-pooler.c-7.eu-central-1.aws.neon.tech`, database `neondb`.
 

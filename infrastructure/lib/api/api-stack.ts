@@ -65,10 +65,12 @@ const ACCESS_LOG_FORMAT = AccessLogFormat.custom(
  * those two passwords from SSM, never the owner URL or the migrator's.
  *
  * Phase 1 routes (contracts/openapi/tempo-api.v1.yaml) reach the function
- * through one `/api/v1/{proxy+}` route (GET, POST, PUT, PATCH, DELETE) without an API Gateway
- * authorizer: the API validates both pools' tokens itself (ADR-0004
- * amendment, ADR-0023), and the gateway's JWT authorizer knows only the
- * customer pool, so it would turn away operator tokens.
+ * through one `/api/v1/{proxy+}` route (GET, POST, PUT, PATCH, DELETE) behind
+ * the customer pool's JWT authorizer, and `/api/v1/platform/{proxy+}` behind
+ * the operator pool's own (#560, SR-8: an anonymous request stops at the
+ * gateway and never takes the function's concurrency). The API still
+ * validates both pools' tokens itself (ADR-0004 amendment, ADR-0023); the
+ * health check and the public routes stay anonymous.
  */
 export class ApiStack extends Stack {
   public readonly httpApi: HttpApi;
@@ -214,6 +216,12 @@ export class ApiStack extends Stack {
       authorizerName: resourceName(config, "cognito-jwt-authorizer")
     });
 
+    // ADR-0023: operator tokens are accepted only on /api/v1/platform/*, so that route has its own authorizer.
+    const operatorAuthorizer = new HttpUserPoolAuthorizer("OperatorJwtAuthorizer", props.operatorPool, {
+      userPoolClients: props.operatorPoolClients,
+      authorizerName: resourceName(config, "operator-jwt-authorizer")
+    });
+
     this.httpApi = new HttpApi(this, "HttpApi", {
       apiName: config.apiName,
       description: "Tempo HTTP API (Amazon API Gateway HTTP API, per ADR-0004)",
@@ -262,7 +270,14 @@ export class ApiStack extends Stack {
     this.httpApi.addRoutes({
       path: "/api/v1/{proxy+}",
       methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE],
-      integration
+      integration,
+      authorizer
+    });
+    this.httpApi.addRoutes({
+      path: "/api/v1/platform/{proxy+}",
+      methods: [HttpMethod.GET, HttpMethod.POST, HttpMethod.PUT, HttpMethod.PATCH, HttpMethod.DELETE],
+      integration,
+      authorizer: operatorAuthorizer
     });
 
     // The anonymous public routes get route keys of their own, so the stage can throttle them lower than the rest

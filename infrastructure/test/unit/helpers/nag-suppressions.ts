@@ -29,8 +29,8 @@ export const NAG_ACKNOWLEDGMENTS: NagAcknowledgment[] = [
   {
     id: "AwsSolutions-APIG4",
     reason:
-      "No gateway authorizer by design: the API validates both Cognito pools' tokens itself (backend-patterns.md, " +
-      "CognitoAuthentication), and ArchitectureTests require every endpoint to declare authorization or be on the public list.",
+      "Only the anonymous routes (the health check and /api/v1/public/*) have no gateway authorizer; every other route has " +
+      "its pool's JWT authorizer (#560). ArchitectureTests require every endpoint to declare authorization or be on the public list.",
     paths: ["Api/HttpApi"]
   },
   {
