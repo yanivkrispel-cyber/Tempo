@@ -213,6 +213,8 @@ export class IdentityStack extends Stack {
       environment: { ALLOW_LIST_PARAMETER: parameterName }
     });
     StringParameter.fromStringParameterName(this, "SignUpAllowList", parameterName).grantRead(trigger);
+    // The pool's only trigger: packages/api-client/src/auth/cognitoSignIn.ts reads any UserLambdaValidationException
+    // as a refused sign-up (#678). A second trigger can throw it on sign-in too: change that mapping with it.
     this.userPool.addTrigger(UserPoolOperation.PRE_SIGN_UP, trigger);
   }
 
