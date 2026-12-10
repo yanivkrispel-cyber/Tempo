@@ -26,6 +26,11 @@ export type CognitoSignInErrorCode =
   /** Cognito's rate limits or lockout. */
   | "too_many_attempts"
   | "delivery_failed"
+  /**
+   * The PreSignUp trigger refused the sign-up (on dev, sign-up is by invitation). Cognito makes no user first, so it
+   * tells nothing about whether the email exists (T-2).
+   */
+  | "sign_up_refused"
   /** The passkey path failed on Cognito's side; the screen falls back to the password quietly. */
   | "passkey_failed"
   /** The person cancelled Face ID or the fingerprint (`NotAllowedError`), or the browser has no passkeys. */
@@ -103,6 +108,9 @@ const errorCodes: Record<string, CognitoSignInErrorCode> = {
   TooManyRequestsException: "too_many_attempts",
   TooManyFailedAttemptsException: "too_many_attempts",
   CodeDeliveryFailureException: "delivery_failed",
+  // The customer pool's only trigger is PreSignUp (the dev sign-up allow list, #97 option B), so a trigger's refusal
+  // is always a refused sign-up (#678).
+  UserLambdaValidationException: "sign_up_refused",
 };
 
 function codeFor(type: string): CognitoSignInErrorCode {
