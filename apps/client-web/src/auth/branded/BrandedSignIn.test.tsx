@@ -342,6 +342,20 @@ describe("BrandedSignIn: signing up", () => {
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 
+  it("says a refused sign-up is by invitation, without the usual sign-in page that refuses it too (#678)", async () => {
+    const { user, onHostedUi } = setup(
+      fakeCognito({ signUp: fail("sign_up_refused", "UserLambdaValidationException") }),
+      { initialView: "signup" },
+    );
+    await signUp(user);
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("ההרשמה כאן היא בהזמנה בלבד. בקשו מהסטודיו להוסיף את המייל שלכם, ונסו שוב.");
+    expect(alert).not.toHaveTextContent("משהו השתבש");
+    // The Hosted UI sign-up goes through the same trigger, so the message does not send the person there.
+    expect(within(alert).queryByRole("button", { name: "כניסה בדרך הרגילה" })).not.toBeInTheDocument();
+    expect(onHostedUi).not.toHaveBeenCalled();
+  });
+
   it("explains the password policy under the field", async () => {
     const { user } = setup(fakeCognito({ signUp: fail("invalid_password", "InvalidPasswordException") }), {
       initialView: "signup",

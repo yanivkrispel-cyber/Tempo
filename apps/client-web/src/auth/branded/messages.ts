@@ -23,6 +23,8 @@ export function signInErrorText(code: CognitoSignInErrorCode): string {
       return "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.";
     case "delivery_failed":
       return "לא הצלחנו לשלוח קוד. נסו שוב.";
+    case "sign_up_refused":
+      return "ההרשמה כאן היא בהזמנה בלבד. בקשו מהסטודיו להוסיף את המייל שלכם, ונסו שוב.";
     case "passkey_cancelled":
       return "הכניסה המהירה בוטלה. אפשר לנסות שוב או להיכנס עם סיסמה.";
     default:
