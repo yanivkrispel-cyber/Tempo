@@ -22,6 +22,9 @@ The "after" of board #667 is `after-2026-12-09.json`, on `main` `70f9406`, measu
 TTFB was about 620 ms against about 270 ms on 2026-11-06 on every screen, so compare FCP-to-LCP and API times, not
 the first visit's totals (#683; Today's layout shift is #682).
 
+The "after" of board #686 is `after-2026-12-10.json`, on `main` `0e93b32` (#682's fix deployed), from Kris's machine
+with the warm-up below: Today's CLS 0.002 with the live card in 2 of 3 runs, `member/bookings` back to 2,348 ms.
+
 From board #686 on (#683), `screens-perf.mjs` first visits every screen once, unthrottled and unmeasured, so the
 measured runs meet warm functions and an awake database (`PERF_WARM=0` skips it). `apiDone` leaves out the studio's
 `manifest.webmanifest`, which no screen waits for; `apiDoneWithManifest` is the old measure, the one the files before
