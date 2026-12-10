@@ -54,6 +54,78 @@ A restore in Neon is a **branch from the past**; the main branch is never rewoun
 Rows written after the restore point are gone; the audit log on the old branch still has them, which is why the old
 branch is renamed and kept for a while rather than deleted.
 
+## A new Cognito pool (the database is kept, the pool is not)
+
+Not rehearsed. Written on board #686 (2026-12-10) for `production-readiness.md` ("a new Cognito pool changes
+every user's `sub`").
+
+**Why it matters.** The API finds a person's account by the token's `(issuer, subject)` in
+`identity.external_identities` (`AccountService`), and an operator by the same pair in `platform_admin.operators`
+(`PlatformService.FindActiveAsync`). A new pool has a new issuer (`https://cognito-idp.<region>.amazonaws.com/<pool id>`)
+and gives every user a new `sub`. If nobody links them, the first sign-in creates a **new, empty account**: same email,
+no memberships, no studios. The old account, with everything that belongs to it, is still there but unreachable.
+`user_accounts.email` is not unique, so nothing stops this.
+
+**When.** Production's pools are `RETAIN` with deletion protection, so this is for a pool that was deleted by hand,
+rebuilt in a new account or region, or for dev (its pools are `DESTROY`).
+
+Cognito cannot export passwords or TOTP secrets: every user sets a new password and the owners enroll TOTP again.
+
+1. **Keep sign-ins closed until the link is done.** A sign-in before step 5 makes the duplicate account. Prod:
+   restricted mode or reserved concurrency 0 (as in "A real restore", step 1). Dev: tell the board.
+2. **Deploy the new pool** (CDK, `IdentityStack`). The API and the gateway's authorizers read the new issuer and
+   client ids from the deploy. Note the old issuer and the new issuer for each pool, customer and operator.
+3. **Create the users in the new pool** from the old pool's list if it still exists
+   (`aws cognito-idp list-users`, paginated). If it does not exist, use the database's own list
+   (`SELECT email FROM identity.user_accounts WHERE status = 'active'`). For each user, run
+   `admin-create-user --username <email> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
+   --message-action SUPPRESS`. Users then set a password through "forgot password", which needs the email sender
+   (#304). The list holds personal data: keep it in a folder outside the repository and delete it at the end.
+4. **Read the new subjects:** `list-users` on the new pool, `email` and `sub` of each user, into a two-column CSV.
+5. **Link them, as the owner, in one transaction** (Neon SQL editor or `psql`). Load the CSV into a temporary
+   table, then run:
+
+   ```sql
+   -- psql: \set old_issuer 'https://cognito-idp.<region>.amazonaws.com/<old pool id>' and the same for
+   -- new_issuer, old_operator_issuer and new_operator_issuer (the Neon SQL editor: paste the values in place).
+   BEGIN;
+   CREATE TEMP TABLE new_subjects (email text NOT NULL, subject text NOT NULL);
+   CREATE TEMP TABLE new_operator_subjects (email text NOT NULL, subject text NOT NULL);
+   -- \copy new_subjects FROM 'new-subjects.csv' CSV HEADER   (psql), or INSERT the rows; the same for operators
+
+   -- Only an email that belongs to exactly one account is linked; the others are listed in step 6.
+   WITH single AS (
+       SELECT lower(email) AS email, min(id::text)::uuid AS account_id
+       FROM identity.user_accounts
+       GROUP BY lower(email)
+       HAVING count(*) = 1)
+   UPDATE identity.external_identities AS ei
+   SET issuer = :'new_issuer', subject = n.subject
+   FROM single AS s
+   JOIN new_subjects AS n ON lower(n.email) = s.email
+   WHERE ei.user_account_id = s.account_id
+     AND ei.issuer = :'old_issuer';
+
+   UPDATE platform_admin.operators AS o
+   SET issuer = :'new_operator_issuer', subject = n.subject, updated_at = now(), version = version + 1
+   FROM new_operator_subjects AS n          -- the same two columns, from the operator pool
+   WHERE lower(o.email) = lower(n.email)
+     AND o.issuer = :'old_operator_issuer';
+   ```
+
+   Compare each `UPDATE`'s row count with the number of users created in step 3 before `COMMIT`. If they differ,
+   `ROLLBACK`, find out why, and run it again.
+6. **List what did not link** and decide each one by hand. That covers two cases:
+   - an old identity still on the old issuer:
+     `SELECT ua.email FROM identity.external_identities ei JOIN identity.user_accounts ua ON ua.id = ei.user_account_id WHERE ei.issuer = :'old_issuer'`;
+   - an email that has two accounts.
+
+   Never link an address whose `email_verified` is false in the new pool. Linking by email is safe only because step 3
+   created every user with the old, already-verified address.
+7. **Open sign-ins and check them.** Sign in as a test user: `GET /me` returns the old account id, and its
+   studios and memberships are there. Then check one owner and one operator (`/api/v1/platform/...`). Write the
+   counts into the incident note (step 7 of "A real restore").
+
 ## Beyond the window
 
 - The 10-studio tripwire (ADR-0021, docs/26 section 10.2) emails the owner to move to hourly backups; on Neon that
