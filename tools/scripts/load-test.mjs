@@ -26,6 +26,7 @@ import { join } from "node:path";
 import {
   assertLoadName,
   LIMITS,
+  isLoadMember,
   memberEmail,
   ownerEmail,
   ownerOfStudio,
@@ -137,13 +138,14 @@ function ownerToken(owner) {
   }).AuthenticationResult.AccessToken;
 }
 
-async function call(token, method, route, body) {
+async function call(token, method, route, body, extraHeaders = {}) {
   const started = performance.now();
   const response = await fetch(`${api}${route}`, {
     method,
     headers: {
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body ? { "Content-Type": "application/json" } : {}),
+      ...extraHeaders,
     },
     body: body ? JSON.stringify(body) : undefined,
   });
@@ -156,9 +158,9 @@ async function call(token, method, route, body) {
   }
   return { status: response.status, json, ms: performance.now() - started };
 }
-async function must(token, method, route, body) {
-  const r = await call(token, method, route, body);
-  if (r.status >= 300) throw new Error(`${method} ${route.replace(/[0-9a-f-]{36}/g, ":id")} → ${r.status}`);
+async function must(token, method, route, body, extraHeaders) {
+  const r = await call(token, method, route, body, extraHeaders);
+  if (r.status >= 300) throw new Error(`${method} ${route.replace(/[0-9a-f-]{36}/g, ":id")} → ${r.status} ${r.json?.code ?? ""}`);
   return r.json;
 }
 
@@ -207,6 +209,9 @@ if (phase === "seed") {
           localStart: "10:00",
           capacity: 20,
         });
+      // The public timetable answers only for a studio whose public page is on (404 studio.not_found otherwise).
+      const page = await must(token, "GET", `${s}/public-page`);
+      await must(token, "PUT", `${s}/public-page`, { enabled: true, openJoin: false }, { "If-Match": `"${page.version}"` });
       for (let m = 1; m <= plan.membersPerStudio; m += 1) {
         const email = assertLoadName(memberEmail(n, m));
         const person = await must(token, "POST", `${s}/people`, { displayName: `e2e-load ${n}-${m}`, email });
@@ -279,7 +284,7 @@ if (phase === "cleanup") {
       for (const x of sessions.filter((x) => x.status === "scheduled"))
         await must(token, "POST", `${s}/sessions/${x.id}/cancel`);
       const people = (await must(token, "GET", `${s}/people?limit=100`)).items;
-      for (const p of people.filter((p) => (p.primaryEmail ?? "").startsWith("e2e-load-")))
+      for (const p of people.filter((p) => isLoadMember(p.primaryEmail)))
         await must(token, "POST", `${s}/people/${p.id}/erase`, { reason: "Load test cleanup" });
       for (const product of (await must(token, "GET", `${s}/pass-products`)).items.filter((p) => !p.archivedAt))
         await must(token, "POST", `${s}/pass-products/${product.id}/archive`);
