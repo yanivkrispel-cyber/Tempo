@@ -52,3 +52,23 @@ describe("Dashboard (night board #136, B3)", () => {
     expect(metricLines.length).toBeLessThanOrEqual(50);
   });
 });
+
+function apiFunctionLogging(stage: typeof dev): Record<string, unknown> {
+  const child = stage.node.findChild("Api");
+  if (!Stack.isStack(child)) throw new Error("stage has no Api stack");
+  const functions = Object.values(Template.fromStack(child).findResources("AWS::Lambda::Function")).filter(
+    (fn) => fn.Properties.Runtime === "dotnet10"
+  );
+  expect(functions).toHaveLength(1);
+  return functions[0].Properties.LoggingConfig;
+}
+
+describe("Cold starts are measurable on dev (board #686 W-6)", () => {
+  it("development writes Lambda's report lines (init time, duration, memory): system logs at INFO", () => {
+    expect(apiFunctionLogging(dev)).toMatchObject({ LogFormat: "JSON", SystemLogLevel: "INFO" });
+  });
+
+  it("production keeps system logs at WARN", () => {
+    expect(apiFunctionLogging(prod)).toMatchObject({ LogFormat: "JSON", SystemLogLevel: "WARN" });
+  });
+});

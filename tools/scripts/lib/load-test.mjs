@@ -25,6 +25,8 @@ export function planLoad({ studios = LIMITS.studios, membersPerStudio = 30, step
   if (studios > LIMITS.studios) throw new Error(`at most ${LIMITS.studios} studios`);
   const members = studios * membersPerStudio;
   if (!(membersPerStudio >= 1) || members > LIMITS.members) throw new Error("at most 1,500 members in all");
+  // Names are `mNN` (`isLoadMember`) and the clean-up reads one page of 100 people, the owner included (#687 review).
+  if (membersPerStudio > 99) throw new Error("at most 99 members a studio");
   if (steps.some((step) => !(step >= 1) || step >= LIMITS.lambdaConcurrency))
     throw new Error(`parallel requests per step must be 1 to ${LIMITS.lambdaConcurrency - 1}`);
   if (steps.some((step, i) => i > 0 && step <= steps[i - 1])) throw new Error("steps must be ascending");
