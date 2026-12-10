@@ -124,14 +124,39 @@ describe("The API validates Cognito access tokens itself (ADR-0004 amendment)", 
 describe("Phase 1 routes and database access (docs/26)", () => {
   const template = stackTemplate("Api");
 
-  it("sends every other /api/v1 route to the function without a gateway authorizer", () => {
-    // The API validates both pools' tokens itself; the gateway authorizer
-    // knows only the customer pool and would refuse operator tokens.
-    for (const method of ["GET", "POST", "PUT", "PATCH", "DELETE"]) {
-      template.hasResourceProperties("AWS::ApiGatewayV2::Route", {
-        RouteKey: `${method} /api/v1/{proxy+}`,
-        AuthorizationType: "NONE"
-      });
+  // #560 (SR-8): an anonymous request to a signed-in route stops at the gateway, before the function's
+  // concurrency. Each pool gets its own JWT authorizer, so operator tokens still reach /api/v1/platform/*.
+  function authorizerOf(routeKey: string): string {
+    const routes = Object.values(template.findResources("AWS::ApiGatewayV2::Route", { Properties: { RouteKey: routeKey } }));
+    expect(routes, routeKey).toHaveLength(1);
+    const route = routes[0] as { Properties: { AuthorizationType: string; AuthorizerId?: { Ref?: string } } };
+    expect(route.Properties.AuthorizationType, routeKey).toBe("JWT");
+    return route.Properties.AuthorizerId?.Ref ?? "";
+  }
+
+  function issuerOf(authorizerLogicalId: string): unknown {
+    const authorizer = template.toJSON().Resources[authorizerLogicalId] as { Properties: { JwtConfiguration: { Issuer: unknown } } };
+    return authorizer.Properties.JwtConfiguration.Issuer;
+  }
+
+  it("puts the customer pool's JWT authorizer on every other /api/v1 route (#560)", () => {
+    const ids = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) => authorizerOf(`${method} /api/v1/{proxy+}`));
+    expect(new Set(ids).size).toBe(1);
+    expect(ids[0]).toBe(authorizerOf("GET /api/v1/me"));
+  });
+
+  it("puts the operator pool's own JWT authorizer on /api/v1/platform/* (#560, ADR-0023)", () => {
+    const ids = ["GET", "POST", "PUT", "PATCH", "DELETE"].map((method) => authorizerOf(`${method} /api/v1/platform/{proxy+}`));
+    expect(new Set(ids).size).toBe(1);
+    const customer = authorizerOf("GET /api/v1/{proxy+}");
+    expect(ids[0]).not.toBe(customer);
+    expect(JSON.stringify(issuerOf(ids[0]))).toContain("OperatorPool");
+    expect(JSON.stringify(issuerOf(customer))).not.toContain("OperatorPool");
+  });
+
+  it("keeps the health check and the public routes anonymous", () => {
+    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+      template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
 
