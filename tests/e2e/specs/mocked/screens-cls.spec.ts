@@ -33,7 +33,6 @@ const screens: Screen[] = [
     name: "member/home",
     path: "/",
     reads: ["/me/home"],
-    known: [{ width: "1280", issue: "#701 (the next-class hero grows 160 px, 0.100)" }],
   },
   { app: "client-web", name: "member/book", path: "/book", reads: ["/sessions", "/booking-policy", "/me/passes"] },
   { app: "client-web", name: "member/bookings", path: "/bookings", reads: ["/me/bookings", "/me/notifications"] },
