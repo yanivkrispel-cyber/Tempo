@@ -7,7 +7,12 @@
 import { chromium, devices } from "@playwright/test";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { landedOnSignIn, originsWithoutSession } from "../../../tools/scripts/lib/perf-session.mjs";
+import {
+  apiDone,
+  landedOnSignIn,
+  originsWithoutSession,
+  warmUpUrls,
+} from "../../../tools/scripts/lib/perf-session.mjs";
 
 const CLIENT = process.env.E2E_CLIENT_URL ?? "https://tempo-members.pages.dev";
 const ADMIN = process.env.E2E_ADMIN_URL ?? "https://tempo-studio-console.pages.dev";
@@ -118,14 +123,13 @@ async function measure(page, cdp, url) {
     const n = performance.getEntriesByType("navigation")[0];
     return { ttfb: n.responseStart, domContentLoaded: n.domContentLoadedEventEnd, load: n.loadEventEnd };
   });
-  const apiDone = api.length ? Math.max(...api.map((a) => a.end)) : 0;
   const preflightMs = Math.round([...preflights.values()].reduce((sum, preflight) => sum + preflight.ms, 0));
   return {
     finalUrl: page.url(),
     ...nav,
     ...vitals,
     apiCount: api.length,
-    apiDone,
+    ...apiDone(api),
     preflights: preflights.size,
     preflightMs,
     jsTransferBytes: jsBytes,
@@ -149,6 +153,20 @@ if (originsWithoutSession(readState(), [ADMIN, CLIENT]).length > 0) {
 }
 
 const browser = await chromium.launch();
+
+// Warm-up (#683): one unthrottled visit per screen, not measured, so the measured runs compare warm functions and an
+// awake database with warm ones, not with whichever run happened to meet a cold start. PERF_WARM=0 skips it.
+if (process.env.PERF_WARM !== "0") {
+  const context = await browser.newContext({ storageState: STATE, locale: "he-IL", timezoneId: "Asia/Jerusalem" });
+  const page = await context.newPage();
+  for (const url of warmUpUrls(screens)) {
+    await page.goto(url, { waitUntil: "load" });
+    await page.waitForLoadState("networkidle", { timeout: 20_000 }).catch(() => {});
+  }
+  await context.close();
+  console.log(`Warmed ${warmUpUrls(screens).length} screens.`);
+}
+
 const results = [];
 for (const [app, name, url] of screens) {
   for (let run = 0; run < RUNS; run++) {
