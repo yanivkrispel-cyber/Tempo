@@ -40,7 +40,9 @@ test.describe("on a phone", () => {
     expect(toast.y + toast.height).toBeLessThanOrEqual(844 - 104 + 1);
   });
 
-  test("with a tall sheet open, the toast moves to the top and covers only the sheet's title band", async ({ page }) => {
+  test("with a tall sheet open, the toast moves to the top and covers only the sheet's title band", async ({
+    page,
+  }) => {
     await page.goto(previewUrl);
     await openTallSheet(page);
     await addToastRegion(page);
