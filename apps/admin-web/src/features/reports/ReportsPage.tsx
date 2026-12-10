@@ -73,6 +73,9 @@ export function ReportsPage() {
   const summary = useReportSummary(period, ready);
   const passesEnding = usePassesEnding(canSeePeople);
   const membersAtRisk = useMembersAtRisk(canSeePeople);
+  // The summary's height depends on its class types, so no skeleton can match it. Until it is in, the lists and the
+  // sources card below wait, and then appear with it instead of being pushed down (#701: 0.104 at 1280).
+  const settling = ready && summary.isPending;
 
   if (!canView) {
     return (
@@ -129,10 +132,18 @@ export function ReportsPage() {
             </Field>
           </div>
         )}
-        {summary.data && (
+        {summary.data ? (
           <p className="tp-muted" aria-live="polite">
             מ־<bdi>{formatDate(summary.data.from)}</bdi> עד <bdi>{formatDate(summary.data.to)}</bdi>
           </p>
+        ) : (
+          settling && (
+            // The period's line holds its place while the report loads, so the page under it does not jump (#701). A
+            // no-break space: a plain one collapses, and the line with it.
+            <p className="tp-muted" aria-hidden="true">
+              {" "}
+            </p>
+          )
         )}
       </section>
 
@@ -155,14 +166,14 @@ export function ReportsPage() {
         <Summary report={summary.data} />
       )}
 
-      {canSeePeople && (
+      {canSeePeople && !settling && (
         <div className={styles.lists}>
           <PassesEnding query={passesEnding} slug={studio.slug} />
           <MembersAtRisk query={membersAtRisk} slug={studio.slug} />
         </div>
       )}
 
-      <SourcesCard />
+      {!settling && <SourcesCard />}
     </>
   );
 }
