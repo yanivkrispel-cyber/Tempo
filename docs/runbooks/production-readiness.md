@@ -160,8 +160,8 @@ for the database (`restore.md`, "A real restore").
 - The health data key (`/tempo/<env>/health/data-key/<v>`, ADR-0026): if the parameter is lost, every health answer
   is unreadable. Whether to keep an offline copy is #308.
 - Rebuilding an environment from scratch: the list of human-held values and the order are in
-  `docs/runbooks/environment-inventory.md`. Never rehearsed. A new Cognito pool changes every user's `sub`, and no
-  procedure links a restored database to it.
+  `docs/runbooks/environment-inventory.md`. Never rehearsed. A new Cognito pool changes every user's `sub`: the steps
+  that link the kept database to it are in `restore.md`, "A new Cognito pool" (board #686), not rehearsed either.
 - The queue: the DLQ alarm exists in prod config; the replay procedure is `docs/runbooks/dlq-replay.md`, not rehearsed.
 
 **Default.** RTO 4 hours approved as is. #308: docs/31 section 7.1 leaves the key copy open ("an open item, not
