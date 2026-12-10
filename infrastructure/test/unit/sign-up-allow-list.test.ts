@@ -29,6 +29,14 @@ describe("Dev sign-up allow list (#97 option B, board #651 EV-4)", () => {
     });
   });
 
+  it("pre-sign-up is the customer pool's only trigger, because the apps read every trigger error as a refused sign-up", () => {
+    // packages/api-client/src/auth/cognitoSignIn.ts maps UserLambdaValidationException to sign_up_refused (#678, #693).
+    // A second trigger (pre-token, custom message, ...) can throw that same error on sign-in: change that mapping first.
+    const pools = Object.values(template.findResources("AWS::Cognito::UserPool"));
+    const users = pools.find((pool) => pool.Properties.UserPoolName === "tempo-dev-users");
+    expect(Object.keys(users?.Properties.LambdaConfig ?? {})).toEqual(["PreSignUp"]);
+  });
+
   it("the trigger reads the list from SSM and may read only that parameter", () => {
     template.hasResourceProperties("AWS::Lambda::Function", {
       FunctionName: "tempo-dev-sign-up-allow-list",

@@ -31,6 +31,10 @@ test("a plan over the limits is refused", () => {
   assert.throws(() => planLoad({ studios: 51 }), /at most 50 studios/);
   assert.throws(() => planLoad({ membersPerStudio: 31 }), /at most 1,500 members/);
   assert.throws(() => planLoad({ steps: [5, 40] }), /parallel requests/);
+  // #687 review: names are `mNN` and the clean-up reads one page of 100 people (the owner and the members), so a
+  // studio holds at most 99 members, or the clean-up would silently skip some.
+  assert.throws(() => planLoad({ studios: 10, membersPerStudio: 100 }), /at most 99 members a studio/);
+  assert.equal(planLoad({ studios: 10, membersPerStudio: 99 }).members, 990);
   assert.throws(() => planLoad({ steps: [10, 5] }), /ascending/);
   assert.throws(() => planLoad({ studios: 0 }), /at least 1 studio/);
 });
