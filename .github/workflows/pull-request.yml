@@ -209,6 +209,25 @@ jobs:
         # so adding a linter to a workspace never needs a workflow change.
         run: pnpm --recursive --if-present run lint
 
+      - name: Install Chromium for the mocked Playwright project
+        if: steps.changes.outputs.relevant == 'true'
+        run: pnpm --filter @tempo/e2e exec playwright install --with-deps chromium
+
+      - name: Playwright, mocked API (no dev, no secrets)
+        if: steps.changes.outputs.relevant == 'true'
+        # The console build on a made-up origin with every API answer mocked in the browser (tests/e2e/specs/mocked):
+        # Today must not shift while it loads (#682). No dev servers, no AWS lookup, no sign-in.
+        env:
+          E2E_NO_SERVERS: "1"
+          E2E_AWS_LOOKUP_DONE: "1"
+        run: pnpm --filter @tempo/e2e exec playwright test --project=mocked --reporter=list
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure() && steps.changes.outputs.relevant == 'true'
+        with:
+          name: playwright-mocked
+          path: tests/e2e/test-results
+
   contracts:
     name: Contract validation
     if: ${{ !github.event.pull_request.draft }}
