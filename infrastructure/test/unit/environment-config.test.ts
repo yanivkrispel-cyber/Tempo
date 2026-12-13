@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import development from "../../config/development";
+import production from "../../config/production";
 import { TempoEnvironmentConfig, validateEnvironmentConfig } from "../../config/environment-config";
 
 function baseConfig(overrides: Partial<TempoEnvironmentConfig> = {}): TempoEnvironmentConfig {
@@ -46,6 +47,10 @@ function baseConfig(overrides: Partial<TempoEnvironmentConfig> = {}): TempoEnvir
 describe("validateEnvironmentConfig", () => {
   it("accepts a valid development configuration", () => {
     expect(() => validateEnvironmentConfig(baseConfig())).not.toThrow();
+  });
+
+  it("runs the dev API at production's memory, so cold starts on dev measure the same CPU (#683)", () => {
+    expect(development.lambda.apiMemoryMb).toBe(production.lambda.apiMemoryMb);
   });
 
   it("rejects a malformed account id", () => {

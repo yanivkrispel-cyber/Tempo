@@ -525,4 +525,3 @@ file); **[O2]** is Ofir's lane (formerly [O]). Both post from the same GitHub ac
 `REVIEWED #N on <sha>` comment on the board, and it counts as the approval for the gate. Kris's split above applies
 again from 2026-10-17 07:00.
 | #695: the `mocked` layout guard in CI | A workflow change (three steps in the Frontend job, no secret or permission): Kris's OK |
-| Dev API memory 512 to 1024 MB (W-7) | The main cold-start lever left; Kris checks the account's Lambda memory cap, and it doubles the GB-seconds (still free at today's volume) |
