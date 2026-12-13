@@ -169,6 +169,8 @@ describe("CognitoSignIn errors (docs/36 section 4.1)", () => {
     ["TooManyRequestsException", "too_many_attempts"],
     ["TooManyFailedAttemptsException", "too_many_attempts"],
     ["CodeDeliveryFailureException", "delivery_failed"],
+    // #678: the pool's only trigger is PreSignUp (the dev allow list), so this is always a refused sign-up.
+    ["UserLambdaValidationException", "sign_up_refused"],
     ["WebAuthnNotSupportedException", "passkey_failed"],
     ["WebAuthnChallengeNotFoundException", "passkey_failed"],
     ["WebAuthnRelyingPartyMismatchException", "passkey_failed"],
@@ -177,7 +179,6 @@ describe("CognitoSignIn errors (docs/36 section 4.1)", () => {
     ["WebAuthnConfigurationMissingException", "passkey_failed"],
     ["WebAuthnClientMismatchException", "passkey_failed"],
     ["WebAuthnNotEnabledException", "passkey_failed"],
-    ["UserLambdaValidationException", "failed"],
     ["ResourceNotFoundException", "failed"],
     ["InternalErrorException", "failed"],
   ];

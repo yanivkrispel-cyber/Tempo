@@ -366,6 +366,25 @@ describe("the summary", () => {
 });
 
 describe("the two lists", () => {
+  it("keep their place while another period loads: only the first load holds them back (#701, [O2]'s review of #703)", async () => {
+    const user = userEvent.setup();
+    let release: (response: Response) => void = () => {};
+    let calls = 0;
+    renderAt("/o/neshima/reports", owner, {
+      [`GET ${base}/reports/summary`]: () => {
+        calls += 1;
+        if (calls === 1) return Response.json(summary);
+        return new Promise<Response>((resolve) => (release = resolve));
+      },
+    });
+    const ending = await screen.findByRole("list", { name: "כרטיסיות ומנויים שמסתיימים" });
+    await user.click(screen.getByRole("button", { name: "8 שבועות" }));
+    await vi.waitFor(() => expect(calls).toBe(2));
+    // The new period is still loading: the same list stays on the page, not unmounted and remounted.
+    expect(screen.getByRole("list", { name: "כרטיסיות ומנויים שמסתיימים" })).toBe(ending);
+    release(Response.json({ ...summary, from: "2026-08-16" }));
+  });
+
   it("link each person to their card and say why they are listed", async () => {
     renderAt("/o/neshima/reports");
     const ending = await screen.findByRole("list", { name: "כרטיסיות ומנויים שמסתיימים" });

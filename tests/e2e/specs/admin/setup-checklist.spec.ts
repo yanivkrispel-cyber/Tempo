@@ -28,9 +28,9 @@ async function showAs(page: Page, stage: Stage) {
   });
 }
 
-for (const width of [360, 1280]) {
+for (const width of [360, 390, 1280]) {
   test(`setup checklist at ${width} px: before, a new studio, and half done`, async ({ page }, testInfo) => {
-    await page.setViewportSize({ width, height: width === 360 ? 780 : 900 });
+    await page.setViewportSize({ width, height: width === 360 ? 780 : width === 390 ? 844 : 900 });
     const region = page.getByRole("region", { name: "מכינים את הסטודיו" });
 
     // Before: the home as it was, which is what an owner sees after closing the checklist.

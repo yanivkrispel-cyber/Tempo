@@ -7,7 +7,8 @@ import { defineConfig } from "vite";
 export default defineConfig({
   plugins: [react()],
   // For the first page's budget (tools/scripts/bundle-budget.mjs), which deletes it after reading.
-  build: { manifest: true },
+  // Fonts stay files (board #686 W-2): a font inlined as data: would need `font-src data:` in the CSP.
+  build: { manifest: true, assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   test: {

@@ -3,7 +3,8 @@
    Logical properties only, so the same CSS serves RTL (Hebrew, the default) and LTR.
    Set dir="rtl" lang="he" (or dir="ltr") on <html>. */
 
-@import url("https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@300;400;500&family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap");
+/* The fonts are served with the app, not by Google Fonts (board #686 W-2: no third-party request on a first visit). */
+@import "./fonts.css";
 
 *,
 *::before,

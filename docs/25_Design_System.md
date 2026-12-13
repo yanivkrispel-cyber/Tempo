@@ -64,8 +64,9 @@ dots and selection glow. Blue stays only for focus. No hex in app code.
 
 ### 2.4 Type
 
-Frank Ruhl Libre 300/400/500 (`--font-display`) and IBM Plex Sans Hebrew 400/500/600/700 (`--font-sans`), both from
-Google Fonts with full Hebrew. Display sizes: 44 to 72 (hero), 28 to 36 (screen titles), numbers in display at 34 to
+Frank Ruhl Libre 300/400/500 (`--font-display`) and IBM Plex Sans Hebrew 400/500/600/700 (`--font-sans`), both with
+full Hebrew, served with the apps from `packages/design-system/fonts` (SIL OFL 1.1; no Google Fonts request since
+board #686 W-2). Display sizes: 44 to 72 (hero), 28 to 36 (screen titles), numbers in display at 34 to
 58. Hebrew is never letter-spaced. Times, counts and money use tabular numerals.
 
 ### 2.5 Motion

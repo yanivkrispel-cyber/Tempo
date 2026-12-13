@@ -58,8 +58,12 @@ async function shot(page: Page, name: string, fullPage = true) {
   await page.screenshot({ path: join(outDir, `${String(shots).padStart(2, "0")}-${name}.png`), fullPage });
 }
 
-/** The pilot kit's bold words for a step, looked up in the page's text, labels and options (hidden menus included). */
-async function kit(page: Page, step: string, words: string[]) {
+/**
+ * The pilot kit's bold words for a step, looked up in the page's text, labels and options (hidden menus included).
+ * `shownOnlyWhen` names the words the screen shows only in some states (a browser feature, a choice in the form):
+ * when one is not there, the run notes why instead of counting a kit miss (board #686, the same five on every run).
+ */
+async function kit(page: Page, step: string, words: string[], shownOnlyWhen: Record<string, string> = {}) {
   const read = () =>
     page.evaluate(() => {
       const parts = [document.body.textContent ?? ""];
@@ -79,7 +83,10 @@ async function kit(page: Page, step: string, words: string[]) {
     const text = await read();
     missing = words.filter((word) => !text.includes(word));
   }
-  for (const word of missing) misses.push({ step, word });
+  for (const word of missing) {
+    if (word in shownOnlyWhen) notes.push(`${step}: "${word}" not shown here, it appears only ${shownOnlyWhen[word]}`);
+    else misses.push({ step, word });
+  }
 }
 
 /** A click on the console's menu, as a person goes from screen to screen (the drawer on a narrow screen). */
@@ -241,7 +248,9 @@ test("O2-2 b. steps 1 to 4: studio details, a class type, a weekly class, a punc
   await expect(dialog).toBeVisible();
   await kit(ownerPage, "4 punch card", ["סוג המוצר", "כרטיסייה", "מנוי", "כניסות", "תוקף בימים", "מחיר בשקלים"]);
   await dialog.getByRole("button", { name: "מנוי לתקופה", exact: true }).click();
-  await kit(ownerPage, "4 membership", ["שיעורים בשבוע", "ללא הגבלת שיעורים"]);
+  await kit(ownerPage, "4 membership", ["שיעורים בשבוע", "ללא הגבלת שיעורים"], {
+    "שיעורים בשבוע": 'when the membership has a weekly limit (not "ללא הגבלת שיעורים")',
+  });
   await shot(ownerPage, "step4-membership-fields");
   await dialog.getByRole("button", { name: "כרטיסייה", exact: true }).click();
   await dialog.getByRole("textbox", { name: /^שם/ }).fill(productName);
@@ -261,7 +270,9 @@ test("O2-2 c. steps 5 and 6: the join link and the people screens; the health fo
   await expect(field).toBeVisible();
   joinLink = await field.inputValue();
   expect(joinLink).toContain("/join#");
-  await kit(ownerPage, "5 join link made", ["החלפת הקישור", "שיתוף", "העתקה"]);
+  await kit(ownerPage, "5 join link made", ["החלפת הקישור", "שיתוף", "העתקה"], {
+    שיתוף: "where the browser can share (navigator.share: a phone, not headless Chromium)",
+  });
   await shot(ownerPage, "step5-join-link");
 
   // 6. People: the import and the new-person screens.
@@ -274,12 +285,15 @@ test("O2-2 c. steps 5 and 6: the join link and the people screens; the health fo
 
   // First week: bookings only with a signed health declaration, so the member meets the form (O2-3).
   await goTo(ownerPage, "הגדרות", "הגדרות הסטודיו");
-  await kit(ownerPage, "first week settings", [
-    "הרשמה לשיעורים",
-    "הרשמה רק עם הצהרת בריאות חתומה",
-    "האפליקציה בטלפון ובמחשב",
-    "התקנת האפליקציה",
-  ]);
+  await kit(
+    ownerPage,
+    "first week settings",
+    ["הרשמה לשיעורים", "הרשמה רק עם הצהרת בריאות חתומה", "האפליקציה בטלפון ובמחשב", "התקנת האפליקציה"],
+    {
+      "האפליקציה בטלפון ובמחשב": "where the browser offers to install the console (the kit says so)",
+      "התקנת האפליקציה": "where the browser offers to install the console (the kit says so)",
+    },
+  );
   const gate = ownerPage.getByRole("switch", { name: "הרשמה רק עם הצהרת בריאות חתומה" });
   await ownerPage.getByText("הרשמה רק עם הצהרת בריאות חתומה", { exact: true }).click();
   await expect(ownerPage.getByText("מעכשיו הרשמה לשיעור דורשת הצהרת בריאות חתומה")).toBeVisible();
@@ -348,7 +362,9 @@ test("O2-3 a. the member: the join link, a refused stranger, the sign-up, joinin
     .click();
   await expect(ownerPage.getByRole("heading", { level: 1 })).toBeVisible();
   await settle(ownerPage);
-  await kit(ownerPage, "6 person card", ["כרטיסיות ומנויים", "מתן כרטיסייה או מנוי", "הזמנה לאפליקציה"]);
+  await kit(ownerPage, "6 person card", ["כרטיסיות ומנויים", "מתן כרטיסייה או מנוי", "הזמנה לאפליקציה"], {
+    "הזמנה לאפליקציה": "for a person with no account yet (this card is the member who just joined)",
+  });
   await ownerPage.getByRole("button", { name: "מתן כרטיסייה או מנוי" }).click();
   const grant = ownerPage.getByRole("dialog", { name: /מתן כרטיסייה או מנוי ל/ });
   await grant.getByRole("combobox", { name: /^מוצר/ }).selectOption({ label: productName });

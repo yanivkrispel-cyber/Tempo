@@ -56,25 +56,12 @@ export interface StoryInstructor {
   instagram: string | null;
 }
 
-const KARANTINA = "https://fonts.googleapis.com/css2?family=Karantina:wght@700&display=swap";
-
 /**
- * Loads the story's faces before drawing, or the canvas falls back to a system font for good. The console already
- * declares Frank Ruhl Libre and IBM Plex Sans Hebrew; the condensed face is added only on this screen.
+ * Loads the story's faces before drawing, or the canvas falls back to a system font for good. The design system's
+ * fonts.css declares all of them, Karantina included (served with the app, board #686 W-2); a face downloads here.
  */
 export async function loadStoryFonts(): Promise<void> {
   if (typeof document === "undefined" || !("fonts" in document)) return;
-  if (!document.querySelector(`link[href="${KARANTINA}"]`)) {
-    const link = document.createElement("link");
-    link.rel = "stylesheet";
-    link.href = KARANTINA;
-    const loaded = new Promise<void>((resolve) => {
-      link.onload = () => resolve();
-      link.onerror = () => resolve();
-    });
-    document.head.append(link);
-    await loaded;
-  }
   const sample = "אבג 0123:";
   await Promise.all(
     [`500 100px ${DISPLAY}`, `400 40px ${UI}`, `600 40px ${UI}`, `700 40px ${UI}`, `700 100px ${CONDENSED}`].map(

@@ -1595,6 +1595,14 @@ img.tp-rail__logo {
   pointer-events: auto;
   width: 100%;
 }
+/* A dialog on a phone is a bottom sheet that can fill the screen (the room map): the toasts would cover its fields
+   and buttons, so while one is open they go to the top, over the sheet's handle and title only (#681). */
+@media (max-width: 767.98px) {
+  body:has(.tp-scrim > .tp-dialog) .tp-toast-region {
+    top: calc(12px + env(safe-area-inset-top));
+    bottom: auto;
+  }
+}
 @media (min-width: 768px) {
   .tp-toast-region {
     inset-inline: auto 24px;

@@ -25,3 +25,21 @@ export function landedOnSignIn(url) {
   const { hostname, pathname } = new URL(url);
   return hostname.endsWith(".amazoncognito.com") || pathname === "/login" || pathname.startsWith("/auth/");
 }
+
+/**
+ * When a screen's API calls were done (ms from navigation). The studio's web manifest is left out: the browser fetches
+ * it for the install prompt and no screen waits for it, yet one cold answer moved a median by 2.7 s (#683).
+ * `apiDoneWithManifest` is the old measure, kept so a new file still compares with the files before board #686.
+ */
+export function apiDone(api) {
+  const last = (calls) => (calls.length ? Math.max(...calls.map((call) => call.end)) : 0);
+  return {
+    apiDone: last(api.filter((call) => !call.path.endsWith(".webmanifest"))),
+    apiDoneWithManifest: last(api),
+  };
+}
+
+/** Each screen's URL once, in order: the warm-up visit that wakes every function and the database before measuring. */
+export function warmUpUrls(screens) {
+  return [...new Set(screens.map(([, , url]) => url))];
+}

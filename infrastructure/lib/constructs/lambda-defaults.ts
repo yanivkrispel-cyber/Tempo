@@ -63,7 +63,9 @@ export class TempoFunction extends Construct {
       tracing: config.observability.enableTracing ? Tracing.ACTIVE : Tracing.DISABLED,
       loggingFormat: LoggingFormat.JSON,
       applicationLogLevelV2: ApplicationLogLevel.INFO,
-      systemLogLevelV2: SystemLogLevel.WARN,
+      // Lambda's report line (init time on a cold start, duration, memory) is an INFO system log. Dev keeps it so
+      // cold starts can be measured from the logs (board #686 W-6); a few hundred bytes a request, inside the free tier.
+      systemLogLevelV2: config.environmentName === "prod" ? SystemLogLevel.WARN : SystemLogLevel.INFO,
       reservedConcurrentExecutions: props.reservedConcurrentExecutions,
       environment: {
         TEMPO_ENVIRONMENT: config.environmentName,

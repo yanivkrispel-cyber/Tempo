@@ -29,7 +29,8 @@ function tempoPreviewWorker(): Plugin {
 export default defineConfig({
   plugins: [react(), tempoPreviewWorker()],
   // For the first screen's budget (tools/scripts/bundle-budget.mjs), which deletes it after reading.
-  build: { manifest: true },
+  // Fonts stay files (board #686 W-2): a font inlined as data: would need `font-src data:` in the CSP.
+  build: { manifest: true, assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },
   server: { port: 5174, strictPort: true },
   preview: { port: 5174, strictPort: true },
   test: {

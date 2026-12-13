@@ -7,6 +7,7 @@ import {
   IconButtonLink,
   Icon,
   ProgressRing,
+  Skeleton,
   WeekStrip,
   initials,
   shortDate,
@@ -224,6 +225,27 @@ function StudioHome({ studio }: { studio: Studio }) {
   );
   const pass = (passes.data ?? []).find((p) => p.status === "active" && p.endsOn >= today);
   const aside = Boolean(progress.data) || Boolean(pass);
+
+  // Until the home's one read is in, one placeholder holds the page: the next class's hero is 420 px when a class is
+  // booked and 260 px when none is, and on a computer the side column comes with the data, so anything drawn earlier
+  // would move when it arrives (#701: 0.100 at 1280). When the read fails, the parts read on their own as before.
+  if (home.isPending)
+    return (
+      <HomeFrame
+        today={today}
+        studio={studio}
+        bell={bell}
+        hello={greeting(timeZone, now)}
+        avatar={profile.data?.avatarUrl}
+        split={false}
+      >
+        <div className={styles.lead} aria-busy="true">
+          <span className="tp-sr-only">טוענים את הבית…</span>
+          <Skeleton height={260} />
+          <ListSkeleton rows={2} />
+        </div>
+      </HomeFrame>
+    );
 
   return (
     <HomeFrame

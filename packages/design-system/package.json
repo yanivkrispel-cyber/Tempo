@@ -6,6 +6,7 @@
   "type": "module",
   "files": [
     "css",
+    "fonts",
     "tokens",
     "README.md"
   ],

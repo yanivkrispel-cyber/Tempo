@@ -77,10 +77,13 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
    client ids from the deploy. Note the old issuer and the new issuer for each pool, customer and operator.
 3. **Create the users in the new pool** from the old pool's list if it still exists
    (`aws cognito-idp list-users`, paginated). If it does not exist, use the database's own list
-   (`SELECT email FROM identity.user_accounts WHERE status = 'active'`). For each user, run
+   (`SELECT email FROM identity.user_accounts WHERE status = 'active' AND email_verified`). For each user, run
    `admin-create-user --username <email> --user-attributes Name=email,Value=<email> Name=email_verified,Value=true
    --message-action SUPPRESS`. Users then set a password through "forgot password", which needs the email sender
    (#304). The list holds personal data: keep it in a folder outside the repository and delete it at the end.
+   Do the same in the operator pool for the rows of `platform_admin.operators`. On dev, the pre-sign-up trigger
+   (the allow list, #97) lets `admin-create-user` through (`PreSignUp_AdminCreateUser`), so the list does not get in
+   the way here.
 4. **Read the new subjects:** `list-users` on the new pool, `email` and `sub` of each user, into a two-column CSV.
 5. **Link them, as the owner, in one transaction** (Neon SQL editor or `psql`). Load the CSV into a temporary
    table, then run:
@@ -113,8 +116,9 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
      AND o.issuer = :'old_operator_issuer';
    ```
 
-   Compare each `UPDATE`'s row count with the number of users created in step 3 before `COMMIT`. If they differ,
-   `ROLLBACK`, find out why, and run it again.
+   Before `COMMIT`, compare each pool on its own. The first `UPDATE`'s row count must equal the number of users
+   created in the customer pool in step 3, and the second's must equal the number created in the operator pool. If
+   either differs, `ROLLBACK`, find out why, and run it again.
 6. **List what did not link** and decide each one by hand. That covers two cases:
    - an old identity still on the old issuer:
      `SELECT ua.email FROM identity.external_identities ei JOIN identity.user_accounts ua ON ua.id = ei.user_account_id WHERE ei.issuer = :'old_issuer'`;
