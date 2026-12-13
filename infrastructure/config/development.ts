@@ -32,11 +32,11 @@ const developmentConfig: TempoEnvironmentConfig = {
     databaseName: "neondb"
   },
 
-  // The management account caps Lambda memory at 512 MB (the first deploy on
-  // 2026-10-14 failed with "MemorySize ... less than or equal to 512"). .NET 10
-  // on arm64 runs these handlers well within it.
+  // The API runs at production's 1024 MB: Lambda's CPU grows with memory, and a
+  // new instance's first request took about 0.4 s instead of 0.8 s (2026-12-13).
+  // The account refused more than 512 MB on 2026-10-14; that cap is gone.
   lambda: {
-    apiMemoryMb: 512,
+    apiMemoryMb: 1024,
     apiTimeoutSeconds: 30,
     workerMemoryMb: 512,
     workerTimeoutSeconds: 60,
