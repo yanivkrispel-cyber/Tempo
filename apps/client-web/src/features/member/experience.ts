@@ -46,6 +46,7 @@ export function useBookSpot(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "booking.create"],
     mutationFn: ({ sessionId, spotId }: { sessionId: string; spotId?: string }) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/sessions/{sessionId}/bookings", {
@@ -62,6 +63,7 @@ export function useUsualSpot(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "spot.usual"],
     mutationFn: ({ roomId, spotId }: { roomId: string; spotId: string | null }) =>
       unwrap(
         api.PUT("/api/v1/organizations/{organizationId}/me/spot-preferences/{roomId}", {
@@ -112,6 +114,7 @@ export const myBuddiesQuery = (api: TempoClient, organizationId: string) =>
 export function useShareLink(organizationId: string) {
   const api = useApi();
   return useMutation({
+    mutationKey: [organizationId, "share-link.member-card"],
     mutationFn: (body: { sessionId: string; showName?: boolean }) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/share-link", {
@@ -152,6 +155,7 @@ export function useReferralLink(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "share-link.referral"],
     mutationFn: (showName: boolean | undefined) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/share-link", {
@@ -169,6 +173,7 @@ export function useReferralLink(organizationId: string) {
 export function useBuddyCode(organizationId: string) {
   const api = useApi();
   return useMutation({
+    mutationKey: [organizationId, "buddy.code"],
     mutationFn: () =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/buddy-code", { params: { path: { organizationId } } }),
@@ -180,6 +185,7 @@ export function useLinkBuddy(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "buddy.link"],
     mutationFn: (code: string) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/buddies", {
@@ -195,6 +201,7 @@ export function useUnlinkBuddy(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "buddy.unlink"],
     mutationFn: (personId: string) =>
       unwrap(
         api.DELETE("/api/v1/organizations/{organizationId}/me/buddies/{personId}", {
@@ -242,6 +249,7 @@ export function useUploadPicture(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "picture.upload"],
     mutationFn: async ({
       purpose,
       ownerId,
