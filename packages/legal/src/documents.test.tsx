@@ -11,7 +11,7 @@ describe.each(["terms", "privacy"] as const)("the %s the apps show", (id) => {
   it("has every section of docs/legal, each with text", () => {
     expect(document.sections.length).toBe(id === "terms" ? 14 : 11);
     document.sections.forEach((section, index) => {
-      expect(section.title).toMatch(new RegExp(`^${index + 1}\\. `));
+      expect(section.title.startsWith(`${index + 1}. `), section.title).toBe(true);
       expect(section.blocks.length, section.title).toBeGreaterThan(0);
     });
   });
