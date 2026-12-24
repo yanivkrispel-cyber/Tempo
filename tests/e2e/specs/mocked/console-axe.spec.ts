@@ -5,19 +5,22 @@ import { faintTexts } from "../../support/contrast";
 import { e2eRoot } from "../../support/env";
 import { mockedMembershipId, mockedSlug, origins, ownerAccount, serveApp } from "../../support/mocked-console";
 import { mockedData } from "../../support/mocked-data";
+import { settle } from "../../support/screens";
 import { permissionsFor } from "../../../../apps/admin-web/src/test/permissions";
 
 // Every console screen, for an owner of a used studio, at a phone's and a laptop's width (board #708). The member
 // app's screens are in member-axe.spec.ts and the pages before sign-in in visitor-axe.spec.ts.
 
+/** Noon in Israel: the made-up day has a class starting within the hour, so Today shows its live card at any hour. */
+const now = Date.parse("2026-12-24T10:00:00Z");
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
 const list = (...items: unknown[]) => ({ items, nextBefore: null });
 /** Long enough to wrap: a real studio has such a person. */
 const longName = "אלכסנדרה-מרגלית בן-שושן הכהן";
 const longEmail = "a.very.long.address.for.a.member@some-company.example.com";
 
-const data = mockedData(Date.now());
+const data = mockedData(now);
 const { items: sessions } = data["/sessions"]();
 const { items: passes } = data["/me/passes"]();
 const session = sessions[2]!;
@@ -279,6 +282,7 @@ for (const [name, path] of screens)
       if (method !== "GET" || !known) unknown.add(`${method} ${key}`);
       await route.fulfill({ json: known ?? { items: [] } });
     });
+    await context.clock.setFixedTime(now);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -286,7 +290,9 @@ for (const [name, path] of screens)
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${origins["admin-web"]}${path === "/account/security" ? "" : `/o/${mockedSlug}`}${path}`);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await settle(page);
       await expect(page.getByText("משהו השתבש")).toHaveCount(0);
+      if (name === "today") await expect(page.getByText("מתחיל בעוד 60 דק׳")).toBeVisible();
       await expect(page.getByRole("main")).toHaveCount(1);
       await expectNoSeriousA11yViolations(page, testInfo, `admin-web ${name} ${width}`);
       if (process.env.E2E_SCREENSHOTS) {

@@ -24,7 +24,7 @@ async function pausedAfterRefusal(member: typeof membership | undefined, refused
     code: "billing.restricted",
   });
   const book = client.getMutationCache().build(client, {
-    mutationKey: ["book", refusedBy],
+    mutationKey: [refusedBy, "booking.create"],
     mutationFn: () => Promise.reject(refusal),
   });
   await act(() => book.execute(undefined).catch(() => undefined));

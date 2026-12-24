@@ -104,6 +104,20 @@ for (const width of [1024, 1280]) {
 
     const name = page.getByRole("figure", { name: "תצוגה במסך הבית" }).getByText("Mock Studio", { exact: true });
     expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), "the whole name shows").toBeLessThanOrEqual(0);
+    // A Latin name too long for its place is cut at its end, not at its start.
+    await page.getByRole("textbox", { name: "שם האפליקציה" }).fill("Mom Womb WOW");
+    const wide = page.getByRole("figure", { name: "תצוגה במסך הבית" }).getByText("Mom Womb WOW", { exact: true });
+    const cut = await wide.evaluate((el) => {
+      const first = document.createRange();
+      first.setStart(el.firstChild!, 0);
+      first.setEnd(el.firstChild!, 1);
+      return {
+        by: el.scrollWidth - el.clientWidth,
+        start: first.getBoundingClientRect().left - el.getBoundingClientRect().left,
+      };
+    });
+    expect(cut.by, "the name is too long for its place").toBeGreaterThan(0);
+    expect(cut.start, "its first letter shows").toBeGreaterThanOrEqual(-1);
 
     const right = async (link: string) => {
       const box = (await page
