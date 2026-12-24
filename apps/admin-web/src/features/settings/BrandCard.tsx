@@ -320,7 +320,9 @@ function HomeScreenPreview({
           <div className={styles.apps}>
             <span className={styles.app}>
               {tile}
-              <span className={styles.appName}>{appName}</span>
+              <span className={styles.appName} dir="auto">
+                {appName}
+              </span>
             </span>
             {neighbours.map((icon) => (
               <span key={icon} className={styles.app} aria-hidden="true">

@@ -102,6 +102,13 @@ for (const [name, path] of [
           [".tp-hero__top", ".tp-hero__text"].map((part) => page.locator(part).first().boundingBox()),
         );
         expect(text!.y, "the text stays below the chips at the top").toBeGreaterThanOrEqual(chips!.y + chips!.height);
+        // The text's shade reaches above it; a tap there is a tap on the photo, not on the text's link.
+        const above = { x: text!.x + text!.width / 2, y: text!.y - 24 };
+        const tapped = await page.evaluate(
+          ({ x, y }) => document.elementFromPoint(x, y)?.closest(".tp-hero__text") !== null,
+          above,
+        );
+        expect(tapped, "the shade above the text takes no taps").toBe(false);
         const faint = await faintTexts(page, ".tp-card--base");
         expect(faint, "every text is readable on what is really behind it").toEqual([]);
         await context.close();

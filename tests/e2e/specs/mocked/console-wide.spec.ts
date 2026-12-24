@@ -84,6 +84,41 @@ for (const width of [1024, 1280]) {
     await expectNoSeriousA11yViolations(page, testInfo, `settings ${width}`);
   });
 
+  test(`the settings read well: no endless lines, the app's name from its start, the menu in one line (${width})`, async ({
+    browser,
+  }) => {
+    const page = await open(browser, width, "settings");
+    const long = await page.getByRole("main").evaluate((main) =>
+      [...main.querySelectorAll<HTMLElement>("p, .tp-field__help")]
+        .filter((text) => text.textContent!.length > 100)
+        .map((text) => ({
+          text: text.textContent!.slice(0, 40),
+          // An average Hebrew letter is a little under half the font's size.
+          letters: Math.round(
+            text.getBoundingClientRect().width / (parseFloat(getComputedStyle(text).fontSize) * 0.47),
+          ),
+        }))
+        .filter(({ letters }) => letters > 100),
+    );
+    expect(long, "no line of more than about 100 letters").toEqual([]);
+
+    const name = page.getByRole("figure", { name: "תצוגה במסך הבית" }).getByText("Mock Studio", { exact: true });
+    expect(await name.evaluate((el) => el.scrollWidth - el.clientWidth), "the whole name shows").toBeLessThanOrEqual(0);
+
+    const right = async (link: string) => {
+      const box = (await page
+        .locator("#console-menu")
+        .getByRole("link", { name: link })
+        .locator(".tp-icon")
+        .boundingBox())!;
+      return box.x + box.width;
+    };
+    expect(
+      Math.abs((await right("עזרה ויצירת קשר")) - (await right("הגדרות"))),
+      "one line of icons",
+    ).toBeLessThanOrEqual(2);
+  });
+
   test(`the way back from a person stands at the start of the line (${width})`, async ({ browser }) => {
     const page = await open(browser, width, "people/:person");
     await page.screenshot(picture("person"));

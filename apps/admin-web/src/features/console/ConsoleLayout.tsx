@@ -203,7 +203,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             </NavLink>
           ))}
         </nav>
-        <div className="tp-stack" style={{ gap: 4 }}>
+        <div className={cx("tp-stack", styles.sideFoot)}>
           {switchable && (
             <ButtonLink to="/select-organization" variant="ghost" size="sm" icon="home">
               החלפת סטודיו

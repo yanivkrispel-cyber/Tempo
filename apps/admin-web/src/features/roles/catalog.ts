@@ -19,7 +19,7 @@ const permissionLabels: Record<string, string> = {
   "members.invite.staff": "הזמנת צוות ומתאמנים, וניהול קישור ההצטרפות",
   "members.invite.admin": "הזמנת מנהלים",
   "members.manage": "השעיה, הסרה ושינוי תפקיד של חברים בתפקיד נמוך יותר",
-  "roles.manage": "ניהול תפקידים",
+  "roles.manage": "יצירה ועריכה של תפקידים, ומתן כל תפקיד חוץ מבעלים",
   "audit.view": "צפייה ביומן הפעולות",
   "people.view": "צפייה באנשים",
   "people.manage": "הוספה ועריכה של אנשים, פרטי קשר וקשרי משפחה",

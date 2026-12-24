@@ -296,9 +296,10 @@
   gap: var(--space-5);
   margin: 0;
 }
+/* Full ink: the glass takes the tone of the photo behind it, and muted ink falls under 4.5:1 there. */
 .liveStats dt {
   font-size: 12px;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 .liveStats dd {
   margin: 0;
@@ -308,7 +309,7 @@
 .liveStats small {
   font-size: 13px;
   font-weight: 500;
-  color: var(--ink-muted);
+  color: var(--ink);
 }
 
 .kpi {
