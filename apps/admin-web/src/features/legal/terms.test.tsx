@@ -60,12 +60,15 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
     await waitFor(() => expect(screen.queryByRole("heading", { name: gate })).not.toBeInTheDocument());
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/account/security");
+    // Whoever reads by ear lands on the page that opened, not on nothing: the button they pressed is gone.
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "אימות דו־שלבי" })).toHaveFocus());
     expect(api.bodies[paths(api).indexOf("POST /api/v1/me/terms/accept")]).toEqual({ version: termsVersion });
   });
 
   it("asks nobody who accepted the current version", async () => {
     renderAt("/account/security", {}, sampleMe.terms);
-    expect(await screen.findByRole("heading", { level: 1 })).not.toHaveTextContent(gate);
+    expect(await screen.findByRole("heading", { level: 1, name: "אימות דו־שלבי" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: gate })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: accept })).not.toBeInTheDocument();
   });
 
@@ -90,13 +93,16 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
   it("stays closed and says so when the acceptance is not saved", async () => {
     renderAt("/", { "POST /api/v1/me/terms/accept": problem(500, "http.500") });
     await userEvent.click(await screen.findByRole("button", { name: accept }));
-    expect(await screen.findByText(/האישור לא נשמר|נסו שוב/)).toBeInTheDocument();
+    expect(await screen.findByText("האישור לא נשמר. נסו שוב.")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: gate })).toBeInTheDocument();
   });
 
-  it("stays closed when the account comes without its terms", async () => {
+  it("stays closed when the account comes without its terms, and does not say the wording changed", async () => {
     renderAt("/", { "POST /api/v1/session": { ...sampleMe, terms: undefined } });
     expect(await screen.findByRole("heading", { name: gate })).toBeInTheDocument();
+    expect(screen.getByText("לא הצלחנו לטעון את תנאי השימוש. נסו שוב.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ניסיון נוסף" })).toBeInTheDocument();
+    expect(screen.queryByText(/הנוסח התעדכן/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: accept })).not.toBeInTheDocument();
   });
 
@@ -105,7 +111,7 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
     const { auth, router } = renderAt("/account/security", {
       "POST /api/v1/session": () => Response.json({ ...sampleMe, terms: sessions++ ? notAccepted : sampleMe.terms }),
     });
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 })[0]).not.toHaveTextContent(gate));
+    expect(await screen.findByRole("heading", { level: 1, name: "אימות דו־שלבי" })).toBeInTheDocument();
     // The session ends inside the page (a refused refresh or a 401), with no page load to drop what was read.
     act(() => auth.forget());
     await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
@@ -121,7 +127,7 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
     renderAt("/account/security", {
       "POST /api/v1/session": () => Response.json({ ...sampleMe, terms: sessions++ ? notAccepted : sampleMe.terms }),
     });
-    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 })[0]).not.toHaveTextContent(gate));
+    expect(await screen.findByRole("heading", { level: 1, name: "אימות דו־שלבי" })).toBeInTheDocument();
     const later = Date.now() + 13 * 3_600_000;
     const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
     try {
@@ -134,6 +140,11 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
       clock.mockRestore();
       focusManager.setFocused(undefined);
     }
+  });
+
+  it("moves the focus to its title when it takes the place of a screen", async () => {
+    renderAt("/");
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: gate })).toHaveFocus());
   });
 
   it("lets whoever does not agree sign out", async () => {

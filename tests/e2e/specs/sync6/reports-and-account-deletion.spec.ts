@@ -111,9 +111,13 @@ async function hostedUi(page: Page, user: User, app: string) {
   // Whichever comes first; the other wait is dropped, so its timeout must not fail the test later.
   const shown = form.waitFor({ timeout: 30_000 });
   const returned = page.waitForURL(back, { timeout: 30_000 });
+  // The published member app has its own sign-in page (WL5); its "usual way" link leads to the Hosted UI.
+  const usualWay = page.getByRole("button", { name: "כניסה בדרך הרגילה" });
+  const branded = usualWay.click({ timeout: 30_000 }).then(() => Promise.race([shown, returned]));
   shown.catch(() => undefined);
   returned.catch(() => undefined);
-  await Promise.race([shown, returned]);
+  branded.catch(() => undefined);
+  await Promise.race([shown, returned, branded]);
   if (await form.isVisible()) {
     const shownForm = page
       .locator("form")
