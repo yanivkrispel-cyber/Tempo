@@ -3,6 +3,7 @@ using Tempo.Platform.BuildingBlocks.Errors;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Identity.Infrastructure;
 using Tempo.Platform.Modules.Organizations.Application;
+using Tempo.Platform.Modules.Organizations.Domain;
 using Tempo.Platform.Modules.Organizations.Infrastructure;
 using Xunit;
 
