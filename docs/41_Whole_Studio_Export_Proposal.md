@@ -1,6 +1,7 @@
 # Whole-Studio Export (proposal)
 
-> **Status:** proposed, for Kris. Nothing here is decided and no code exists. Board #612, KR-8.
+> **Status:** accepted as defaults on board #708 (N-6); built in #713. Board #612, KR-8. The read runs as the application
+> role scoped to the studio, and the zip goes to the operator's machine instead of a short-lived link (docs/43 section 4).
 > **Audience:** Kris, Ofir, the agents, and the lawyer for section 6.
 > **Related:** docs/27 section 4.7 (one person's export), docs/31 section 11 (health in that export), docs/34 sections
 > 6 and 9 (escaping, notes), `docs/runbooks/production-readiness.md` item 9a.

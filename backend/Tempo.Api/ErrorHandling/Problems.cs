@@ -38,6 +38,7 @@ public static class Problems
         ViolationKind.NotFound => StatusCodes.Status404NotFound,
         ViolationKind.Conflict => StatusCodes.Status409Conflict,
         ViolationKind.Gone => StatusCodes.Status410Gone,
+        ViolationKind.PayloadTooLarge => StatusCodes.Status413PayloadTooLarge,
         ViolationKind.TooManyRequests => StatusCodes.Status429TooManyRequests,
         ViolationKind.ServiceUnavailable => StatusCodes.Status503ServiceUnavailable,
         _ => StatusCodes.Status400BadRequest

@@ -194,6 +194,70 @@ public sealed class AccountEndpointTests : IDisposable
         (await response.Content.ReadFromJsonAsync<MeResponse>())!.DisplayName.Should().Be("Dana B");
     }
 
+    [Fact]
+    public async Task Me_CarriesTheTermsState()
+    {
+        GivenAccount();
+        var at = DateTimeOffset.Parse("2026-12-24T20:00:00Z", System.Globalization.CultureInfo.InvariantCulture);
+        api.Terms.GetAsync(AccountId, Arg.Any<CancellationToken>()).Returns(new TermsState("2026-12-draft-1", at));
+
+        var response = await api.GetAsync("/api/v1/me", api.CustomerToken());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var terms = body.RootElement.GetProperty("terms");
+        terms.GetProperty("currentVersion").GetString().Should().Be("2026-12-draft-1");
+        terms.GetProperty("accepted").GetBoolean().Should().BeTrue();
+        terms.GetProperty("acceptedAt").GetDateTimeOffset().Should().Be(at);
+    }
+
+    [Fact]
+    public async Task AcceptTerms_PassesTheVersionAndReturnsTheNewState()
+    {
+        GivenCaller();
+        api.Terms.AcceptAsync(AccountId, "2026-12-draft-1", Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .Returns(new TermsState("2026-12-draft-1", DateTimeOffset.UtcNow));
+
+        var response = await PostAcceptAsync(new AcceptTermsRequest("2026-12-draft-1"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        (await response.Content.ReadFromJsonAsync<TermsStatusResponse>())!.Accepted.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(ViolationKind.Conflict, "terms.version_mismatch", HttpStatusCode.Conflict)]
+    [InlineData(ViolationKind.Validation, "version.required", HttpStatusCode.BadRequest)]
+    public async Task AcceptTerms_MapsTheServiceRefusal(ViolationKind kind, string code, HttpStatusCode status)
+    {
+        GivenCaller();
+        api.Terms.AcceptAsync(AccountId, Arg.Any<string?>(), Arg.Any<string>(), Arg.Any<CancellationToken>())
+            .ThrowsAsync(new DomainRuleViolationException(kind, code, "no"));
+
+        var response = await PostAcceptAsync(new AcceptTermsRequest("old"));
+
+        response.StatusCode.Should().Be(status);
+        (await response.Content.ReadAsStringAsync()).Should().Contain(code);
+    }
+
+    [Fact]
+    public async Task AcceptTerms_WithoutAToken_Is401()
+    {
+        var response = await api.CreateClient().PostAsJsonAsync("/api/v1/me/terms/accept", new AcceptTermsRequest("2026-12-draft-1"));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    private void GivenCaller() =>
+        api.Accounts.FindByExternalIdentityAsync(TestApi.CustomerIssuer, "user-123", Arg.Any<CancellationToken>())
+            .Returns(new AccountSnapshot(AccountId, AccountStatus.Active, true));
+
+    private async Task<HttpResponseMessage> PostAcceptAsync(AcceptTermsRequest body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/me/terms/accept") { Content = JsonContent.Create(body) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", api.CustomerToken());
+        return await api.CreateClient().SendAsync(request);
+    }
+
     private void GivenAccount() =>
         api.AccountService.FindAsync(TestApi.CustomerIssuer, "user-123", Arg.Any<CancellationToken>()).Returns(Account);
 

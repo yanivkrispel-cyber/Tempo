@@ -85,7 +85,34 @@ node tools/scripts/demo-studio.mjs clean   --profile tempo
 | A studio moves off the free plan | Set its plan, record payments by hand | `platformSetPlan`, `platformRecordPayment` (manual provider until a payment provider exists, docs/28 B-1, B-2) |
 | A studio must stop | Suspend / reactivate | `platformSuspendOrganization`, `platformReactivateOrganization` |
 | The owner is gone | Force an owner transfer | `platformForceOwnerTransfer` |
+| A studio leaves | Offer the export first, then suspend, then remove | See "A studio leaves" below |
 | Watching | Dashboard and canary | CloudWatch `tempo-dev-dashboard` (#145); the canary emails on two failures of three |
+
+## A studio leaves
+
+The studio asks in writing, from the owner's email on record. Removal (`platformDeleteOrganization`, docs/32 section
+10) deletes every row the studio owns, so the operator (a person, never an agent) does these steps in order:
+
+1. **Offer the export first** (docs/43 section 4, N-6). It is not a condition of removal, but every leaving studio is
+   offered it. Run, on the operator's own machine:
+
+   ```powershell
+   node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> --out C:\Dev\Tempo-work\exports
+   ```
+
+   `--out` is required and must be outside the git checkout (the script refuses one inside it, and `.gitignore` ignores
+   `tempo-export-*.zip`). The API is `--api-url`, else `API_BASE_URL`, else dev; the script prints it first.
+
+   It writes `tempo-export-<slug>-<date>.zip` (people, notes, passes, products, classes, sessions and bookings as CSV,
+   and a Hebrew README) and prints the row counts. The API keeps no copy; the audit records `organization.exported`
+   with the counts only. Health declarations are not in it (docs/41 section 6). A zip over 4,000,000 bytes is refused
+   (413 `export.too_large`, nothing audited): the API Lambda answers at most 6 MB, base64. A bigger studio is exported
+   in parts, a later step that is not built yet.
+2. **Send it only to the owner's email on record**, and **delete the local copy within 24 hours**. The file holds every
+   member's personal data. Whether this is enough, or the file must go over a short-lived link as docs/41 section 5
+   proposed, is a **question for the lawyer** (docs/43 section 5).
+3. Suspend the studio (`platformSuspendOrganization`), wait the removal days (0 on dev, 30 elsewhere), then remove it
+   (`platformDeleteOrganization` with the studio's name typed, a recent sign-in).
 
 ## Still manual, and where it goes
 

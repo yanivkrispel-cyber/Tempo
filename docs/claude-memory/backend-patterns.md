@@ -152,3 +152,11 @@ How the API is put together since the Phase 1 building blocks (docs/26 sections 
   `node tools/scripts/smoke-test.mjs --api-url <url> --skip-queue-check --sign-in --profile tempo`.
 - CI does not pass `--sign-in` yet: the GitHub deployment role would need `cognito-idp:AdminInitiateAuth` and
   `ssm:GetParameter` on `/tempo/dev/smoke-test/*`, an IAM change that waits for Kris.
+
+## Whole-studio export (board #708 K3, docs/43 section 4)
+
+- `POST /platform/organizations/{id}/export` authorises the operator on the platform group (step-up), then reads as
+  the **application** role with `UnitOfWork.BeginReadOnlySnapshotAsync(..., DatabaseRole.Application, null, studioId)`:
+  tenant RLS keeps the read inside the studio. Never give `tempo_platform` a new `SELECT` for it: its `USING (true)`
+  policies make any grant cross-tenant, and SR-16 (0044) narrowed it on purpose.
+- Every CSV cell goes through `Modules/PlatformAdmin/Export/CsvWriter.cs` (BOM, RFC 4180, `'` before `= + - @` tab CR).

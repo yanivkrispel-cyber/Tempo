@@ -17,6 +17,7 @@ using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.Audit;
 using Tempo.Platform.Modules.Organizations.Application;
 using Tempo.Platform.Modules.PlatformAdmin;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 
 namespace Tempo.UnitTests.Api;
 
@@ -39,6 +40,8 @@ public sealed class TestApi : IDisposable
     public TestApi(Action<IEndpointRouteBuilder>? map = null, Action<IServiceCollection>? configure = null)
     {
         signingKey = new RsaSecurityKey(rsa) { KeyId = "test-key" };
+        Terms.GetAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new TermsState(TermsVersion.Default, null));
+        Terms.AcceptancesOfPersonAsync(Arg.Any<TenantContext>(), Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(Array.Empty<TermsAcceptanceView>());
         factory = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.ConfigureTestServices(services =>
             {
@@ -53,7 +56,9 @@ public sealed class TestApi : IDisposable
                 services.AddSingleton(JoinLinks);
                 services.AddSingleton(Operators);
                 services.AddSingleton(Platform);
+                services.AddSingleton(Exports);
                 services.AddSingleton(Audit);
+                services.AddSingleton(Terms);
                 if (map is not null)
                 {
                     services.AddSingleton<IEndpointModule>(new DelegateModule(map));
@@ -81,7 +86,12 @@ public sealed class TestApi : IDisposable
 
     public IPlatformService Platform { get; } = Substitute.For<IPlatformService>();
 
+    public IStudioExportService Exports { get; } = Substitute.For<IStudioExportService>();
+
     public IAuditService Audit { get; } = Substitute.For<IAuditService>();
+
+    /// <summary>docs/43: not accepted by default; tests set what they need.</summary>
+    public ITermsService Terms { get; } = Substitute.For<ITermsService>();
 
     public HttpClient CreateClient() => factory.CreateClient();
 

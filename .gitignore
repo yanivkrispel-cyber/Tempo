@@ -56,3 +56,6 @@ infrastructure/cdk.context.json.bak
 !infrastructure/lib/**
 infrastructure/cdk.out/
 infrastructure/cdk-outputs.json
+
+## Whole-studio exports (personal data; tools/scripts/studio-export.mjs refuses a folder inside the checkout)
+tempo-export-*.zip

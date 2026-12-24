@@ -30,7 +30,7 @@ public sealed class UnitOfWork : IAsyncDisposable
         CancellationToken cancellationToken)
     {
         var dataSource = await dataSources.GetAsync(role, cancellationToken);
-        if (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: true, cancellationToken) is { } unitOfWork)
+        if (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: true, snapshot: false, cancellationToken) is { } unitOfWork)
         {
             return unitOfWork;
         }
@@ -39,7 +39,28 @@ public sealed class UnitOfWork : IAsyncDisposable
         // pool can't prune while Neon suspends its compute (board #347, 2026-10-18). Nothing has run yet, so starting
         // again is safe; the other idle connections went stale together.
         dataSource.Clear();
-        return (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: false, cancellationToken))!;
+        return (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: false, snapshot: false, cancellationToken))!;
+    }
+
+    /// <summary>
+    /// One consistent read: a REPEATABLE READ, READ ONLY transaction, so every query sees the same snapshot and none can
+    /// write (the whole-studio export, docs/43 section 4). The RLS values are set as in <see cref="BeginAsync"/>.
+    /// </summary>
+    public static async Task<UnitOfWork> BeginReadOnlySnapshotAsync(
+        IDataSourceProvider dataSources,
+        DatabaseRole role,
+        Guid? userAccountId,
+        Guid? organizationId,
+        CancellationToken cancellationToken)
+    {
+        var dataSource = await dataSources.GetAsync(role, cancellationToken);
+        if (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: true, snapshot: true, cancellationToken) is { } unitOfWork)
+        {
+            return unitOfWork;
+        }
+
+        dataSource.Clear();
+        return (await StartAsync(dataSource, userAccountId, organizationId, retryIfBroken: false, snapshot: true, cancellationToken))!;
     }
 
     /// <summary>
@@ -47,7 +68,7 @@ public sealed class UnitOfWork : IAsyncDisposable
     /// the server closed comes back as null instead of an error, so the caller can try once more.
     /// </summary>
     private static async Task<UnitOfWork?> StartAsync(
-        NpgsqlDataSource dataSource, Guid? userAccountId, Guid? organizationId, bool retryIfBroken, CancellationToken cancellationToken)
+        NpgsqlDataSource dataSource, Guid? userAccountId, Guid? organizationId, bool retryIfBroken, bool snapshot, CancellationToken cancellationToken)
     {
         NpgsqlConnection connection;
         using (ColdStart.Current.Measure("npgsql.open"))
@@ -58,8 +79,17 @@ public sealed class UnitOfWork : IAsyncDisposable
 
         try
         {
-            var transaction = await connection.BeginTransactionAsync(cancellationToken);
+            var transaction = snapshot
+                ? await connection.BeginTransactionAsync(System.Data.IsolationLevel.RepeatableRead, cancellationToken)
+                : await connection.BeginTransactionAsync(cancellationToken);
             var unitOfWork = new UnitOfWork(connection, transaction);
+            if (snapshot)
+            {
+                // Before any query, so the snapshot itself is read-only.
+                await using var readOnly = unitOfWork.Command("SET TRANSACTION READ ONLY");
+                await readOnly.ExecuteNonQueryAsync(cancellationToken);
+            }
+
             await unitOfWork.SetAsync(userAccountId, organizationId, cancellationToken);
             return unitOfWork;
         }
