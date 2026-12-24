@@ -7,6 +7,7 @@ import { errorMessage } from "../../api/errors";
 import {
   Banner,
   Button,
+  ButtonLink,
   Chip,
   DateInput,
   Dialog,
@@ -45,6 +46,7 @@ export function TemplatesPage() {
 }
 
 function Templates({ timeZone }: { timeZone: string }) {
+  const { slug } = useStudio();
   const today = todayIn(timeZone);
   const templates = useTemplates();
   const [show, setShow] = useState<"current" | "ended">("current");
@@ -96,6 +98,13 @@ function Templates({ timeZone }: { timeZone: string }) {
         <EmptyState
           icon="calendar"
           title={show === "ended" ? "אין שיעורים קבועים שהסתיימו." : "עוד אין שיעורים קבועים."}
+          action={
+            show === "current" ? (
+              <ButtonLink to={`/o/${slug}/schedule`} variant="secondary">
+                למערכת השבועית
+              </ButtonLink>
+            ) : undefined
+          }
         >
           {show === "current" ? "מוסיפים שיעור קבוע מהמערכת השבועית, בכפתור שיעור חדש." : undefined}
         </EmptyState>

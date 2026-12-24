@@ -63,7 +63,17 @@ export function RoomsPage() {
           <Skeleton height={48} />
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState icon="home" title={show === "archived" ? "אין חדרים בארכיון." : "עוד אין חדרים."}>
+        <EmptyState
+          icon="home"
+          title={show === "archived" ? "אין חדרים בארכיון." : "עוד אין חדרים."}
+          action={
+            manage && show === "active" ? (
+              <Button variant="secondary" icon="plus" onClick={() => setEditing("new")}>
+                חדר חדש
+              </Button>
+            ) : undefined
+          }
+        >
           {show === "active" ? "חדר קובע כמה מקומות יש בשיעור כברירת מחדל. אפשר גם בלי חדרים." : undefined}
         </EmptyState>
       ) : (

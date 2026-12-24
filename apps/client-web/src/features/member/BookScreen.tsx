@@ -71,6 +71,12 @@ function StudioBook({ studio }: { studio: Studio }) {
   const rows = all
     .filter((session) => session.localDate === day && !hasStarted(session.endsAt, now))
     .filter((session) => category === "all" || session.classType.category === category);
+  // A day without classes leads to the next one that has any, in this week or by the next week's strip.
+  const nextDay = all
+    .filter((session) => session.localDate > day && session.status !== "cancelled")
+    .filter((session) => category === "all" || session.classType.category === category)
+    .map((session) => session.localDate)
+    .sort()[0];
   const picked = all.find((session) => session.id === pickedId) ?? null;
 
   function action(session: Session) {
@@ -165,7 +171,23 @@ function StudioBook({ studio }: { studio: Studio }) {
           לא הצלחנו לטעון את מערכת השיעורים
         </LoadError>
       ) : rows.length === 0 ? (
-        <EmptyState icon="calendar" title={day === today ? "אין עוד שיעורים היום" : "אין שיעורים ביום הזה"} />
+        <EmptyState
+          icon="calendar"
+          title={day === today ? "אין עוד שיעורים היום" : "אין שיעורים ביום הזה"}
+          action={
+            nextDay ? (
+              <Button variant="secondary" onClick={() => setDay(nextDay)}>
+                לשיעורים של {relativeDay(nextDay, today)}
+              </Button>
+            ) : week < weeks - 1 ? (
+              <Button variant="secondary" onClick={() => setDay(addDays(from, 7))}>
+                לשבוע הבא
+              </Button>
+            ) : undefined
+          }
+        >
+          {all.length === 0 && week === weeks - 1 && "כשהסטודיו יפתח שיעורים, הם יופיעו כאן."}
+        </EmptyState>
       ) : (
         <ul ref={list} className={styles.list} aria-label={`שיעורים, ${relativeDay(day, today)}`}>
           {rows.map((session) => (

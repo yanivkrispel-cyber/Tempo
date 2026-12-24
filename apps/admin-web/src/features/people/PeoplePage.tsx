@@ -11,6 +11,7 @@ import {
   Chip,
   DateInput,
   Dialog,
+  EmptyState,
   Field,
   Input,
   Segmented,
@@ -112,13 +113,24 @@ export function PeoplePage() {
           <Skeleton height={48} />
         </div>
       ) : rows.length === 0 ? (
-        <p className="tp-muted">
-          {query.length >= 2 || tag
-            ? "לא נמצא אף אחד."
-            : status === "archived"
-              ? "אין אנשים בארכיון."
-              : "עוד אין אנשים בסטודיו."}
-        </p>
+        query.length >= 2 || tag || status === "archived" ? (
+          <p className="tp-muted">{query.length >= 2 || tag ? "לא נמצא אף אחד." : "אין אנשים בארכיון."}</p>
+        ) : (
+          <EmptyState
+            icon="users"
+            title="עוד אין אנשים בסטודיו."
+            action={
+              studio.can("members.invite.staff") && (
+                <ButtonLink to={`/o/${studio.slug}/invitations`} variant="secondary">
+                  לקישור ההצטרפות
+                </ButtonLink>
+              )
+            }
+          >
+            {studio.can("people.manage") &&
+              "הדרך הקצרה: שולחים למתאמנים קישור הצטרפות אחד. אפשר גם ייבוא מקובץ, או להוסיף אדם אחד."}
+          </EmptyState>
+        )
       ) : (
         <TableScroll label="אנשים">
           <table className="tp-table tp-table--stack">
@@ -170,7 +182,9 @@ function PersonRow({ person }: { person: Person }) {
       <td data-label="מייל" data-empty={!person.primaryEmail || undefined}>
         {person.primaryEmail ? <bdi className="tp-ltr">{person.primaryEmail}</bdi> : "—"}
       </td>
-      <td data-label="מקור" className="tp-cell-nowrap">{sourceLabel[person.source]}</td>
+      <td data-label="מקור" className="tp-cell-nowrap">
+        {sourceLabel[person.source]}
+      </td>
       <td data-label="תגיות" data-empty={!person.tags?.length || undefined}>
         <TagChips tags={person.tags} />
       </td>

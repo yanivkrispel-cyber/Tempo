@@ -1722,7 +1722,8 @@ img.tp-rail__logo {
   box-shadow: var(--shadow-sunken);
   border-radius: var(--radius-xl);
 }
-.tp-empty .tp-icon {
+/* The tile's own icon only: a button in it keeps its small one. */
+.tp-empty > .tp-icon {
   width: 40px;
   height: 40px;
   stroke-width: 1.5;
