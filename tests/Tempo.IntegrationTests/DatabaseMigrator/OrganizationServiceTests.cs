@@ -3,6 +3,7 @@ using Tempo.Platform.BuildingBlocks.Errors;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Identity.Infrastructure;
 using Tempo.Platform.Modules.Organizations.Application;
+using Tempo.Platform.Modules.Organizations.Domain;
 using Tempo.Platform.Modules.Organizations.Infrastructure;
 using Xunit;
 
@@ -92,6 +93,55 @@ public sealed class OrganizationServiceTests(PostgresFixture postgres) : IClassF
 
         var stale = () => service.UpdateAsync(owner, new OrganizationChanges("Again", null, null), studio.Version, CancellationToken.None);
         (await stale.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("concurrency.conflict");
+    }
+
+    [Fact]
+    public async Task Contact_StartsEmpty_IsSetNormalised_ThenReplacedWhole_AndAuditedByFieldName()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var (service, owner, studio) = await StudioAsync(db);
+        studio.Contact.Should().Be(StudioContact.Empty);
+
+        var set = await service.UpdateAsync(
+            owner,
+            new OrganizationChanges(null, null, null, new StudioContact("050-2345678", "052-3456789", " Hello@Studio.Example ", " הרצל 1, תל אביב ")),
+            studio.Version,
+            CancellationToken.None);
+
+        set.Contact.Should().Be(new StudioContact("+972502345678", "+972523456789", "hello@studio.example", "הרצל 1, תל אביב"));
+        set.DisplayName.Should().Be("Main", "a contact change leaves the other settings alone");
+        set.Version.Should().Be(studio.Version + 1);
+        (await service.GetAsync(owner, CancellationToken.None)).Contact.Should().Be(set.Contact);
+
+        // The whole contact is replaced: a null field is cleared.
+        var cleared = await service.UpdateAsync(owner, new OrganizationChanges(null, null, null, new StudioContact("050-2345678", null, null, null)), set.Version, CancellationToken.None);
+
+        cleared.Contact.Should().Be(new StudioContact("+972502345678", null, null, null));
+        cleared.Version.Should().Be(set.Version + 1);
+        var stale = () => service.UpdateAsync(owner, new OrganizationChanges(null, null, null, StudioContact.Empty), set.Version, CancellationToken.None);
+        (await stale.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("concurrency.conflict");
+
+        var audit = (string)(await db.AsMasterAsync(
+            "SELECT string_agg(data::text, '|' ORDER BY occurred_at, id) FROM audit.audit_events WHERE organization_id = $1 AND action = 'organization.updated'",
+            studio.Id))!;
+        audit.Should().Contain("\"contactFields\": [\"phone\", \"whatsapp\", \"email\", \"address\"]")
+            .And.Contain("\"contactFields\": [\"whatsapp\", \"email\", \"address\"]")
+            .And.NotContain("+972502345678").And.NotContain("+972523456789").And.NotContain("hello@studio.example").And.NotContain("הרצל 1, תל אביב");
+    }
+
+    [Fact]
+    public async Task Contact_RefusesAnInvalidValue_AndAStaffMember()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var (service, owner, studio) = await StudioAsync(db);
+        var staff = await JoinAsync(db, studio, "staff@example.com", MembershipRole.Staff);
+
+        var badPhone = () => service.UpdateAsync(owner, new OrganizationChanges(null, null, null, new StudioContact("050-12", null, null, null)), null, CancellationToken.None);
+        var asStaff = () => service.UpdateAsync(staff, new OrganizationChanges(null, null, null, StudioContact.Empty), null, CancellationToken.None);
+
+        (await badPhone.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("contact.phone.invalid");
+        (await asStaff.Should().ThrowAsync<DomainRuleViolationException>()).Which.Code.Should().Be("permission.denied");
+        (await service.GetAsync(owner, CancellationToken.None)).Version.Should().Be(studio.Version);
     }
 
     [Fact]

@@ -21,12 +21,14 @@ public sealed record OrganizationView(
     string TimeZone,
     string CurrencyCode,
     bool JoinLinkEnabled,
+    StudioContact Contact,
     DateTimeOffset CreatedAt,
     long Version);
 
 public sealed record NewOrganization(string DisplayName, string Slug, string? TimeZone, string? DefaultLocale);
 
-public sealed record OrganizationChanges(string? DisplayName, string? TimeZone, string? DefaultLocale);
+/// <summary>A settings change. <c>Contact</c>, when given, replaces the whole contact (docs/43 section 3).</summary>
+public sealed record OrganizationChanges(string? DisplayName, string? TimeZone, string? DefaultLocale, StudioContact? Contact = null);
 
 /// <summary>Studios: create (docs/26 section 3.2), read and change settings (section 8.2).</summary>
 public interface IOrganizationService
@@ -49,7 +51,8 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
     public static readonly IReadOnlySet<string> Locales = new HashSet<string>(StringComparer.Ordinal) { "he-IL", "en-US" };
 
     private const string Columns =
-        "id, slug, display_name, status, country_code, default_locale, time_zone, currency_code, join_code_hash IS NOT NULL, created_at, version";
+        "id, slug, display_name, status, country_code, default_locale, time_zone, currency_code, join_code_hash IS NOT NULL, created_at, version, "
+        + "contact_phone, contact_whatsapp, contact_email, contact_address";
 
     public async Task<OrganizationView> CreateAsync(AccountSnapshot caller, NewOrganization request, string correlationId, CancellationToken cancellationToken)
     {
@@ -151,7 +154,7 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
             throw Denied();
         }
 
-        if (changes.DisplayName is null && changes.TimeZone is null && changes.DefaultLocale is null)
+        if (changes.DisplayName is null && changes.TimeZone is null && changes.DefaultLocale is null && changes.Contact is null)
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "request.empty", "Nothing to update.");
         }
@@ -159,6 +162,7 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
         var displayName = changes.DisplayName is null ? null : ValidDisplayName(changes.DisplayName);
         var timeZone = changes.TimeZone is null ? null : ValidTimeZone(changes.TimeZone);
         var locale = changes.DefaultLocale is null ? null : ValidLocale(changes.DefaultLocale, "defaultLocale");
+        var contact = changes.Contact is null ? null : StudioContact.Valid(changes.Contact);
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         OrganizationView before;
@@ -179,6 +183,10 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
             SET display_name = coalesce($2, display_name),
                 time_zone = coalesce($3, time_zone),
                 default_locale = coalesce($4, default_locale),
+                contact_phone = CASE WHEN $5 THEN $6::text ELSE contact_phone END,
+                contact_whatsapp = CASE WHEN $5 THEN $7::text ELSE contact_whatsapp END,
+                contact_email = CASE WHEN $5 THEN $8::text ELSE contact_email END,
+                contact_address = CASE WHEN $5 THEN $9::text ELSE contact_address END,
                 updated_at = now(),
                 version = version + 1
             WHERE id = $1
@@ -187,7 +195,12 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
             tenant.OrganizationId,
             displayName,
             timeZone,
-            locale))
+            locale,
+            contact is not null,
+            contact?.Phone,
+            contact?.Whatsapp,
+            contact?.Email,
+            contact?.Address))
         {
             after = (await ReadOneAsync(update, cancellationToken))!;
         }
@@ -205,7 +218,10 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
                 new
                 {
                     before = new { before.DisplayName, before.TimeZone, before.DefaultLocale },
-                    after = new { after.DisplayName, after.TimeZone, after.DefaultLocale }
+                    after = new { after.DisplayName, after.TimeZone, after.DefaultLocale },
+
+                    // The contact's values are how to reach a person; the audit names the fields only (docs/43 section 3).
+                    contactFields = after.Contact.ChangedFields(before.Contact)
                 }),
             cancellationToken);
         await unitOfWork.CommitAsync(cancellationToken);
@@ -260,6 +276,11 @@ public sealed partial class OrganizationService(IDataSourceProvider dataSources)
             reader.GetString(6),
             reader.GetString(7),
             reader.GetBoolean(8),
+            new StudioContact(
+                reader.IsDBNull(11) ? null : reader.GetString(11),
+                reader.IsDBNull(12) ? null : reader.GetString(12),
+                reader.IsDBNull(13) ? null : reader.GetString(13),
+                reader.IsDBNull(14) ? null : reader.GetString(14)),
             await reader.GetFieldValueAsync<DateTimeOffset>(9, cancellationToken),
             reader.GetInt64(10));
     }
