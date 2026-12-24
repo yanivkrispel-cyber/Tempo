@@ -74,6 +74,7 @@ async function signUpAndBook(page, who, fullName, email, password) {
   await dlg.getByLabel("שם מלא").fill(fullName);
   await dlg.getByLabel("אימייל").fill(email);
   await dlg.getByLabel("סיסמה").fill(password);
+  await dlg.getByRole("checkbox", { name: /קראתי/ }).check();
   await dlg.getByRole("button", { name: "שלחו קוד ושריינו" }).click();
   await dlg.getByRole("button", { name: "אישור ושריון" }).waitFor({ timeout: 20000 });
   confirmUser(email);
@@ -84,7 +85,8 @@ async function signUpAndBook(page, who, fullName, email, password) {
     expiresAt: Date.now() + t.ExpiresIn * 1000,
   });
   // The sheet saves the typed name after the code (ReserveSheet's signedUp); the adopted session skips that, so do it here.
-  await call(t.AccessToken, "POST", "/api/v1/session");
+  const me = await call(t.AccessToken, "POST", "/api/v1/session");
+  await call(t.AccessToken, "POST", "/api/v1/me/terms/accept", { version: me.json.terms.currentVersion });
   await call(t.AccessToken, "PATCH", "/api/v1/me", { displayName: fullName });
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: "שריינו לי מקום" }).first().click();

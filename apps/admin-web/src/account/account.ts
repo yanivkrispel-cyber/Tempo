@@ -11,7 +11,7 @@ export const meKey = ["me"] as const;
 /**
  * The signed-in caller's account and studios. The first load calls `POST /api/v1/session`, which creates the account
  * on first use and refreshes its email from Cognito, and returns the same body as `GET /me` (docs/26 section 2.3).
- * It is idempotent, so a reload that calls it again is harmless; the data stays fresh until a change replaces it.
+ * It is idempotent, so calling it again is harmless; the data stays fresh for half a day or until a change replaces it.
  */
 export function useMe() {
   const api = useApi();
@@ -20,7 +20,8 @@ export function useMe() {
     queryKey: meKey,
     queryFn: () => unwrap(api.POST("/api/v1/session")),
     enabled: isSignedIn,
-    staleTime: Infinity,
+    // An app left open for days reads it again when it is looked at, so new terms are asked for there too (docs/43).
+    staleTime: 12 * 3_600_000,
     // A 4xx (disabled account, rejected token) will not change on a retry; a network error or a 5xx might.
     retry: (failures, error) => failures < 1 && !(error instanceof TempoApiError && error.status < 500),
   });

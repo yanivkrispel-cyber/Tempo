@@ -1,9 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { unwrap } from "@tempo/api-client";
-import { Fragment, useMemo } from "react";
+import type { LegalDocumentId } from "@tempo/legal";
+import { Fragment, useMemo, useState } from "react";
 import faqMarkdown from "../../../../../docs/pilot/faq.md?raw";
 import { useApi } from "../../api/ApiProvider";
-import { Card, CardTitle, Icon } from "../../shared/design-system";
+import { Button, Card, CardTitle, Icon } from "../../shared/design-system";
+import { LegalDialog } from "../legal/LegalDialog";
 import { parseFaq } from "./faq";
 import styles from "./help.module.css";
 
@@ -39,7 +41,28 @@ export function HelpPage() {
           </div>
         </Card>
       ))}
+
+      <LegalCard />
     </>
+  );
+}
+
+/** What everyone accepted on the way in (docs/43 section 2), to read again. */
+function LegalCard() {
+  const [reading, setReading] = useState<LegalDocumentId | null>(null);
+  return (
+    <Card as="section" aria-labelledby="help-legal" className="tp-stack">
+      <CardTitle id="help-legal">תנאים ופרטיות</CardTitle>
+      <div className="tp-row">
+        <Button variant="secondary" size="sm" onClick={() => setReading("terms")}>
+          תנאי השימוש
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setReading("privacy")}>
+          מדיניות הפרטיות
+        </Button>
+      </div>
+      {reading && <LegalDialog document={reading} onClose={() => setReading(null)} />}
+    </Card>
   );
 }
 

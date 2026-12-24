@@ -23,6 +23,7 @@ const messages: Record<string, string> = {
   "person.not_found": "לא מצאנו את הרשומה שלך בסטודיו. פנו לסטודיו.",
   "person.read_only": "הרשומה שלך בסטודיו לא פעילה. פנו לסטודיו.",
   // Deleting the login (docs/32 section 9).
+  "terms.version_mismatch": "הנוסח של תנאי השימוש התעדכן. רעננו את העמוד ונסו שוב.",
   "auth.step_up_required": "לפעולה הזו צריך לאמת שוב את הזהות: התחברו מחדש, ואחר כך נסו שוב.",
   "account.confirmation_mismatch": "כתובת המייל לא תואמת לחשבון. כתבו אותה בדיוק כפי שהיא מופיעה.",
   "permission.denied": "אין לך הרשאה לפעולה הזו.",

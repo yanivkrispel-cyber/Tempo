@@ -20,7 +20,8 @@ listenForInstall();
 const config = readAppConfig();
 // A tab left open across a deploy asks for chunks the new deploy no longer has: load the new version once.
 window.addEventListener("vite:preloadError", (event) => {
-  if (reloadedForChunks()) return;
+  // Not over a form someone is filling: that chunk's own screen says it did not load.
+  if (document.querySelector("[data-keep-page]") || reloadedForChunks()) return;
   event.preventDefault();
   window.location.reload();
 });

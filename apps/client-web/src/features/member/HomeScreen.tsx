@@ -36,7 +36,7 @@ import {
   type Session,
   type Studio,
 } from "./studio";
-import { knownNotices } from "./InboxScreen";
+import { knownNotices } from "./noticeKinds";
 import { ListSkeleton, LoadError } from "./StudioGate";
 import { useNow } from "./clock";
 import { clockTime, defaultTimeZone, hasStarted, minutesBetween, studioToday } from "./studioTime";
@@ -432,7 +432,7 @@ function NextClassHero({
       </div>
       <div className="tp-hero__body">
         <Link to={`/classes/${session.id}`} className={`tp-hero__text ${styles.heroLink}`}>
-          <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
+          <span style={{ fontSize: 14, fontWeight: 600 }}>
             {relativeDay(session.localDate, today)} {clockTime(session.startsAt, timeZone)}
           </span>
           <h2 id="next-class" className="tp-hero__title">

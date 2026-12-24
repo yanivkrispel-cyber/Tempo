@@ -2,6 +2,7 @@ import { Outlet } from "react-router";
 import { errorMessage } from "../api/errors";
 import { useAuth } from "../auth/AuthProvider";
 import { Banner, Button, Skeleton } from "../shared/design-system";
+import { TermsGate } from "../features/legal/TermsGate";
 import { useMe } from "./account";
 
 /** Renders the child routes once the account is loaded (`POST /api/v1/session`). Goes inside <RequireAuth>. */
@@ -9,7 +10,12 @@ export function RequireAccount() {
   const me = useMe();
   const { client } = useAuth();
 
-  if (me.data) return <Outlet />;
+  if (me.data)
+    return (
+      <TermsGate>
+        <Outlet />
+      </TermsGate>
+    );
 
   if (me.isError) {
     return (

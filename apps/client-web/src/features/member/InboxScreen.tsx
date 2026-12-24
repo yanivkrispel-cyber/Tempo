@@ -4,6 +4,7 @@ import { Card, Chip, EmptyState, Icon, IconButton, type ChipTone, type IconName 
 import { addDays, type IsoDate } from "../../shared/utilities/dates";
 import { dayName, relativeDay } from "./format";
 import styles from "./member.module.css";
+import { knownNotices, type KnownNotice, type NoticeKind } from "./noticeKinds";
 import { metaLine } from "./passText";
 import { RichText } from "./richText";
 import { useInbox, useMarkRead, useSession, useStudio, useStudioClock, type InboxItem, type Studio } from "./studio";
@@ -16,7 +17,7 @@ const title = "התראות";
  * What each kind of in-app notification says (docs/29 sections 4.2, 6.3, 11, 16.1 and 16.2), when the item does not
  * carry the studio's words (`title`/`body`, docs/30 step 7; absent on older items). Unknown kinds are not shown.
  */
-const kinds: Record<string, { title: string; body: string; icon: IconName; tone: ChipTone }> = {
+const kinds: Record<NoticeKind, { title: string; body: string; icon: IconName; tone: ChipTone }> = {
   "booking.promoted": {
     title: "התפנה מקום ונרשמת",
     body: "נרשמת אוטומטית מרשימת ההמתנה, ונוצלה כניסה מהכרטיסייה.",
@@ -108,10 +109,6 @@ const kinds: Record<string, { title: string; body: string; icon: IconName; tone:
   },
 };
 
-export function knownNotices(items: readonly InboxItem[]): InboxItem[] {
-  return items.filter((item) => item.kind in kinds);
-}
-
 /** The heading over a day's notices: "היום", "אתמול" or "יום שלישי 13.10". */
 function dayHeading(date: IsoDate, today: IsoDate): string {
   if (date === today) return "היום";
@@ -172,7 +169,7 @@ function linkFor(item: InboxItem): string | null {
   return null;
 }
 
-function Notice({ studio, item, heading }: { studio: Studio; item: InboxItem; heading: string | null }) {
+function Notice({ studio, item, heading }: { studio: Studio; item: KnownNotice; heading: string | null }) {
   const { timeZone, today } = useStudioClock(studio.id);
   const markRead = useMarkRead(studio.id);
   const sessionId = item.data.sessionId;
@@ -180,7 +177,7 @@ function Notice({ studio, item, heading }: { studio: Studio; item: InboxItem; he
   // sends a summary without the day (or none at all), and then the session is asked for, as before.
   const summary = item.session?.localDate ? item.session : null;
   const session = useSession(studio.id, sessionId ?? "", sessionId !== undefined && !summary && item.session !== null);
-  const kind = kinds[item.kind]!;
+  const kind = kinds[item.kind];
   const to = linkFor(item);
   const unread = !item.readAt;
   // "New" stays for this visit, even after the item is marked read below.

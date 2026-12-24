@@ -861,17 +861,12 @@ button.tp-chip {
 .tp-card--base .tp-stat__delta {
   color: var(--on-taupe);
 }
-.tp-card--base .tp-muted,
-.tp-card--base .tp-caption,
-.tp-card--base .tp-stat__label {
-  opacity: 0.85;
-}
-/* An eyebrow on a taupe or rose card takes the card's white ink, like the muted text there (ink-muted would fall under AA). */
+/* An eyebrow on a taupe or rose card takes the card's white ink, like the muted text there (ink-muted would fall under
+   AA). None of them is faded: white on taupe or rose is the reference's own pair, and any less of it is harder to read. */
 .tp-card--base .tp-eyebrow,
 .tp-card--elevated .tp-eyebrow,
 .tp-card--brand .tp-eyebrow {
   color: inherit;
-  opacity: 0.85;
 }
 .tp-card--elevated,
 .tp-card--brand {
@@ -890,14 +885,6 @@ button.tp-chip {
 .tp-card--brand .tp-stat__label,
 .tp-card--brand .tp-stat__delta {
   color: var(--on-rose);
-}
-.tp-card--elevated .tp-muted,
-.tp-card--elevated .tp-caption,
-.tp-card--elevated .tp-stat__label,
-.tp-card--brand .tp-muted,
-.tp-card--brand .tp-caption,
-.tp-card--brand .tp-stat__label {
-  opacity: 0.85;
 }
 .tp-card--sunken {
   background: var(--surface-deep);
@@ -3234,7 +3221,6 @@ h1,
   align-items: center;
   gap: 8px;
   font-size: 14px;
-  opacity: 0.92;
 }
 .tp-hero .tp-chip {
   color: #ffffff;
