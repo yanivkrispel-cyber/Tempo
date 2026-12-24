@@ -72,6 +72,7 @@ async function brandedSignIn(openSheet) {
   await dlg.getByLabel("שם מלא").fill("נועה בדיקה");
   await dlg.getByLabel("אימייל").fill(email);
   await dlg.getByLabel("סיסמה").fill(password);
+  await dlg.getByRole("checkbox", { name: /קראתי/ }).check();
   await shot("sheet-filled");
   await dlg.getByRole("button", { name: "שלחו קוד ושריינו" }).click();
   await dlg.getByRole("button", { name: "אישור ושריון" }).waitFor({ timeout: 20000 });
@@ -136,6 +137,8 @@ try {
     await page.waitForTimeout(2500); // the account is provisioned by POST /session just after the return
     await shot("back-from-login");
     const join = page.getByRole("dialog").getByRole("button", { name: /הצטרפות לסטודיו|לקחת את המבצע ולשריין/ });
+    const agree = page.getByRole("dialog").getByRole("checkbox", { name: /קראתי/ });
+    if (await agree.count()) await agree.check();
     if (await join.count()) await join.click();
     await page.waitForTimeout(2500);
     if (await page.getByText("לא הצלחנו לצרף אותך").count()) {
@@ -166,6 +169,7 @@ try {
     await dlg.getByLabel("שם מלא").fill("נועה בדיקה");
     await dlg.getByLabel("אימייל").fill(email);
     await dlg.getByLabel("סיסמה").fill(password);
+    await dlg.getByRole("checkbox", { name: /קראתי/ }).check();
     await shot("sheet-filled");
     await dlg.getByRole("button", { name: "שלחו קוד ושריינו" }).click();
     await visible(dlg.getByRole("button", { name: "אישור ושריון" }), "sheet: moved to the emailed-code step", 20000);
@@ -180,6 +184,7 @@ try {
     });
     await page.goto(`${local.split("?")[0]}?reserve=1`, { waitUntil: "networkidle" });
     await page.waitForTimeout(2500);
+    await page.getByRole("dialog").getByRole("checkbox", { name: /קראתי/ }).check();
     await page
       .getByRole("dialog")
       .getByRole("button", { name: /הצטרפות לסטודיו/ })

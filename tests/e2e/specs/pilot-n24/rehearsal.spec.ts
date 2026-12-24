@@ -1,7 +1,16 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { confirmSignUp, deleteUser, newUser, signIn, userExists, userPoolId, type User } from "../../support/accounts";
+import {
+  acceptTerms,
+  confirmSignUp,
+  deleteUser,
+  newUser,
+  signIn,
+  userExists,
+  userPoolId,
+  type User,
+} from "../../support/accounts";
 import { adminUrl, clientUrl, e2eRoot } from "../../support/env";
 import { measureFit, openScreen, SCREENS, settle, type Screen } from "../../support/screens";
 import { studioDay } from "../../support/studio";
@@ -345,6 +354,7 @@ test("O2-3 a. the member: the join link, a refused stranger, the sign-up, joinin
     await memberPage.getByRole("button", { name: "לא עכשיו", exact: true }).click();
   }
   await memberPage.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 30_000 });
+  await acceptTerms(memberPage);
   if (!memberPage.url().includes("/join")) await memberPage.goto(`${clientUrl}/join#${code}`);
   await settle(memberPage);
   await shot(memberPage, "member-join-signed-in");

@@ -3,6 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { devices, expect, test, type Browser, type Page } from "@playwright/test";
+import { acceptTerms } from "../../support/accounts";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { adminUrl, aws, clientUrl, environment } from "../../support/env";
 import { expectFitsNarrowPhone } from "../../support/phone";
@@ -123,6 +124,7 @@ async function hostedUi(page: Page, user: User, app: string) {
     await shownForm.locator('input[name="signInSubmitButton"]').click();
   }
   await page.waitForURL(back, { timeout: 30_000 });
+  await acceptTerms(page);
 }
 
 async function signIn(page: Page, app: string, user: User) {

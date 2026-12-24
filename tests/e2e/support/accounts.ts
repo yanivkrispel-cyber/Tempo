@@ -132,6 +132,19 @@ export async function hostedUi(page: Page, user: User, app: string) {
     await shownForm.locator('input[name="signInSubmitButton"]').click();
   }
   await page.waitForURL(back, { timeout: 30_000 });
+  await acceptTerms(page);
+}
+
+/**
+ * Accepts the terms on the screen that stands before both apps (docs/43 section 2), when this login has not accepted
+ * the current version yet. The answer of `POST /session`, which the app itself calls first, says whether to wait.
+ */
+export async function acceptTerms(page: Page) {
+  const me = await ok<{ terms?: { accepted: boolean } }>(page, "POST", "/session");
+  if (!me.terms || me.terms.accepted) return;
+  const accept = page.getByRole("button", { name: "קראתי ואני מסכים/ה" });
+  await accept.click({ timeout: 30_000 });
+  await expect(accept).toHaveCount(0);
 }
 
 export async function signIn(page: Page, app: string, user: User) {
