@@ -271,16 +271,6 @@
   margin: 0;
   line-height: 1.55;
 }
-/* A link inside a sentence that opens a dialog, so it is a button. */
-.textLink {
-  padding: 0;
-  border: 0;
-  background: none;
-  font: inherit;
-  color: var(--brand-ink);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .healthForm {
   display: flex;
   flex-direction: column;

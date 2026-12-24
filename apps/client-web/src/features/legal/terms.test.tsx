@@ -101,3 +101,12 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
     expect(within(bar).getByRole("button", { name: "התנתקות" })).toBeInTheDocument();
   });
 });
+
+describe("the documents after the acceptance", () => {
+  it.each(["תנאי השימוש", "מדיניות הפרטיות"])("opens %s from the profile", async (title) => {
+    renderAt("/profile", {}, sampleMe.terms);
+    await userEvent.click(await screen.findByRole("button", { name: title }));
+    const dialog = await screen.findByRole("dialog", { name: title });
+    expect((await within(dialog).findAllByRole("heading", { level: 3 })).length).toBeGreaterThan(10);
+  });
+});

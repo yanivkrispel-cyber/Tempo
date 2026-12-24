@@ -3,16 +3,7 @@ import { unwrap, type Schemas } from "@tempo/api-client";
 import { useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import {
-  Banner,
-  Button,
-  Card,
-  Dialog,
-  Field,
-  Skeleton,
-  Textarea,
-  useToast,
-} from "../../shared/design-system";
+import { Banner, Button, Card, Dialog, Field, Skeleton, Textarea, useToast } from "../../shared/design-system";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 
@@ -41,7 +32,10 @@ export function NotesSection({ person }: { person: PersonDetail }) {
     queryFn: ({ pageParam }) =>
       unwrap(
         api.GET("/api/v1/organizations/{organizationId}/people/{personId}/notes", {
-          params: { path: { organizationId, personId: person.id }, query: { limit: 20, before: pageParam ?? undefined } },
+          params: {
+            path: { organizationId, personId: person.id },
+            query: { limit: 20, before: pageParam ?? undefined },
+          },
         }),
       ),
     initialPageParam: null as string | null,
@@ -101,12 +95,7 @@ export function NotesSection({ person }: { person: PersonDetail }) {
             error={empty ? "כתבו את ההערה." : undefined}
             help="לא כותבים כאן מידע רפואי: הוא נשמר רק בהצהרת הבריאות. מי שההערה עליו מקבל אותה כשהוא מבקש עותק של הנתונים שלו."
           >
-            <Textarea
-              value={text}
-              rows={3}
-              maxLength={NOTE_MAX}
-              onChange={(event) => setText(event.target.value)}
-            />
+            <Textarea value={text} rows={3} maxLength={NOTE_MAX} onChange={(event) => setText(event.target.value)} />
           </Field>
           {add.isError && (
             <Banner tone="danger" icon="info">

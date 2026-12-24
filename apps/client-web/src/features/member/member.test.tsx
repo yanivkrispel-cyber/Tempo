@@ -261,7 +261,10 @@ describe("booking a class", () => {
     const book = studio.routes[route] as (request: Request) => Promise<Response> | Response;
     studio.routes[route] = async (request: Request) => {
       const booking = (await (await book(request)).json()) as Record<string, unknown>;
-      return Response.json({ ...booking, spot: { id: "0199e5a1-0000-7000-8000-000000000606", label: "6" } }, { status: 201 });
+      return Response.json(
+        { ...booking, spot: { id: "0199e5a1-0000-7000-8000-000000000606", label: "6" } },
+        { status: 201 },
+      );
     };
 
     await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור יוגה בהריון ב-19:00" }));

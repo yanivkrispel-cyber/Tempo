@@ -217,3 +217,26 @@ describe("person card", () => {
     expect(screen.queryByRole("form", { name: "הוספת פרט קשר" })).not.toBeInTheDocument();
   });
 });
+
+describe("the terms on a person's record (docs/43 section 2)", () => {
+  const open = (overrides: Record<string, unknown>) =>
+    renderAt(`/o/neshima/people/${personId}`, {
+      [`GET ${base}/${personId}`]: { ...detail({ hasLogin: true }), ...overrides },
+    });
+  const details = async () => screen.findByRole("region", { name: "פרטים" });
+
+  it("says when the person's login accepted them", async () => {
+    open({ termsAcceptedAt: "2026-12-24T10:00:00Z" });
+    expect(await details()).toHaveTextContent("תנאי השימושאושרו ב-24.12.2026");
+  });
+
+  it("says when the current text is not accepted yet", async () => {
+    open({ termsAcceptedAt: null });
+    expect(await details()).toHaveTextContent("תנאי השימושהנוסח הנוכחי עוד לא אושר");
+  });
+
+  it("says nothing about a person without a login", async () => {
+    open({ hasLogin: false, termsAcceptedAt: null });
+    expect(await details()).not.toHaveTextContent("תנאי השימוש");
+  });
+});

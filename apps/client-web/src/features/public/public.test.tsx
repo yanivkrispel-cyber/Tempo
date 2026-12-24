@@ -1,5 +1,6 @@
 import type { AuthClient } from "@tempo/api-client/auth";
 import type { Schemas } from "@tempo/api-client";
+import { termsVersion } from "@tempo/legal/version";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
@@ -349,6 +350,62 @@ describe("a class's public page (/s/<slug>/c/<id>, SL-2, SL-3)", () => {
   });
 });
 
+const agreement = "קראתי ואני מסכים/ה לתנאי השימוש ולמדיניות הפרטיות";
+
+describe("the terms in the sheet, which joins and books outside the app's screens (docs/43 section 2)", () => {
+  const notAccepted = { ...notMember, terms: { currentVersion: termsVersion, accepted: false, acceptedAt: null } };
+  const open = async (routes: Record<string, unknown> = {}) => {
+    const { stub, router } = renderStudioApp(`/c/${prenatal.id}?reserve=1`, {
+      auth: signedInAuth({ basePath: "/s/neshima" }),
+      routes: {
+        "POST /api/v1/session": notAccepted,
+        "POST /api/v1/me/terms/accept": sampleMe.terms,
+        [`POST ${api}/join`]: problem(403, "join.closed"),
+        ...routes,
+      },
+    });
+    const sheet = await screen.findByRole("dialog", { name: "שריינו לי מקום" });
+    const calls = () => stub.requests.map((request) => `${request.method} ${new URL(request.url).pathname}`);
+    return { sheet, calls, router };
+  };
+
+  it("joins only after the agreement, and accepts before it joins", async () => {
+    const { sheet, calls } = await open();
+    const button = within(sheet).getByRole("button", { name: "הצטרפות לסטודיו והמשך" });
+    expect(await within(sheet).findByRole("checkbox", { name: agreement })).not.toBeChecked();
+    expect(button).toBeDisabled();
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
+    await userEvent.click(button);
+
+    expect(await within(sheet).findByText(/מצרף מתאמנים בהזמנה בלבד/)).toBeInTheDocument();
+    const accepted = calls().indexOf("POST /api/v1/me/terms/accept");
+    expect(accepted).toBeGreaterThan(0);
+    expect(accepted).toBeLessThan(calls().indexOf(`POST ${api}/join`));
+  });
+
+  it("does not join when the acceptance is refused", async () => {
+    const { sheet, calls } = await open({ "POST /api/v1/me/terms/accept": problem(409, "terms.version_mismatch") });
+    await userEvent.click(await within(sheet).findByRole("checkbox", { name: agreement }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "הצטרפות לסטודיו והמשך" }));
+    expect(await within(sheet).findByText(/הנוסח של תנאי השימוש התעדכן/)).toBeInTheDocument();
+    expect(calls()).not.toContain(`POST ${api}/join`);
+  });
+
+  it("opens each document over the sheet, and Tab stays in the document", async () => {
+    const { sheet } = await open();
+    await userEvent.click(await within(sheet).findByRole("button", { name: "תנאי השימוש" }));
+    const terms = await screen.findByRole("dialog", { name: "תנאי השימוש" });
+    expect(await within(terms).findByRole("heading", { name: "7. מה אסור" })).toBeInTheDocument();
+    const close = within(terms).getByRole("button", { name: "סגירה" });
+    close.focus();
+    await userEvent.tab();
+    expect(close).toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog", { name: "תנאי השימוש" })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "שריינו לי מקום" })).toBeInTheDocument();
+  });
+});
+
 describe("signing up inside the sheet (board ב, branded_login)", () => {
   const password = "Correct-Horse-9";
 
@@ -386,6 +443,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
       routes: {
         "POST /api/v1/session": () => json(joined ? sampleMe : notMember),
         "PATCH /api/v1/me": () => json(notMember),
+        "POST /api/v1/me/terms/accept": sampleMe.terms,
         [`POST ${api}/join`]: () => {
           joined = true;
           return json({
@@ -404,6 +462,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
     await userEvent.click(within(sheet).getByRole("button", { name: "שלחו קוד ושריינו" }));
 
     expect(await within(sheet).findByText(/שלחנו אליו קוד בן שש ספרות/)).toBeInTheDocument();
@@ -417,6 +476,10 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     const named = order.indexOf("PATCH /api/v1/me");
     expect(stub.bodies[named]).toEqual({ displayName: "נגה כהן" });
     expect(named).toBeLessThan(order.indexOf(`POST ${api}/join`));
+    // The terms are accepted before the studio is joined, at the version the sheet links to.
+    const accepted = order.indexOf("POST /api/v1/me/terms/accept");
+    expect(stub.bodies[accepted]).toEqual({ version: termsVersion });
+    expect(accepted).toBeLessThan(order.indexOf(`POST ${api}/join`));
     expect(await screen.findByRole("dialog", { name: /הרשמה לשיעור/ })).toBeInTheDocument();
   });
 
@@ -428,6 +491,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
     await userEvent.click(within(sheet).getByRole("button", { name: "שלחו קוד ושריינו" }));
     expect(await within(sheet).findByText(/אם האימייל פנוי, שלחנו אליו קוד/)).toBeInTheDocument();
 
@@ -445,6 +509,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
         ...offerRoutes,
         "POST /api/v1/session": notMember,
         "PATCH /api/v1/me": notMember,
+        "POST /api/v1/me/terms/accept": sampleMe.terms,
         [`POST ${api}/join`]: () => json(joinResponse()),
       },
     });
@@ -453,6 +518,7 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
     await userEvent.click(within(sheet).getByRole("button", { name: "שלחו קוד ושריינו" }));
     await userEvent.type(await within(sheet).findByLabelText("קוד בן שש ספרות"), "123456");
     await userEvent.click(within(sheet).getByRole("button", { name: "אישור ושריון" }));

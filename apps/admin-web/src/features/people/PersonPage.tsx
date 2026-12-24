@@ -169,6 +169,16 @@ function PersonCard({ person }: { person: PersonDetail }) {
           <dd>{sourceLabel[person.source]}</dd>
           <dt className="tp-muted">תאריך יצירה</dt>
           <dd className="tp-num">{formatDate(toIsoDate(new Date(person.createdAt)))}</dd>
+          {person.hasLogin && person.termsAcceptedAt !== undefined && (
+            <>
+              <dt className="tp-muted">תנאי השימוש</dt>
+              <dd>
+                {person.termsAcceptedAt
+                  ? `אושרו ב-${formatDate(toIsoDate(new Date(person.termsAcceptedAt)))}`
+                  : "הנוסח הנוכחי עוד לא אושר"}
+              </dd>
+            </>
+          )}
         </dl>
       </Card>
 

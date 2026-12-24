@@ -97,4 +97,11 @@ describe("the help page", () => {
     await userEvent.click(await screen.findByRole("link", { name: "עזרה ויצירת קשר" }));
     expect(router.state.location.pathname).toBe("/o/neshima/help");
   });
+
+  it.each(["תנאי השימוש", "מדיניות הפרטיות"])("opens %s to read again", async (title) => {
+    renderHelp({ contact: null, kind: null });
+    await userEvent.click(await screen.findByRole("button", { name: title }));
+    const dialog = await screen.findByRole("dialog", { name: title });
+    expect((await within(dialog).findAllByRole("heading", { level: 3 })).length).toBeGreaterThan(10);
+  });
 });
