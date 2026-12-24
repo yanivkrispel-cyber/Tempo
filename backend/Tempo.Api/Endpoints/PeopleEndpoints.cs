@@ -55,10 +55,14 @@ public static class PeopleEndpoints
     {
         var tenant = TenantRouteFilter.Current(httpContext);
         var person = await people.GetAsync(tenant, personId, httpContext.RequestAborted);
+        return Results.Ok(await WithTermsAsync(tenant, person, terms, httpContext.RequestAborted));
+    }
 
-        // docs/43 section 2: staff see when the person's login accepted the current terms (null without a login).
-        var acceptedAt = person.Person.HasLogin ? await terms.AcceptedAtOfPersonAsync(tenant, personId, httpContext.RequestAborted) : null;
-        return Results.Ok(ToResponse(person) with { TermsAcceptedAt = acceptedAt });
+    /// <summary>docs/43 section 2: staff see when the person's login accepted the current terms (null without a login).</summary>
+    private static async Task<PersonDetailResponse> WithTermsAsync(TenantContext tenant, PersonDetailView person, ITermsService terms, CancellationToken cancellationToken)
+    {
+        var acceptedAt = person.Person.HasLogin ? await terms.AcceptedAtOfPersonAsync(tenant, person.Person.Id, cancellationToken) : null;
+        return ToResponse(person) with { TermsAcceptedAt = acceptedAt };
     }
 
     private static async Task<IResult> UpdateAsync(
@@ -66,15 +70,17 @@ public static class PeopleEndpoints
         Guid personId,
         [FromBody] JsonElement body,
         [FromHeader(Name = "If-Match")] string? ifMatch,
-        IPeopleService people)
+        IPeopleService people,
+        ITermsService terms)
     {
+        var tenant = TenantRouteFilter.Current(httpContext);
         var updated = await people.UpdateAsync(
-            TenantRouteFilter.Current(httpContext),
+            tenant,
             personId,
             ReadChanges(body),
             OrganizationEndpoints.ParseVersion(ifMatch),
             httpContext.RequestAborted);
-        return Results.Ok(ToResponse(updated));
+        return Results.Ok(await WithTermsAsync(tenant, updated, terms, httpContext.RequestAborted));
     }
 
     /// <summary>Invites a recorded person to the app as a client; accepting links the login to this record (section 4.5).</summary>

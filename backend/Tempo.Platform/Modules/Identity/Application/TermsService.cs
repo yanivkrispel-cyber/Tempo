@@ -11,8 +11,14 @@ public sealed record TermsVersion(string Current)
     /// <summary>The first draft wording in docs/legal, until the lawyer's version replaces it.</summary>
     public const string Default = "2026-12-draft-1";
 
-    public static TermsVersion From(string? configured) =>
-        new(string.IsNullOrWhiteSpace(configured) ? Default : configured.Trim());
+    /// <summary>The configured version, or the default; one longer than the table allows fails at startup, not on accept.</summary>
+    public static TermsVersion From(string? configured)
+    {
+        var version = string.IsNullOrWhiteSpace(configured) ? Default : configured.Trim();
+        return version.Length <= 64
+            ? new TermsVersion(version)
+            : throw new InvalidOperationException("TEMPO_TERMS_VERSION is longer than 64 characters.");
+    }
 }
 
 /// <summary>`TermsStatus`: the current version and when the caller accepted it, if they did.</summary>

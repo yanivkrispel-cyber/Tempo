@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Tempo.Platform.BuildingBlocks.Errors;
+using Tempo.Platform.BuildingBlocks.Persistence;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.Organizations.Application;
