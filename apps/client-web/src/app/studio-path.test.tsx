@@ -1,14 +1,15 @@
 import type { AuthClient } from "@tempo/api-client/auth";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Me } from "../account/account";
 import { codeMessage } from "../api/errors";
-import { apiStub, json, sampleMe } from "../test/api";
+import { chooseStudio } from "../features/member/studioChoice";
+import { apiStub, json, problem, sampleMe } from "../test/api";
 import { memoryStorage, signedInAuth, signedOutAuth } from "../test/auth";
 import { screenWidth } from "../test/screens";
-import { createStudio, testNow } from "../test/studio";
+import { createStudio, healthForm, testNow } from "../test/studio";
 import { App } from "./App";
 import { routes } from "./routes";
 import { dressStudioHead, openStudioApp, studioSlugOf, undressStudioHead } from "./studioPath";
@@ -248,6 +249,65 @@ describe("a member of two studios, inside the second one's app", () => {
     });
     expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.queryByText(codeMessage("billing.restricted")!)).not.toBeInTheDocument();
+  });
+});
+
+describe("a member of two studios, signing in the second one's app", () => {
+  it("sends the health declaration to that studio", async () => {
+    const mine = `/api/v1/organizations/${gal.organization.id}/me/health-declaration`;
+    const { api } = renderAt("/profile/health", {
+      slug: "gal",
+      more: {
+        [`GET ${mine}`]: { declaration: { status: "missing" }, form: healthForm(), required: true },
+        [`POST ${mine}`]: { declaration: { status: "signed" }, form: healthForm(), required: true },
+      },
+    });
+    await screen.findByRole("heading", { name: "מילוי ההצהרה" });
+    for (const question of [/שאלה ראשונה/, /שאלה שנייה/])
+      await userEvent.click(within(screen.getByRole("group", { name: question })).getByRole("radio", { name: "לא" }));
+    await userEvent.type(screen.getByRole("textbox", { name: /^שם מלא/ }), "חבר דוגמה");
+    await userEvent.click(screen.getByRole("checkbox", { name: /קראתי את השאלות/ }));
+    await userEvent.click(screen.getByRole("button", { name: "חתימה ושליחה" }));
+    const posts = () =>
+      api.requests.filter((request) => request.method === "POST" && !request.url.endsWith("/session"));
+    await waitFor(() => expect(posts()).toHaveLength(1));
+    expect(new URL(posts()[0]!.url).pathname).toBe(mine);
+  });
+});
+
+describe("booking paused in one of two studios", () => {
+  // The frame's banner; the booking sheet shows the same words for its own refusal.
+  const banners = () =>
+    screen.queryAllByText(codeMessage("billing.restricted")!).filter((text) => !text.closest("[role=dialog], dialog"));
+
+  it("is said after a refused booking, and not in the other studio", async () => {
+    const studio = createStudio();
+    const refuse = Object.fromEntries(
+      studio.sessions.map(({ id }) => [
+        `POST /api/v1/organizations/${neshima.organization.id}/sessions/${id}/bookings`,
+        () => problem(402, "billing.restricted"),
+      ]),
+    );
+    renderAt("/book", { more: refuse });
+    await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור יוגה בהריון ב-19:00" }));
+    await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "אישור ההרשמה" }));
+    await waitFor(() => expect(banners()).toHaveLength(1));
+
+    act(() => chooseStudio(gal.organization.id));
+    expect(await screen.findByText("סטודיו גל")).toBeInTheDocument();
+    expect(banners()).toEqual([]);
+  });
+
+  it("is said after a refused read, and not in the other studio", async () => {
+    renderAt("/bookings", {
+      more: {
+        [`GET /api/v1/organizations/${neshima.organization.id}/me/passes`]: problem(402, "billing.restricted"),
+        [`GET /api/v1/organizations/${neshima.organization.id}/me/bookings`]: problem(402, "billing.restricted"),
+      },
+    });
+    await waitFor(() => expect(banners()).toHaveLength(1));
+    act(() => chooseStudio(gal.organization.id));
+    await waitFor(() => expect(banners()).toEqual([]));
   });
 });
 

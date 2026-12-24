@@ -27,14 +27,16 @@ export function TermsScreen({ terms }: { terms: Schemas["TermsStatus"] | undefin
         actions={
           <>
             <Button size="lg" block onClick={() => window.location.reload()}>
-              רענון
+              {terms ? "רענון" : "ניסיון נוסף"}
             </Button>
             {leave}
           </>
         }
       >
         <Banner tone="info" icon="info">
-          הנוסח התעדכן. רעננו את העמוד כדי לקרוא ולאשר את הנוסח החדש. אם ההודעה חוזרת, נסו שוב בעוד כמה דקות.
+          {terms
+            ? "הנוסח התעדכן. רעננו את העמוד כדי לקרוא ולאשר את הנוסח החדש. אם ההודעה חוזרת, נסו שוב בעוד כמה דקות."
+            : "לא הצלחנו לטעון את תנאי השימוש. נסו שוב."}
         </Banner>
       </TermsView>
     );

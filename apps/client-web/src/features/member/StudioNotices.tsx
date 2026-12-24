@@ -7,11 +7,12 @@ import { useStudioMembership } from "./studio";
 /**
  * Booking is paused in the member's studio: GET /me says its subscription is `restricted` (docs/28 section 4), or a
  * request already answered 402 `billing.restricted` (before GET /me carries `subscriptionState`, or since it
- * changed). Reads and cancelling still work; only new bookings stop.
+ * changed). Reads and cancelling still work; only new bookings stop. Only this studio's requests count: a member of two
+ * studios may have one paused and one open.
  */
 export function useBookingPaused(): boolean {
   const membership = useStudioMembership();
-  const failed = useProblemCode(["billing.restricted"]);
+  const failed = useProblemCode(["billing.restricted"], membership?.organization.id);
   return subscriptionStateOf(membership) === "restricted" || failed;
 }
 

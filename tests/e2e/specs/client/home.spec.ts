@@ -13,7 +13,8 @@ test("client-web home: greets the signed-in member by first name", async ({ page
   const me = (await (await session).json()) as { displayName: string | null; email: string };
   const firstName = (me.displayName?.trim() || me.email.split("@")[0] || me.email).split(" ")[0] ?? "";
 
-  await expect(page.getByRole("heading", { level: 1, name: `היי ${firstName}` })).toBeVisible();
+  // The greeting itself goes by the hour ("בוקר טוב", "ערב טוב").
+  await expect(page.locator("h1")).toContainText(`, ${firstName}`);
   await expect(page.getByRole("link", { name: /^התראות/ })).toBeVisible();
   // The smoke user's inbox keeps an unread notice from the SYNC 2 flow, so the bell carries its count chip.
   await expectNoSeriousA11yViolations(page, testInfo, "client-web home");

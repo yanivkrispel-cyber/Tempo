@@ -12,6 +12,7 @@ import {
   cx,
   DateInput,
   Dialog,
+  EmptyState,
   Field,
   Input,
   Segmented,
@@ -114,13 +115,23 @@ export function PeoplePage() {
           <Skeleton height={48} />
         </div>
       ) : rows.length === 0 ? (
-        <p className="tp-muted">
-          {query.length >= 2 || tag
-            ? "לא נמצא אף אחד."
-            : status === "archived"
-              ? "אין אנשים בארכיון."
-              : "עוד אין אנשים בסטודיו."}
-        </p>
+        query.length >= 2 || tag || status === "archived" ? (
+          <p className="tp-muted">{query.length >= 2 || tag ? "לא נמצא אף אחד." : "אין אנשים בארכיון."}</p>
+        ) : (
+          <EmptyState
+            icon="users"
+            title="עוד אין אנשים בסטודיו."
+            action={
+              studio.can("members.invite.staff") && (
+                <ButtonLink to={`/o/${studio.slug}/invitations`} variant="secondary">
+                  לקישור ההצטרפות
+                </ButtonLink>
+              )
+            }
+          >
+            {firstPeople(studio.can)}
+          </EmptyState>
+        )
       ) : (
         <TableScroll label="אנשים">
           <table className="tp-table tp-table--stack">
@@ -159,6 +170,14 @@ export function PeoplePage() {
       {adding && <NewPersonDialog onClose={() => setAdding(false)} />}
     </>
   );
+}
+
+/** The ways to fill an empty list, only those the viewer may take. */
+function firstPeople(can: (permission: string) => boolean): string | null {
+  const link = can("members.invite.staff");
+  const ways = [can("people.import") && "לייבא מקובץ", can("people.manage") && "להוסיף אדם אחד"].filter(Boolean);
+  const others = ways.length > 0 && `אפשר ${link ? "גם " : ""}${ways.join(" או ")}.`;
+  return [link && "הדרך הקצרה: שולחים למתאמנים קישור הצטרפות אחד.", others].filter(Boolean).join(" ") || null;
 }
 
 function PersonRow({ person }: { person: Person }) {

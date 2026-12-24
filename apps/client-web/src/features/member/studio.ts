@@ -231,11 +231,13 @@ const staleCodes = new Set([
 
 function useScheduleMutation<TVariables>(
   organizationId: string,
+  name: string,
   mutationFn: (variables: TVariables) => Promise<Booking>,
 ) {
   const queryClient = useQueryClient();
   const refresh = () => queryClient.invalidateQueries({ queryKey: studioKeys.schedule(organizationId) });
   return useMutation({
+    mutationKey: [organizationId, name],
     mutationFn,
     // No optimistic update: the server decides between a place, the waitlist and a refusal, under concurrency.
     onSuccess: refresh,
@@ -257,7 +259,7 @@ export const targetSessionId = (target: BookTarget): string => (typeof target ==
  */
 export function useBook(organizationId: string) {
   const api = useApi();
-  return useScheduleMutation(organizationId, (target: BookTarget) => {
+  return useScheduleMutation(organizationId, "booking.create", (target: BookTarget) => {
     const sessionId = targetSessionId(target);
     const spotId = typeof target === "string" ? null : (target.spotId ?? null);
     const src = currentSource();
@@ -273,20 +275,23 @@ export function useBook(organizationId: string) {
 /** Moves the caller's own booked place to another free spot of the same class. */
 export function useChangeSpot(organizationId: string) {
   const api = useApi();
-  return useScheduleMutation(organizationId, ({ bookingId, spotId }: { bookingId: string; spotId: string }) =>
-    unwrap(
-      api.PUT("/api/v1/organizations/{organizationId}/bookings/{bookingId}/spot", {
-        params: { path: { organizationId, bookingId } },
-        body: { spotId },
-      }),
-    ),
+  return useScheduleMutation(
+    organizationId,
+    "booking.spot",
+    ({ bookingId, spotId }: { bookingId: string; spotId: string }) =>
+      unwrap(
+        api.PUT("/api/v1/organizations/{organizationId}/bookings/{bookingId}/spot", {
+          params: { path: { organizationId, bookingId } },
+          body: { spotId },
+        }),
+      ),
   );
 }
 
 /** Cancels a booking or leaves the waitlist. */
 export function useCancelBooking(organizationId: string) {
   const api = useApi();
-  return useScheduleMutation(organizationId, (bookingId: string) =>
+  return useScheduleMutation(organizationId, "booking.cancel", (bookingId: string) =>
     unwrap(
       api.POST("/api/v1/organizations/{organizationId}/bookings/{bookingId}/cancel", {
         params: { path: { organizationId, bookingId } },
@@ -331,6 +336,7 @@ export function useMarkRead(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "inbox.read"],
     mutationFn: (itemId: string) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/notifications/{itemId}/read", {
