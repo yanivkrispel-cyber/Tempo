@@ -36,6 +36,10 @@ function renderAt(url: string, routesForApi: Record<string, unknown>, role: "own
   return api;
 }
 
+/** The details card's own save; the contact card below has one too. */
+const detailsSave = () =>
+  within(screen.getByRole("region", { name: "הגדרות הסטודיו" })).getByRole("button", { name: "שמירה" });
+
 describe("studio settings", () => {
   it("sends only what changed, with If-Match, and refreshes the account", async () => {
     const api = renderAt("/o/neshima/settings", {
@@ -43,12 +47,12 @@ describe("studio settings", () => {
       [`PATCH ${base}`]: () => json(organization({ displayName: "סטודיו נשימה עמוקה", version: "4" })),
     });
     const name = await screen.findByRole("textbox", { name: /שם הסטודיו/ });
-    expect(screen.getByRole("button", { name: "שמירה" })).toBeDisabled();
+    expect(detailsSave()).toBeDisabled();
     expect(screen.getByRole("region", { name: "הגדרות הסטודיו" })).toHaveTextContent("neshima");
 
     await userEvent.clear(name);
     await userEvent.type(name, "סטודיו נשימה עמוקה");
-    await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
+    await userEvent.click(detailsSave());
 
     expect(await screen.findByText("ההגדרות נשמרו")).toBeInTheDocument();
     const patch = api.requests.findIndex((request) => request.method === "PATCH");
@@ -99,7 +103,7 @@ describe("studio settings", () => {
     });
     const name = await screen.findByRole("textbox", { name: /שם הסטודיו/ });
     await userEvent.type(name, "!");
-    await userEvent.click(screen.getByRole("button", { name: "שמירה" }));
+    await userEvent.click(detailsSave());
     expect(await screen.findByRole("alert")).toHaveTextContent("מישהו אחר שינה את הנתונים בינתיים");
   });
 

@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { useLocation, useNavigate } from "react-router";
-import { activeMemberships, useAccount } from "../../account/account";
 import {
   useNotificationPreferences,
   useSaveNotificationPreferences,
@@ -24,6 +23,7 @@ import {
 } from "../../shared/design-system";
 import { DevicePush } from "./DevicePush";
 import styles from "./member.module.css";
+import { useStudioMembership } from "./studio";
 
 const groupText: Record<NotificationGroup, { label: string; hint: string }> = {
   bookings: { label: "ההרשמות שלי", hint: "נרשמת, עברת מרשימת ההמתנה, שיעור בוטל או השתנה" },
@@ -66,8 +66,7 @@ function draftOf(preferences: NotificationPreferences): Draft {
  * is always on), push on this device, the reminders the studio offers, and quiet hours.
  */
 export function NotificationsScreen() {
-  const me = useAccount();
-  const studio = activeMemberships(me)[0];
+  const studio = useStudioMembership();
   const preferences = useNotificationPreferences(studio?.organization.id);
   const navigate = useNavigate();
   const location = useLocation();
