@@ -500,7 +500,6 @@ paths:
     post:
       tags: [Account]
       operationId: acceptTerms
-      x-tempo-planned: true
       summary: Accept the current terms of use and privacy policy (docs/43)
       description: |
         docs/43 section 2 (N-1). The caller accepts Tempo's member terms and privacy policy at the version in

@@ -42,6 +42,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMembershipDirectory, MembershipDirectory>();
         services.AddSingleton<ICognitoUserReader, CognitoUserReader>();
         services.AddSingleton<IAccountService, AccountService>();
+        services.AddSingleton(sp => TermsVersion.From(sp.GetRequiredService<IConfiguration>()["TEMPO_TERMS_VERSION"]));
+        services.AddSingleton<ITermsService, TermsService>();
         services.AddSingleton<ICognitoUserDeleter, CognitoUserDeleter>();
         services.AddSingleton<IAccountDeletionService, AccountDeletionService>();
         services.AddSingleton<IAccountProfiles, AccountProfiles>();
