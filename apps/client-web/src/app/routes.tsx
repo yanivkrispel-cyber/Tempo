@@ -3,12 +3,13 @@ import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
 import { MemberLayout } from "../features/member/MemberLayout";
+import { CrashPage } from "./CrashPage";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
 import { NotFoundPage } from "./NotFoundPage";
 
 // Every screen is its own chunk (board #511, S-3); the frame, the guards and the sign-in callback stay in the entry.
-export const routes: RouteObject[] = [
+const screens: RouteObject[] = [
   {
     element: <RequireAuth />,
     children: [
@@ -21,26 +22,35 @@ export const routes: RouteObject[] = [
             // preferences) and docs/31 (health declaration, progress).
             element: <MemberLayout />,
             children: [
-              { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
-              { path: "/book", ...lazyScreen(memberScreens.book, "BookScreen") },
               {
-                path: "/classes/:sessionId",
-                ...lazyScreen(() => import("../features/member/ClassScreen"), "ClassScreen"),
-              },
-              { path: "/bookings", ...lazyScreen(memberScreens.bookings, "BookingsScreen") },
-              { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
-              {
-                path: "/milestone/:count",
-                ...lazyScreen(() => import("../features/member/MilestoneScreen"), "MilestoneScreen"),
-              },
-              { path: "/profile", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
-              {
-                path: "/profile/notifications",
-                ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
-              },
-              {
-                path: "/profile/health",
-                ...lazyScreen(() => import("../features/member/HealthDeclarationScreen"), "HealthDeclarationScreen"),
+                // Inside the frame, so its menu still works when a screen crashes.
+                errorElement: <CrashPage />,
+                children: [
+                  { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
+                  { path: "/book", ...lazyScreen(memberScreens.book, "BookScreen") },
+                  {
+                    path: "/classes/:sessionId",
+                    ...lazyScreen(() => import("../features/member/ClassScreen"), "ClassScreen"),
+                  },
+                  { path: "/bookings", ...lazyScreen(memberScreens.bookings, "BookingsScreen") },
+                  { path: "/inbox", ...lazyScreen(memberScreens.inbox, "InboxScreen") },
+                  {
+                    path: "/milestone/:count",
+                    ...lazyScreen(() => import("../features/member/MilestoneScreen"), "MilestoneScreen"),
+                  },
+                  { path: "/profile", ...lazyScreen(memberScreens.profile, "ProfileScreen") },
+                  {
+                    path: "/profile/notifications",
+                    ...lazyScreen(() => import("../features/member/NotificationsScreen"), "NotificationsScreen"),
+                  },
+                  {
+                    path: "/profile/health",
+                    ...lazyScreen(
+                      () => import("../features/member/HealthDeclarationScreen"),
+                      "HealthDeclarationScreen",
+                    ),
+                  },
+                ],
               },
             ],
           },
@@ -63,3 +73,6 @@ export const routes: RouteObject[] = [
   { path: "/join", ...lazyScreen(() => import("../features/join/JoinPage"), "JoinPage") },
   { path: "*", element: <NotFoundPage /> },
 ];
+
+/** The outer catch: the guards, the frame itself and the pages outside it. */
+export const routes: RouteObject[] = [{ errorElement: <CrashPage />, children: screens }];
