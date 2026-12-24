@@ -350,6 +350,29 @@ export interface paths {
         patch: operations["updateMe"];
         trace?: never;
     };
+    "/api/v1/me/terms/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept the current terms of use and privacy policy (docs/43)
+         * @description docs/43 section 2 (N-1). The caller accepts Tempo's member terms and privacy policy at the version in
+         *     `Me.terms.currentVersion`. One row per account and version; accepting the same version again is a no-op that
+         *     answers 200. A version that is not the current one is 409 `terms.version_mismatch` (the app reloads `Me`).
+         *     Stored: account, version, time. No IP address and no user agent.
+         */
+        post: operations["acceptTerms"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations": {
         parameters: {
             query?: never;
@@ -3128,6 +3151,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/platform/organizations/{organizationId}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The whole studio's data as a zip of CSV files (audited, recent sign-in)
+         * @description docs/41 sections 2 to 5 and docs/43 section 4 (N-6). One consistent read of the studio: people.csv, notes.csv,
+         *     passes.csv, products.csv, classes.csv, sessions.csv, bookings.csv and README.txt (Hebrew), UTF-8 with a BOM.
+         *     Every text cell goes through one writer: a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage
+         *     return gets a leading `'`, and quoting follows RFC 4180. Rows are linked by a per-export row id, never by
+         *     Tempo's internal ids. Health declarations, audit logs, tokens, sign-in identifiers and pictures are left out.
+         *     The zip streams back in the response and is not stored. The audit records `organization.exported` with the
+         *     row counts, never the content. Operators only; a sign-in older than the step-up window is 401.
+         */
+        post: operations["platformExportOrganization"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/platform/organizations/{organizationId}/billing/plan": {
         parameters: {
             query?: never;
@@ -3250,6 +3301,8 @@ export interface components {
             /** @enum {string} */
             status: "active" | "disabled";
             memberships: components["schemas"]["MyMembership"][];
+            /** @description docs/43 (N-1): the apps open nothing else until `terms.accepted` is true. Always sent once docs/43 is deployed; optional so that older fixtures and an API not yet deployed still parse. */
+            terms?: components["schemas"]["TermsStatus"];
         };
         /** @description One studio the caller belongs to, for the studio switcher. */
         MyMembership: {
@@ -3308,6 +3361,8 @@ export interface components {
             /** @example ILS */
             currencyCode: string;
             joinLinkEnabled: boolean;
+            /** @description docs/43 section 3 (N-5): how members reach the studio. Every field null until the owner sets it. */
+            contact?: components["schemas"]["StudioContact"];
             /** Format: date-time */
             createdAt: string;
             /** @description Send back in `If-Match` when updating. */
@@ -3325,6 +3380,37 @@ export interface components {
             displayName?: string;
             timeZone?: string;
             defaultLocale?: string;
+            /** @description Replaces the whole contact. A null or empty field clears it. 400 `contact.<field>.invalid`. */
+            contact?: components["schemas"]["StudioContact"];
+        };
+        /** @description docs/43 section 3. Phones are stored in E.164 (libphonenumber, region IL by default). */
+        StudioContact: {
+            /** @example +972501234567 */
+            phone: string | null;
+            /**
+             * @description A phone number, E.164.
+             * @example +972501234567
+             */
+            whatsapp: string | null;
+            /** Format: email */
+            email: string | null;
+            /** @example הרצל 1, תל אביב */
+            address: string | null;
+        };
+        /** @description docs/43 section 2. One version covers both documents (terms-members and privacy-policy). */
+        TermsStatus: {
+            /** @example 2026-12-draft-1 */
+            currentVersion: string;
+            /** @description The caller accepted `currentVersion`. */
+            accepted: boolean;
+            /**
+             * Format: date-time
+             * @description When the caller accepted `currentVersion`.
+             */
+            acceptedAt: string | null;
+        };
+        AcceptTermsRequest: {
+            version: string;
         };
         Member: {
             /**
@@ -3610,6 +3696,11 @@ export interface components {
             /** @description The current state per purpose and channel (the latest row of each). */
             consents: components["schemas"]["Consent"][];
             relationships: components["schemas"]["Relationship"][];
+            /**
+             * Format: date-time
+             * @description docs/43 section 2: when the person's login accepted the current terms version; null without a login or an acceptance.
+             */
+            termsAcceptedAt?: string | null;
         };
         PersonPage: {
             items: components["schemas"]["Person"][];
@@ -6538,6 +6629,42 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    acceptTerms: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptTermsRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted. The new state. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TermsStatus"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            404: components["responses"]["NotFound"];
+            /** @description `terms.version_mismatch`: `version` is not the current version. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     createOrganization: {
@@ -11222,6 +11349,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+        };
+    };
+    platformExportOrganization: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The archive. */
+            200: {
+                headers: {
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/zip": string;
+                };
+            };
+            401: components["responses"]["StepUpOrUnauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     platformSetPlan: {
