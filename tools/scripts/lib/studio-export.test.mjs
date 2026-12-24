@@ -2,15 +2,35 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { fileNameFrom, findStudioBySlug, parseArgs, parseCounts } from "./studio-export.mjs";
+import { fileNameFrom, findStudioBySlug, isInside, parseArgs, parseCounts } from "./studio-export.mjs";
 
-const defaults = { out: ".", apiUrl: "https://api.example.com/" };
+const defaults = { env: {}, defaultApiUrl: "https://dev.example.com/" };
 
-test("the slug is required and must look like a studio slug", () => {
-  assert.deepEqual(parseArgs(["--slug", "e2e-n26-alpha"], defaults), { slug: "e2e-n26-alpha", out: ".", apiUrl: "https://api.example.com" });
-  assert.equal(parseArgs(["--slug", "my-studio", "--out", "C:/exports"], defaults).out, "C:/exports");
-  assert.throws(() => parseArgs([], defaults), /Usage/);
-  assert.throws(() => parseArgs(["--slug", "../etc"], defaults), /Usage/);
+test("the slug and the output folder are required", () => {
+  assert.deepEqual(parseArgs(["--slug", "e2e-n26-alpha", "--out", "C:/exports"], defaults), {
+    slug: "e2e-n26-alpha",
+    out: "C:/exports",
+    apiUrl: "https://dev.example.com",
+  });
+  assert.throws(() => parseArgs(["--slug", "my-studio"], defaults), /--out/);
+  assert.throws(() => parseArgs(["--slug", "my-studio", "--out", "--api-url"], defaults), /Usage/);
+  assert.throws(() => parseArgs(["--out", "C:/exports"], defaults), /Usage/);
+  assert.throws(() => parseArgs(["--slug", "../etc", "--out", "C:/exports"], defaults), /Usage/);
+});
+
+test("the API is --api-url, else API_BASE_URL, else the dev default, like the other scripts", () => {
+  const base = ["--slug", "my-studio", "--out", "C:/exports"];
+  assert.equal(parseArgs([...base, "--api-url", "https://api.example.com/"], defaults).apiUrl, "https://api.example.com");
+  assert.equal(parseArgs(base, { ...defaults, env: { API_BASE_URL: "https://env.example.com" } }).apiUrl, "https://env.example.com");
+  assert.equal(parseArgs(base, defaults).apiUrl, "https://dev.example.com");
+});
+
+test("an output folder inside the checkout is caught, also with another case on Windows", () => {
+  assert.equal(isInside("C:/Dev/Tempo", "C:/Dev/Tempo", "win32"), true);
+  assert.equal(isInside("C:/Dev/Tempo/exports", "C:/Dev/Tempo", "win32"), true);
+  assert.equal(isInside("c:/dev/tempo/x", "C:/Dev/Tempo", "win32"), true);
+  assert.equal(isInside("C:/Dev/Tempo-work/exports", "C:/Dev/Tempo", "win32"), false);
+  assert.equal(isInside("C:/Dev", "C:/Dev/Tempo", "win32"), false);
 });
 
 test("the studio is found by slug across pages of the operator's list", async () => {

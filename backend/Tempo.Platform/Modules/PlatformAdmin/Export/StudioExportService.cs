@@ -36,8 +36,14 @@ public interface IStudioExportService
 /// Rows link by an id of this export (P1, PR1, PA1, C1, S1, B1), never Tempo's ids. Health declarations, the audit log,
 /// tokens, sign-in identifiers and pictures are left out (docs/41 section 2).
 /// </summary>
-public sealed class StudioExportService(IDataSourceProvider dataSources, TimeProvider? clock = null) : IStudioExportService
+public sealed class StudioExportService(IDataSourceProvider dataSources, TimeProvider? clock = null, int maxZipBytes = StudioExportService.MaxZipBytes) : IStudioExportService
 {
+    /// <summary>
+    /// The largest zip the API returns. The API Lambda answers at most 6 MB and the body goes base64 (4 bytes for 3), so
+    /// about 4.5 MB of zip fits; 4,000,000 leaves room for the headers. A bigger studio is exported in parts, later.
+    /// </summary>
+    public const int MaxZipBytes = 4_000_000;
+
     private static readonly (string Purpose, string Channel)[] ConsentColumns =
         [("marketing", "email"), ("marketing", "push"), ("marketing", "whatsapp"), ("reminders", "email"), ("reminders", "push"), ("reminders", "whatsapp")];
 
@@ -66,6 +72,11 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
         var counts = files.ToDictionary(f => f.Name, f => f.Csv.Count, StringComparer.Ordinal);
         var local = TimeZoneInfo.ConvertTime(now, studio.Zone);
         var zip = Zip(files, Readme(studio, local, counts));
+        if (zip.Length > maxZipBytes)
+        {
+            // Nothing leaves, so nothing is audited as exported.
+            throw new DomainRuleViolationException(ViolationKind.PayloadTooLarge, "export.too_large", "The studio's export is too large to send in one piece.");
+        }
 
         await using (var unitOfWork = await UnitOfWork.BeginAsync(dataSources, DatabaseRole.Platform, null, null, cancellationToken))
         {
@@ -475,7 +486,8 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
             "לכל שורה יש מזהה של הייצוא הזה בלבד, בעמודה row_id: P לאדם, PR למוצר, PA לכרטיסייה או מנוי, C לסוג שיעור, S לשיעור, B להרשמה. עמודה כמו person_row_id מפנה לשורה בקובץ אחר. המזהים נקבעים מחדש בכל ייצוא, ואינם המזהים הפנימיים של Tempo.",
             string.Empty,
             "הסימן ' בתחילת תא",
-            "תא טקסט שמתחיל בסימן =, +, -, @ או בטאב קיבל ' בתחילתו, כדי שגיליון אלקטרוני לא יפעיל אותו כנוסחה. כך גם מספרי טלפון בכתיב בין-לאומי, למשל '+972. מספרים ותאריכים נכתבו כמו שהם.",
+            "תא טקסט שמתחיל בסימן =, +, -, @, בטאב או במעבר שורה (CR) קיבל ' בתחילתו, כדי שגיליון אלקטרוני לא יפעיל אותו כנוסחה. כך גם מספרי טלפון בכתיב בין-לאומי, למשל '+972. מספרים ותאריכים נכתבו כמו שהם.",
+            "אנשים שעזבו את הסטודיו (בארכיון, מוזגו לרשומה אחרת, או שהחברות שלהם הוסרה) כלולים גם הם, כי הרשומות שייכות לסטודיו.",
             "תאריכים בצורה YYYY-MM-DD. זמנים לפי שעון הסטודיו, עם ההפרש משעון UTC.",
             string.Empty,
             "מה לא נכלל, ולמה",

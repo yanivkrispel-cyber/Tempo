@@ -9,6 +9,9 @@ public enum ViolationKind
     NotFound,
     Conflict,
     Gone,
+
+    /// <summary>The answer would be larger than the API can send (413), e.g. a whole-studio export over the ceiling.</summary>
+    PayloadTooLarge,
     TooManyRequests,
 
     /// <summary>A dependency the rule needs is not there and the API fails closed (503), e.g. the health data key.</summary>

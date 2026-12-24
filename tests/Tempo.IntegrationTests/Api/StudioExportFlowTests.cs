@@ -17,10 +17,12 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Protocols.OpenIdConnect;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 using Tempo.Api.DependencyInjection;
 using Tempo.IntegrationTests.DatabaseMigrator;
 using Tempo.Platform.BuildingBlocks.Persistence;
 using Tempo.Platform.Modules.Identity.Application;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 using Xunit;
 
 namespace Tempo.IntegrationTests.Api;
@@ -70,8 +72,10 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
         var text = files.ToDictionary(f => f.Key, f => Encoding.UTF8.GetString(f.Value, 3, f.Value.Length - 3));
         var all = string.Concat(text.Values);
 
-        // Nothing of the other studio, and none of Tempo's internal ids.
-        all.Should().NotContain("Brvo").And.NotContain("בראבו").And.NotContain("bravo").And.NotContain(bravo.ToString());
+        // Nothing of the other studio (compared without case), no sign-in data, and none of Tempo's internal ids.
+        var lower = all.ToLowerInvariant();
+        lower.Should().NotContain("brvo").And.NotContain("בראבו").And.NotContain("bravo").And.NotContain(bravo.ToString().ToLowerInvariant());
+        lower.Should().NotContain("login-alfa@example.com", "the export reads no identity table, so a login's email stays out");
         GuidPattern().IsMatch(all).Should().BeFalse("rows link by a per-export row id, never by Tempo's internal ids");
         all.Should().NotContain("health-secret", "health declarations stay out (docs/41 section 6)");
 
@@ -89,6 +93,10 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
             DataRows(text[$"{file}.csv"]).Should().Be((int)expected, $"{file}.csv holds every row of {table}");
             counts.Should().Contain($"{file}={expected}");
         }
+
+        // People who left are the studio's records too: a removed membership, and a person with a login.
+        text["people.csv"].Should().Contain("עזבה Alfa,").And.Contain(",client,removed,");
+        text["people.csv"].Should().MatchRegex("מחוברת Alfa,[^\r\n]*,client,active,join_link,true,");
 
         // The escaping holds through the whole path.
         text["people.csv"].Should().Contain("\"'=HYPERLINK(\"\"http://example.com\"\",\"\"Alfa\"\")\"");
@@ -110,6 +118,51 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
             "SELECT actor_type || ' ' || data::text FROM audit.audit_events WHERE organization_id = $1 AND action = 'organization.exported'",
             alpha))!;
         audit.Should().StartWith("operator ").And.Contain("\"people\"").And.NotContain("Alfa").And.NotContain("דנה");
+    }
+
+    [Fact]
+    public async Task TheApplicationRole_ScopedToOneStudio_CountsOnlyItsRows_EvenWithoutAFilter()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        var alpha = await StudioAsync(client, db, "scoped", "סטודיו אחד", "Scpd");
+        await StudioAsync(client, db, "other", "סטודיו אחר", "Othr");
+
+        foreach (var table in new[] { "people.contact_points", "people.person_notes" })
+        {
+            var all = (long)(await db.AsMasterAsync($"SELECT count(*) FROM {table}"))!;
+            var own = (long)(await db.AsMasterAsync($"SELECT count(*) FROM {table} WHERE organization_id = $1", alpha))!;
+            own.Should().BeLessThan(all, $"the other studio has rows in {table} too");
+
+            await using var connection = new NpgsqlConnection(db.ConnectionString(DatabaseRole.Application));
+            await connection.OpenAsync();
+            await using var transaction = await connection.BeginTransactionAsync();
+            await using (var scope = new NpgsqlCommand("SELECT set_config('app.organization_id', $1, true), set_config('app.user_account_id', '', true)", connection, transaction))
+            {
+                scope.Parameters.Add(new NpgsqlParameter { Value = alpha.ToString() });
+                await scope.ExecuteNonQueryAsync();
+            }
+
+            await using var count = new NpgsqlCommand($"SELECT count(*) FROM {table}", connection, transaction);
+            ((long)(await count.ExecuteScalarAsync())!).Should().Be(own, $"row-level security keeps {table} inside the studio");
+        }
+    }
+
+    [Fact]
+    public async Task AnExportOverTheCeiling_Is413_AndIsNotAudited()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db, maxZipBytes: 100);
+        var client = factory.CreateClient();
+        var alpha = await StudioAsync(client, db, "large", "סטודיו גדול", "Lrge");
+        await RegisterOperatorAsync(db);
+
+        var response = await RawAsync(client, HttpMethod.Post, $"/api/v1/platform/organizations/{alpha}/export", Operator("kris", freshSignIn: true));
+
+        response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
+        (await response.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("export.too_large");
+        (await db.AsMasterAsync("SELECT count(*) FROM audit.audit_events WHERE action = 'organization.exported'")).Should().Be(0L);
     }
 
     [Fact]
@@ -158,7 +211,21 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
                 next_session uuid := gen_random_uuid();
                 product uuid := gen_random_uuid();
                 pass uuid := gen_random_uuid();
+                left_account uuid := gen_random_uuid();
+                left_membership uuid := gen_random_uuid();
+                login_account uuid := gen_random_uuid();
+                login_membership uuid := gen_random_uuid();
             BEGIN
+                INSERT INTO identity.user_accounts (id, status, email, email_verified, identity_synced_at, created_at, updated_at) VALUES
+                    (left_account, 'active', lower('left-__MARK__@example.com'), true, now(), now(), now()),
+                    (login_account, 'active', lower('login-__MARK__@example.com'), true, now(), now(), now());
+                INSERT INTO organizations.memberships (organization_id, id, user_account_id, role, status, created_at, updated_at) VALUES
+                    (org, left_membership, left_account, 'client', 'removed', now(), now()),
+                    (org, login_membership, login_account, 'client', 'active', now(), now());
+                INSERT INTO people.people (organization_id, id, display_name, status, source, membership_id, created_at, updated_at) VALUES
+                    (org, gen_random_uuid(), 'עזבה __MARK__', 'archived', 'join_link', left_membership, now() - interval '4 days', now());
+                INSERT INTO people.people (organization_id, id, display_name, status, source, membership_id, user_account_id, created_at, updated_at) VALUES
+                    (org, gen_random_uuid(), 'מחוברת __MARK__', 'active', 'join_link', login_membership, login_account, now() - interval '4 days', now());
                 INSERT INTO people.people (organization_id, id, given_name, family_name, display_name, birth_date, status, source, created_at, updated_at) VALUES
                     (org, dana, 'דנה', '__MARK__', 'דנה __MARK__', '1990-05-01', 'active', 'staff_created', now() - interval '3 days', now()),
                     (org, formula, NULL, NULL, '=HYPERLINK("http://example.com","__MARK__")', NULL, 'active', 'import', now() - interval '2 days', now()),
@@ -241,7 +308,7 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
     [GeneratedRegex("[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}")]
     private static partial Regex GuidPattern();
 
-    private WebApplicationFactory<Program> Factory(MigratedDatabase db)
+    private WebApplicationFactory<Program> Factory(MigratedDatabase db, int? maxZipBytes = null)
     {
         var key = new RsaSecurityKey(rsa) { KeyId = "test-key" };
         return new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
@@ -266,6 +333,10 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
                 }
 
                 services.AddSingleton<ICognitoUserReader, FakeCognito>();
+                if (maxZipBytes is { } max)
+                {
+                    services.AddSingleton<IStudioExportService>(sp => new StudioExportService(sp.GetRequiredService<IDataSourceProvider>(), null, max));
+                }
             });
         });
     }

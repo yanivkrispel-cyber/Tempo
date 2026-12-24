@@ -97,12 +97,17 @@ The studio asks in writing, from the owner's email on record. Removal (`platform
    offered it. Run, on the operator's own machine:
 
    ```powershell
-   node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> --out <folder>
+   node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> --out C:\Dev\Tempo-work\exports
    ```
+
+   `--out` is required and must be outside the git checkout (the script refuses one inside it, and `.gitignore` ignores
+   `tempo-export-*.zip`). The API is `--api-url`, else `API_BASE_URL`, else dev; the script prints it first.
 
    It writes `tempo-export-<slug>-<date>.zip` (people, notes, passes, products, classes, sessions and bookings as CSV,
    and a Hebrew README) and prints the row counts. The API keeps no copy; the audit records `organization.exported`
-   with the counts only. Health declarations are not in it (docs/41 section 6).
+   with the counts only. Health declarations are not in it (docs/41 section 6). A zip over 4,000,000 bytes is refused
+   (413 `export.too_large`, nothing audited): the API Lambda answers at most 6 MB, base64. A bigger studio is exported
+   in parts, a later step that is not built yet.
 2. **Send it only to the owner's email on record**, and **delete the local copy within 24 hours**. The file holds every
    member's personal data. Whether this is enough, or the file must go over a short-lived link as docs/41 section 5
    proposed, is a **question for the lawyer** (docs/43 section 5).

@@ -8,30 +8,43 @@
  * delete the local copy within 24 hours (docs/runbooks/pilot-onboarding.md).
  *
  * Usage (a person, never an agent):
- *   node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> [--out <dir>] [--api-url <url>]
+ *   node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> --out C:\Dev\Tempo-work\exports [--api-url <url>]
+ *
+ * --out is required and must be outside the git checkout (the root .gitignore also ignores tempo-export-*.zip). The
+ * API is --api-url, else API_BASE_URL, else the dev API, as in the other scripts; the target is printed first.
  */
 
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
-import { fileNameFrom, findStudioBySlug, parseArgs, parseCounts } from "./lib/studio-export.mjs";
+import { SUGGESTED_OUT, fileNameFrom, findStudioBySlug, isInside, parseArgs, parseCounts } from "./lib/studio-export.mjs";
 
-// The dev API, as in e2e-cleanup.mjs.
+// The dev API, as in demo-studio.mjs and the other scripts.
 const DEV_API = "https://2a5q3fao7a.execute-api.eu-central-1.amazonaws.com";
 
 const token = process.env.TEMPO_OPERATOR_TOKEN;
 if (!token) {
-  console.error("No TEMPO_OPERATOR_TOKEN. Run it through: node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug>");
+  console.error("No TEMPO_OPERATOR_TOKEN. Run it through: node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <slug> --out <folder>");
   process.exit(2);
 }
 
 let args;
 try {
-  args = parseArgs(process.argv.slice(2), { out: ".", apiUrl: DEV_API });
+  args = parseArgs(process.argv.slice(2), { env: process.env, defaultApiUrl: DEV_API });
 } catch (error) {
   console.error(error.message);
   process.exit(2);
 }
+
+// Never inside the checkout: a personal-data file must not be one `git add` away from a public repository.
+const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..");
+const dir = resolve(args.out);
+if (isInside(dir, repoRoot)) {
+  console.error(`--out ${dir} is inside the git checkout ${repoRoot}. Use a folder outside it, e.g. ${SUGGESTED_OUT}.`);
+  process.exit(2);
+}
+console.log(`API: ${args.apiUrl}`);
 
 const headers = { Authorization: `Bearer ${token}` };
 
@@ -61,7 +74,6 @@ if (!response.ok) {
 }
 
 const zip = Buffer.from(await response.arrayBuffer());
-const dir = resolve(args.out);
 mkdirSync(dir, { recursive: true });
 const file = join(dir, fileNameFrom(response.headers.get("content-disposition"), args.slug));
 writeFileSync(file, zip, { mode: 0o600 });
