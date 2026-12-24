@@ -31,6 +31,13 @@ public static class ContactValues
         throw new DomainRuleViolationException(ViolationKind.Validation, "contact_point.invalid_phone", "That phone number is not valid.", "phone");
     }
 
+    /// <summary>A stored (E.164) number that libphonenumber types as a mobile, or as one that may be (WhatsApp, docs/43).</summary>
+    public static bool IsMobile(string e164)
+    {
+        var type = Phones.GetNumberType(Phones.Parse(e164, null));
+        return type is PhoneNumberType.MOBILE or PhoneNumberType.FIXED_LINE_OR_MOBILE;
+    }
+
     public static string Email(string input)
     {
         var value = input.Trim().ToLowerInvariant();

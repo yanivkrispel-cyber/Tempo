@@ -7,6 +7,7 @@ using NSubstitute;
 using Tempo.Contracts.Api.Organizations;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Organizations.Application;
+using Tempo.Platform.Modules.Organizations.Domain;
 using Xunit;
 
 namespace Tempo.UnitTests.Api;
@@ -24,7 +25,7 @@ public sealed class OrganizationEndpointTests : IDisposable
     private static readonly Guid MembershipId = Guid.CreateVersion7();
 
     private static readonly OrganizationView Studio = new(
-        StudioId, "studio-neshima", "נשימה", OrganizationStatus.Suspended, "IL", "he-IL", "Asia/Jerusalem", "ILS", false, DateTimeOffset.UtcNow, 7);
+        StudioId, "studio-neshima", "נשימה", OrganizationStatus.Suspended, "IL", "he-IL", "Asia/Jerusalem", "ILS", false, StudioContact.Empty, DateTimeOffset.UtcNow, 7);
 
     private readonly TestApi api = new();
 
@@ -65,6 +66,88 @@ public sealed class OrganizationEndpointTests : IDisposable
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         (await response.Content.ReadFromJsonAsync<OrganizationResponse>())!.Slug.Should().Be("studio-neshima");
+    }
+
+    [Fact]
+    public async Task Get_AlwaysSendsTheContact_WithNullsWhileUnset()
+    {
+        GivenMember(MembershipRole.Client, OrganizationStatus.Active);
+        api.Organizations.GetAsync(Arg.Any<TenantContext>(), Arg.Any<CancellationToken>())
+            .Returns(Studio with { Contact = new StudioContact("+972502345678", null, "hello@studio.example", null) });
+
+        var response = await api.GetAsync($"/api/v1/organizations/{StudioId}", api.CustomerToken());
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        var contact = body.RootElement.GetProperty("contact");
+        contact.GetProperty("phone").GetString().Should().Be("+972502345678");
+        contact.GetProperty("whatsapp").ValueKind.Should().Be(JsonValueKind.Null);
+        contact.GetProperty("email").GetString().Should().Be("hello@studio.example");
+        contact.GetProperty("address").ValueKind.Should().Be(JsonValueKind.Null);
+    }
+
+    [Fact]
+    public async Task Update_PassesTheContactThrough()
+    {
+        GivenMember(MembershipRole.Owner, OrganizationStatus.Active);
+        api.Organizations.UpdateAsync(Arg.Any<TenantContext>(), Arg.Any<OrganizationChanges>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
+            .Returns(Studio with { Version = 8 });
+
+        var response = await SendAsync(
+            HttpMethod.Patch,
+            $"/api/v1/organizations/{StudioId}",
+            new { contact = new { phone = "050-2345678", whatsapp = (string?)null, email = (string?)null, address = "הרצל 1, תל אביב" } });
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await api.Organizations.Received(1).UpdateAsync(
+            Arg.Any<TenantContext>(),
+            new OrganizationChanges(null, null, null, new StudioContact("050-2345678", null, null, "הרצל 1, תל אביב")),
+            null,
+            Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
+    public async Task Update_ByAClient_Is403()
+    {
+        GivenMember(MembershipRole.Client, OrganizationStatus.Active);
+
+        var response = await SendAsync(
+            HttpMethod.Patch,
+            $"/api/v1/organizations/{StudioId}",
+            new { contact = new { phone = "050-2345678", whatsapp = (string?)null, email = (string?)null, address = (string?)null } });
+
+        response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        await api.Organizations.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default!, default, default);
+    }
+
+    [Theory]
+    [InlineData("""{"contact":{}}""", "contact.phone.required")]
+    [InlineData("""{"contact":{"phone":null,"whatsapp":null,"email":null}}""", "contact.address.required")]
+    [InlineData("""{"contact":{"phone":null,"email":null,"address":null}}""", "contact.whatsapp.required")]
+    [InlineData("""{"contact":{"phone":5,"whatsapp":null,"email":null,"address":null}}""", "contact.phone.invalid")]
+    public async Task Update_AContactWithoutEveryKey_Is400(string json, string code)
+    {
+        GivenMember(MembershipRole.Owner, OrganizationStatus.Active);
+
+        var response = await SendJsonAsync(HttpMethod.Patch, $"/api/v1/organizations/{StudioId}", json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be(code);
+        await api.Organizations.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Update_ANullContact_LeavesTheContactAlone()
+    {
+        GivenMember(MembershipRole.Owner, OrganizationStatus.Active);
+        api.Organizations.UpdateAsync(Arg.Any<TenantContext>(), Arg.Any<OrganizationChanges>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
+            .Returns(Studio with { Version = 8 });
+
+        var response = await SendJsonAsync(HttpMethod.Patch, $"/api/v1/organizations/{StudioId}", """{"displayName":"נשימה","contact":null}""");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await api.Organizations.Received(1).UpdateAsync(Arg.Any<TenantContext>(), new OrganizationChanges("נשימה", null, null), null, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -146,6 +229,13 @@ public sealed class OrganizationEndpointTests : IDisposable
     private void GivenMember(MembershipRole role, OrganizationStatus organizationStatus) =>
         api.Memberships.FindAsync(AccountId, StudioId, Arg.Any<CancellationToken>())
             .Returns(new MembershipSnapshot(MembershipId, role, MembershipStatus.Active, organizationStatus));
+
+    private async Task<HttpResponseMessage> SendJsonAsync(HttpMethod method, string path, string json)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", api.CustomerToken());
+        return await api.CreateClient().SendAsync(request);
+    }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, string? ifMatch = null)
     {

@@ -47,11 +47,15 @@ three. The contract rows are in `contracts/openapi/tempo-api.v1.yaml`, marked `x
 
 - **Data (migration 0046).** Four nullable columns on `organizations.organizations`: `contact_phone`,
   `contact_whatsapp` (both E.164 through libphonenumber, region IL by default), `contact_email` (254), and
-  `contact_address` (200). Checked lengths in the table.
+  `contact_address` (200). Checked lengths in the table. The platform role's table-wide read of
+  `organizations.organizations` (0002) stays as before; no platform code selects the contact columns.
 - **Routes.** `Organization.contact` (`StudioContact`) on `GET /organizations/{id}`, which every member may read
   (`organization.view`); `PATCH /organizations/{id}` takes `contact` and replaces it whole (`organization.settings.manage`,
-  owner and admin). Send all four keys; null clears a field. An empty string or an invalid value is 400
-  `contact.<field>.invalid`.
+  owner and admin). Send all four keys; null clears a field. A missing key is 400 `contact.<field>.required`; an empty
+  string or an invalid value is 400 `contact.<field>.invalid`. `"contact": null` (or no `contact`) leaves the contact
+  as it is. The address is one line: control characters and the bidi controls U+202A to U+202E and U+2066 to U+2069
+  are refused. WhatsApp must be a mobile number (libphonenumber `MOBILE` or `FIXED_LINE_OR_MOBILE`); the phone may be
+  any valid number.
 - **Not on the public studio page** tonight. The member app shows a "יצירת קשר עם הסטודיו" card with `tel:`,
   `https://wa.me/<digits>`, `mailto:` and the address, and hides it when every field is empty.
 
@@ -72,8 +76,13 @@ defaults:
   role scoped to the target studio** (`app.organization_id`), so the tenant policies of every table keep the export
   inside that studio. The platform role gains no read: SR-16 (0044) removed its reads of names, contacts, consents,
   tags, notes and products on purpose, and its policies are `USING (true)`, so any grant there would be cross-tenant.
-  Where a table's app policy needs more than the tenant (a membership of the caller), one narrow `SECURITY DEFINER`
-  function per file filters by `app.organization_id`, each with its reason in the migration.
+  SR-16 stays. As built (#713): every table the export reads has the tenant policy
+  `organization_id = app.organization_id`, and the self clauses match only `app.user_account_id`, which the export
+  leaves empty, so no table needs a `SECURITY DEFINER` function and there is no migration. Every query filters by the
+  studio's id as well. The platform role only writes the audit row, after the read.
+- **Size ceiling:** a zip over 4,000,000 bytes is refused with 413 `export.too_large` and no audit row. The response of
+  the API Lambda is at most 6 MB and goes base64, so about 4.5 MB of zip is the most that fits. A bigger studio is
+  exported in parts, a later step that is not built.
 - **CSV:** UTF-8 with a BOM, RFC 4180 quoting, and one writer that prefixes `'` to a cell starting with `=`, `+`, `-`,
   `@`, a tab or a carriage return (docs/34 section 6). Numbers and dates are written from typed columns, so a real
   negative balance is not escaped.

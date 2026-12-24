@@ -5,6 +5,7 @@ using Tempo.Contracts.Api.Platform;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Audit;
 using Tempo.Platform.Modules.PlatformAdmin;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 
 namespace Tempo.Api.Endpoints;
 
@@ -20,6 +21,7 @@ public static class PlatformEndpoints
         platform.MapGet("/organizations", ListAsync).WithName("platformListOrganizations").Produces<PlatformOrganizationPageResponse>();
         platform.MapGet("/organizations/{organizationId:guid}", GetAsync).WithName("platformGetOrganization").Produces<PlatformOrganizationResponse>();
         platform.MapDelete("/organizations/{organizationId:guid}", DeleteAsync).WithName("platformDeleteOrganization").Produces(StatusCodes.Status204NoContent);
+        platform.MapPost("/organizations/{organizationId:guid}/export", ExportAsync).WithName("platformExportOrganization").Produces(StatusCodes.Status200OK, contentType: "application/zip");
         platform.MapPost("/organizations/{organizationId:guid}/suspend", SuspendAsync).WithName("platformSuspendOrganization").Produces<PlatformOrganizationResponse>();
         platform.MapPost("/organizations/{organizationId:guid}/reactivate", ReactivateAsync).WithName("platformReactivateOrganization").Produces<PlatformOrganizationResponse>();
         platform.MapPost("/organizations/{organizationId:guid}/force-owner-transfer", ForceOwnerTransferAsync).WithName("platformForceOwnerTransfer").Produces<PlatformOrganizationResponse>();
@@ -54,6 +56,21 @@ public static class PlatformEndpoints
         StepUp.Require(httpContext, clock);
         await platform.DeleteOrganizationAsync(OperatorRouteFilter.Current(httpContext), organizationId, request.ConfirmName, StudioRemovalMinDays(configuration), httpContext.RequestAborted);
         return Results.NoContent();
+    }
+
+    /// <summary>
+    /// The whole-studio export (docs/41, docs/43 section 4, N-6): a recent sign-in as for studio removal, then the zip
+    /// in the response, never stored. The row counts ride along for the operator's script; the content never leaves
+    /// except in the body.
+    /// </summary>
+    private static async Task<IResult> ExportAsync(HttpContext httpContext, Guid organizationId, IStudioExportService exports, TimeProvider clock)
+    {
+        StepUp.Require(httpContext, clock);
+        var export = await exports.ExportAsync(OperatorRouteFilter.Current(httpContext), organizationId, httpContext.RequestAborted);
+        httpContext.Response.Headers.ContentDisposition = $"attachment; filename=\"{export.FileName}\"";
+        httpContext.Response.Headers.CacheControl = "no-store";
+        httpContext.Response.Headers["X-Tempo-Export-Counts"] = string.Join(';', export.Counts.Select(c => $"{c.Key}={c.Value.ToString(CultureInfo.InvariantCulture)}"));
+        return Results.Bytes(export.Zip, "application/zip");
     }
 
     public static int StudioRemovalMinDays(IConfiguration configuration)
