@@ -15,12 +15,12 @@ export function StudioContactCard({ contact }: { contact: Schemas["StudioContact
         יצירת קשר עם הסטודיו
       </h2>
       {phone && (
-        <Row href={`tel:${phone}`} label="טלפון">
+        <Row href={`tel:${phone}`} label="טלפון" number>
           {displayPhone(phone)}
         </Row>
       )}
       {whatsapp && (
-        <Row href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} label="וואטסאפ" newTab>
+        <Row href={`https://wa.me/${whatsapp.replace(/\D/g, "")}`} label="וואטסאפ" number newTab>
           {displayPhone(whatsapp)}
         </Row>
       )}
@@ -45,11 +45,14 @@ export function StudioContactCard({ contact }: { contact: Schemas["StudioContact
 function Row({
   href,
   label,
+  number,
   newTab,
   children,
 }: {
   href: string;
   label: string;
+  /** A phone number: left to right as a whole, so the plus of a foreign one stays at its start. */
+  number?: boolean;
   newTab?: boolean;
   children: ReactNode;
 }) {
@@ -61,8 +64,9 @@ function Row({
     >
       <span>{label}</span>{" "}
       <span className={`${styles.contactValue} ${styles.contactLink}`}>
-        <bdi>{children}</bdi>
+        <bdi dir={number ? "ltr" : undefined}>{children}</bdi>
       </span>
+      {newTab && <span className="tp-sr-only"> (נפתח בחלון חדש)</span>}
     </a>
   );
 }

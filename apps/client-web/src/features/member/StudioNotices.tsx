@@ -1,7 +1,8 @@
-import { activeMemberships, subscriptionStateOf, useAccount } from "../../account/account";
+import { subscriptionStateOf } from "../../account/account";
 import { codeMessage } from "../../api/errors";
 import { useProblemCode } from "../../api/problems";
 import { Banner } from "../../shared/design-system";
+import { useStudioMembership } from "./studio";
 
 /**
  * Booking is paused in the member's studio: GET /me says its subscription is `restricted` (docs/28 section 4), or a
@@ -9,9 +10,9 @@ import { Banner } from "../../shared/design-system";
  * changed). Reads and cancelling still work; only new bookings stop.
  */
 export function useBookingPaused(): boolean {
-  const me = useAccount();
+  const membership = useStudioMembership();
   const failed = useProblemCode(["billing.restricted"]);
-  return subscriptionStateOf(activeMemberships(me)[0]) === "restricted" || failed;
+  return subscriptionStateOf(membership) === "restricted" || failed;
 }
 
 /** The states that block the member's studio as a whole, under each screen's heading. */

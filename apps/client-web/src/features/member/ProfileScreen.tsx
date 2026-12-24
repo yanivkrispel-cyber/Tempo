@@ -16,7 +16,7 @@ import { InstallAppRow } from "./InstallApp";
 import { MyDetailsDialog } from "./MyDetailsDialog";
 import { PassesCard } from "./Passes";
 import { rememberedPassCount } from "./passCount";
-import { useMyPasses, useStudioRecord } from "./studio";
+import { useMyPasses, useStudioMembership, useStudioRecord } from "./studio";
 import { BuddiesCard } from "./BuddiesCard";
 import { ReferralCard } from "./ReferralCard";
 import { useMyProfile, useUploadPicture } from "./experience";
@@ -37,7 +37,7 @@ export function ProfileScreen() {
   const [reading, setReading] = useState<LegalDocumentId | null>(null);
   const soon = () => toast.show({ message: "האפשרות הזו תגיע בקרוב" });
   const studios = activeMemberships(me);
-  const studio = studios[0];
+  const studio = useStudioMembership();
   const studioProfile = useStudioProfile(studio?.organization.id);
   const progress = useMyProgress(studio?.organization.id);
   const health = useMyHealthDeclaration(studio?.organization.id);

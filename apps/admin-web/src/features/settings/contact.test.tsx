@@ -125,9 +125,34 @@ describe("the studio's contact in the settings (docs/43 section 3, N-5)", () => 
     expect(await field("מייל")).toHaveValue("a@example.com");
   });
 
+  it("saves on the second try after someone else changed the studio, and keeps what was typed", async () => {
+    let version = 3;
+    const { api, field, save } = await open({
+      [`GET ${base}`]: () => json(organization({ version: String(version) })),
+      [`PATCH ${base}`]: () => {
+        // Another person saved the studio's name in between, once.
+        if (version === 3) {
+          version = 4;
+          return Response.json({ title: "conflict", status: 409, code: "concurrency.conflict" }, { status: 409 });
+        }
+        return json(organization({ version: "5", contact: { ...none, email: "a@example.com" } }));
+      },
+    });
+    await userEvent.type(await field("מייל"), "a@example.com");
+    await userEvent.click(save());
+    expect(await screen.findByText("מישהו אחר שינה את הפרטים בינתיים. בדקו אותם ושמרו שוב.")).toBeInTheDocument();
+    expect(await field("מייל")).toHaveValue("a@example.com");
+    await userEvent.click(save());
+    expect(await screen.findByText("פרטי הקשר נשמרו")).toBeInTheDocument();
+    const sent = api.requests.filter((request) => request.method === "PATCH").map((r) => r.headers.get("If-Match"));
+    expect(sent).toEqual(["3", "4"]);
+  });
+
   it("is read only for staff", async () => {
     const { card, field } = await open({ [`GET ${base}`]: organization({ contact: full }) }, "staff");
-    expect(await field("טלפון")).toBeDisabled();
+    // Read only, not disabled: it can still be read by ear and copied.
+    expect(await field("טלפון")).toHaveAttribute("readonly");
+    expect(await field("טלפון")).toBeEnabled();
     expect(within(card).queryByRole("button", { name: "שמירה" })).not.toBeInTheDocument();
   });
 

@@ -34,6 +34,13 @@ export function useStudio(): Studio | null {
   return pickStudio(activeMemberships(useAccount()), useStudioPath(), useChosenStudio());
 }
 
+/** The member's own membership in `useStudio`'s studio, for what the studio alone does not say (the role, the plan). */
+export function useStudioMembership(): MyMembership | undefined {
+  const memberships = activeMemberships(useAccount());
+  const studio = useStudio();
+  return memberships.find((membership) => membership.organization.id === studio?.id);
+}
+
 /** `useStudio` outside React: the studio of a studio's own app (`path`), else the chosen one, else the first. */
 export function pickStudio(memberships: MyMembership[], path: string | null, chosen: string | null): Studio | null {
   const studio = path

@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 import type { Me } from "../account/account";
+import { codeMessage } from "../api/errors";
 import { apiStub, json, sampleMe } from "../test/api";
 import { memoryStorage, signedInAuth, signedOutAuth } from "../test/auth";
 import { screenWidth } from "../test/screens";
@@ -51,10 +52,17 @@ const studioRoutes = () => ({
   }),
 });
 
-function renderAt(url: string, { slug = null as string | null, auth = undefined as AuthClient | undefined } = {}) {
+function renderAt(
+  url: string,
+  {
+    slug = null as string | null,
+    auth = undefined as AuthClient | undefined,
+    more = {} as Record<string, unknown>,
+  } = {},
+) {
   const basename = slug ? `/s/${slug}` : undefined;
   const router = createMemoryRouter(routes, { initialEntries: [(basename ?? "") + url], basename });
-  const api = apiStub(studioRoutes());
+  const api = apiStub({ ...studioRoutes(), ...more });
   render(
     <div dir="rtl">
       <App
@@ -195,6 +203,51 @@ describe("a studio's own app (/s/<slug>/)", () => {
 
     renderAt(`/auth/callback?code=c0de&state=${state}`, { auth: signedOutAuth({ flowStorage, fetch }) });
     await waitFor(() => expect(openStudioApp).toHaveBeenCalledWith("/s/neshima/bookings"));
+  });
+});
+
+describe("a member of two studios, inside the second one's app", () => {
+  const ofNeshima = (api: ReturnType<typeof apiStub>) =>
+    api.requests
+      .map((request) => new URL(request.url).pathname)
+      .filter((path) => path.includes(neshima.organization.id));
+
+  it.each(["/", "/book", "/bookings", "/inbox", "/profile", "/profile/health", "/profile/notifications"])(
+    "reads nothing of the first studio at %s",
+    async (url) => {
+      const { api } = renderAt(url, { slug: "gal" });
+      expect((await screen.findAllByRole("heading", { level: 1 }))[0]).toBeInTheDocument();
+      await waitFor(() =>
+        expect(
+          api.requests.some((request) => request.url.includes(gal.organization.id)),
+          "it reads its own",
+        ).toBe(true),
+      );
+      expect(ofNeshima(api)).toEqual([]);
+    },
+  );
+
+  it("shows how to reach this studio, not the first one", async () => {
+    const contact = (phone: string) => ({ phone, whatsapp: null, email: null, address: null });
+    renderAt("/profile", {
+      slug: "gal",
+      more: {
+        [`GET /api/v1/organizations/${neshima.organization.id}`]: { contact: contact("+97231111111") },
+        [`GET /api/v1/organizations/${gal.organization.id}`]: { contact: contact("+97232222222") },
+      },
+    });
+    const card = await screen.findByRole("region", { name: "יצירת קשר עם הסטודיו" });
+    expect(within(card).getByRole("link")).toHaveAttribute("href", "tel:+97232222222");
+  });
+
+  it("does not say that booking is paused when only the first studio's is", async () => {
+    const paused = { ...neshima, subscriptionState: "restricted" };
+    renderAt("/profile", {
+      slug: "gal",
+      more: { "POST /api/v1/session": { ...sampleMe, memberships: [paused, gal] } },
+    });
+    expect(await screen.findByRole("heading", { level: 1 })).toBeInTheDocument();
+    expect(screen.queryByText(codeMessage("billing.restricted")!)).not.toBeInTheDocument();
   });
 });
 
