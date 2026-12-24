@@ -21,7 +21,8 @@ describe("admin-web routes", () => {
   it("loads every console page as its own chunk (board #511, S-3)", () => {
     const studio = (list: RouteObject[]): RouteObject | undefined =>
       list.flatMap((route) => (route.path === "/o/:slug" ? [route] : (studio(route.children ?? []) ?? []))).at(0);
-    const pages = studio(routes)!.children!;
+    // The console's pages sit under the route that catches their errors.
+    const pages = studio(routes)!.children!.flatMap((route) => (route.errorElement ? route.children! : [route]));
     expect(pages.length).toBeGreaterThan(15);
     for (const page of pages) expect(page.handle, page.path ?? "index").toHaveProperty("preload");
   });
