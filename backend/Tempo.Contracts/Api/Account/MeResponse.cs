@@ -13,7 +13,14 @@ public sealed record MeResponse(
     string? DisplayName,
     string Locale,
     string Status,
-    IReadOnlyList<MyMembershipResponse> Memberships);
+    IReadOnlyList<MyMembershipResponse> Memberships,
+    TermsStatusResponse? Terms = null);
+
+/// <summary>`TermsStatus` (docs/43 section 2): the version to accept and when the caller accepted it.</summary>
+public sealed record TermsStatusResponse(string CurrentVersion, bool Accepted, DateTimeOffset? AcceptedAt);
+
+/// <summary>POST /api/v1/me/terms/accept (`AcceptTermsRequest`).</summary>
+public sealed record AcceptTermsRequest(string? Version);
 
 /// <summary>
 /// One studio the caller belongs to, for the studio switcher (`MyMembership`).
