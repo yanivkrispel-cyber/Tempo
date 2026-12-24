@@ -65,6 +65,28 @@ public sealed class StudioContactTests
     }
 
     [Fact]
+    public void Whatsapp_MustBeAMobile_WhileThePhoneMayBeALandline()
+    {
+        var landline = () => StudioContact.Valid(new StudioContact(null, "03-1234567", null, null));
+
+        landline.Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("contact.whatsapp.invalid");
+        StudioContact.Valid(new StudioContact(null, "050-2345678", null, null)).Whatsapp.Should().Be("+972502345678");
+        StudioContact.Valid(new StudioContact("03-1234567", null, null, null)).Phone.Should().Be("+97231234567");
+    }
+
+    [Theory]
+    [InlineData("הרצל 1\nתל אביב")] // a control character: the address is one line
+    [InlineData("הרצל 1\tתל אביב")]
+    [InlineData("הרצל 1\u202Eתל אביב")] // RIGHT-TO-LEFT OVERRIDE, U+202A to U+202E
+    [InlineData("הרצל 1\u2067תל אביב")] // RIGHT-TO-LEFT ISOLATE, U+2066 to U+2069
+    public void Valid_RefusesControlAndBidiCharactersInTheAddress(string address)
+    {
+        var act = () => StudioContact.Valid(new StudioContact(null, null, null, address));
+
+        act.Should().Throw<DomainRuleViolationException>().Which.Code.Should().Be("contact.address.invalid");
+    }
+
+    [Fact]
     public void Valid_RefusesAnAddressOver200Characters()
     {
         var act = () => StudioContact.Valid(new StudioContact(null, null, null, new string('א', 201)));

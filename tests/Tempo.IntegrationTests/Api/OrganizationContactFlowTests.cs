@@ -35,6 +35,9 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
 
     private static readonly string[] ContactFields = ["phone", "whatsapp", "email", "address"];
 
+    // The four changes below: set every field, rename with "contact": null, clear three, clear the phone.
+    private static readonly string[][] AuditedFields = [["phone", "whatsapp", "email", "address"], [], ["whatsapp", "email", "address"], ["phone"]];
+
     private readonly RSA rsa = RSA.Create(2048);
 
     public void Dispose() => rsa.Dispose();
@@ -63,6 +66,15 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
         await ProblemAsync(client, studioA, Input(null, null, "hello@", null), "contact.email.invalid");
         await ProblemAsync(client, studioA, Input(null, null, null, new string('א', 201)), "contact.address.invalid");
 
+        // A WhatsApp number must be a mobile; the address is one line without control or bidi characters.
+        await ProblemAsync(client, studioA, Input(null, "03-1234567", null, null), "contact.whatsapp.invalid");
+        await ProblemAsync(client, studioA, Input(null, null, null, "הרצל 1\nתל אביב"), "contact.address.invalid");
+        await ProblemAsync(client, studioA, Input(null, null, null, "הרצל 1\u202Eתל אביב"), "contact.address.invalid");
+
+        // Every key must be sent: a missing one is not a silent clear.
+        await ProblemAsync(client, studioA, new { }, "contact.phone.required");
+        await ProblemAsync(client, studioA, new { phone = (string?)null, whatsapp = (string?)null, email = (string?)null }, "contact.address.required");
+
         // An empty or whitespace-only string is refused too: only null clears a field.
         await ProblemAsync(client, studioA, Input(string.Empty, null, null, null), "contact.phone.invalid");
         await ProblemAsync(client, studioA, Input(null, " ", null, null), "contact.whatsapp.invalid");
@@ -87,6 +99,10 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
         var asMember = await SendAsync(client, HttpMethod.Get, studioA, Customer("noga"));
         Contact(asMember).Should().Equal("+972502345678", "+972523456789", "hello@studio.example", "הרצל 1, תל אביב");
 
+        // `"contact": null` leaves the contact as it is.
+        var renamed = await SendAsync(client, HttpMethod.Patch, studioA, Customer("owner"), new { displayName = "סטודיו נשימה", contact = (object?)null });
+        Contact(renamed).Should().Equal("+972502345678", "+972523456789", "hello@studio.example", "הרצל 1, תל אביב");
+
         // 5. Another studio never sees it: its own contact stays empty, and studio A is not its owner's to read.
         Contact(await SendAsync(client, HttpMethod.Get, studioB, Customer("other-owner"))).Should().Equal(null, null, null, null);
         (await RawAsync(client, HttpMethod.Get, studioA, Customer("other-owner"))).StatusCode.Should().Be(HttpStatusCode.NotFound);
@@ -98,13 +114,16 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
         var none = await SendAsync(client, HttpMethod.Patch, studioA, Customer("owner"), new { contact = Input(null, null, null, null) });
         Contact(none).Should().Equal(null, null, null, null);
 
-        // 7. The audit names the fields that changed, never their values.
+        // 7. The audit names the fields that changed, never their values: every string in each row's data, decoded.
         var audit = (await SendAsync(client, HttpMethod.Get, $"{studioA}/audit-events?limit=100", Customer("owner"))).GetProperty("items").EnumerateArray()
             .Where(e => e.GetProperty("action").GetString() == "organization.updated")
-            .Select(e => e.GetRawText())
+            .Select(e => e.GetProperty("data").Clone())
             .ToList();
-        audit.Should().HaveCount(3);
-        audit.Should().AllSatisfy(row => row.Should().Contain("contactFields").And.NotContain("972").And.NotContain("hello@").And.NotContain("הרצל"));
+        audit.Should().HaveCount(4);
+        audit.Select(data => data.GetProperty("contactFields").EnumerateArray().Select(f => f.GetString()).ToArray()).Should().BeEquivalentTo(
+            AuditedFields);
+        audit.SelectMany(Strings).Should().NotContain(s =>
+            s.Contains("+972502345678") || s.Contains("+972523456789") || s.Contains("hello@studio.example") || s.Contains("הרצל 1, תל אביב"));
 
         // 8. The table checks the lengths too.
         var tooLong = () => db.AsMasterAsync("UPDATE organizations.organizations SET contact_phone = $1", new string('1', 33));
@@ -112,6 +131,14 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
     }
 
     private static object Input(string? phone, string? whatsapp, string? email, string? address) => new { phone, whatsapp, email, address };
+
+    private static IEnumerable<string> Strings(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.String => [element.GetString()!],
+        JsonValueKind.Object => element.EnumerateObject().SelectMany(p => Strings(p.Value).Append(p.Name)),
+        JsonValueKind.Array => element.EnumerateArray().SelectMany(Strings),
+        _ => []
+    };
 
     private static string?[] Contact(JsonElement organization)
     {

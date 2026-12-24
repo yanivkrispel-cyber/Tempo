@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Tempo.Contracts.Api.Authorization;
 
 namespace Tempo.Contracts.Api.Organizations;
@@ -19,8 +20,11 @@ public sealed record OrganizationResponse(
 
 public sealed record CreateOrganizationRequest(string? DisplayName, string? Slug, string? TimeZone, string? DefaultLocale);
 
-/// <summary>`UpdateOrganizationRequest`. `Contact`, when sent, replaces the whole contact; null clears a field.</summary>
-public sealed record UpdateOrganizationRequest(string? DisplayName, string? TimeZone, string? DefaultLocale, StudioContactBody? Contact = null);
+/// <summary>
+/// `UpdateOrganizationRequest`. `Contact`, when sent, replaces the whole contact: every key must be there (null clears a
+/// field). It stays raw JSON so the API can tell a missing key from a null one; `null` leaves the contact alone.
+/// </summary>
+public sealed record UpdateOrganizationRequest(string? DisplayName, string? TimeZone, string? DefaultLocale, JsonElement? Contact = null);
 
 /// <summary>`StudioContact` (docs/43 section 3): every field is sent, null while unset. Phones in E.164.</summary>
 public sealed record StudioContactBody(string? Phone, string? Whatsapp, string? Email, string? Address);

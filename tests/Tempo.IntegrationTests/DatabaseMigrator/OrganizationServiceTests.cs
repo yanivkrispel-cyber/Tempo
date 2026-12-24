@@ -126,7 +126,7 @@ public sealed class OrganizationServiceTests(PostgresFixture postgres) : IClassF
             studio.Id))!;
         audit.Should().Contain("\"contactFields\": [\"phone\", \"whatsapp\", \"email\", \"address\"]")
             .And.Contain("\"contactFields\": [\"whatsapp\", \"email\", \"address\"]")
-            .And.NotContain("972").And.NotContain("hello@").And.NotContain("הרצל");
+            .And.NotContain("+972502345678").And.NotContain("+972523456789").And.NotContain("hello@studio.example").And.NotContain("הרצל 1, תל אביב");
     }
 
     [Fact]

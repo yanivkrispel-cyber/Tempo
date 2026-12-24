@@ -96,7 +96,7 @@ public sealed class OrganizationEndpointTests : IDisposable
         var response = await SendAsync(
             HttpMethod.Patch,
             $"/api/v1/organizations/{StudioId}",
-            new UpdateOrganizationRequest(null, null, null, new StudioContactBody("050-2345678", null, null, "הרצל 1, תל אביב")));
+            new { contact = new { phone = "050-2345678", whatsapp = (string?)null, email = (string?)null, address = "הרצל 1, תל אביב" } });
 
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         await api.Organizations.Received(1).UpdateAsync(
@@ -114,10 +114,40 @@ public sealed class OrganizationEndpointTests : IDisposable
         var response = await SendAsync(
             HttpMethod.Patch,
             $"/api/v1/organizations/{StudioId}",
-            new UpdateOrganizationRequest(null, null, null, new StudioContactBody("050-2345678", null, null, null)));
+            new { contact = new { phone = "050-2345678", whatsapp = (string?)null, email = (string?)null, address = (string?)null } });
 
         response.StatusCode.Should().Be(HttpStatusCode.Forbidden);
         await api.Organizations.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default!, default, default);
+    }
+
+    [Theory]
+    [InlineData("""{"contact":{}}""", "contact.phone.required")]
+    [InlineData("""{"contact":{"phone":null,"whatsapp":null,"email":null}}""", "contact.address.required")]
+    [InlineData("""{"contact":{"phone":null,"email":null,"address":null}}""", "contact.whatsapp.required")]
+    [InlineData("""{"contact":{"phone":5,"whatsapp":null,"email":null,"address":null}}""", "contact.phone.invalid")]
+    public async Task Update_AContactWithoutEveryKey_Is400(string json, string code)
+    {
+        GivenMember(MembershipRole.Owner, OrganizationStatus.Active);
+
+        var response = await SendJsonAsync(HttpMethod.Patch, $"/api/v1/organizations/{StudioId}", json);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        using var body = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+        body.RootElement.GetProperty("code").GetString().Should().Be(code);
+        await api.Organizations.DidNotReceiveWithAnyArgs().UpdateAsync(default!, default!, default, default);
+    }
+
+    [Fact]
+    public async Task Update_ANullContact_LeavesTheContactAlone()
+    {
+        GivenMember(MembershipRole.Owner, OrganizationStatus.Active);
+        api.Organizations.UpdateAsync(Arg.Any<TenantContext>(), Arg.Any<OrganizationChanges>(), Arg.Any<long?>(), Arg.Any<CancellationToken>())
+            .Returns(Studio with { Version = 8 });
+
+        var response = await SendJsonAsync(HttpMethod.Patch, $"/api/v1/organizations/{StudioId}", """{"displayName":"נשימה","contact":null}""");
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        await api.Organizations.Received(1).UpdateAsync(Arg.Any<TenantContext>(), new OrganizationChanges("נשימה", null, null), null, Arg.Any<CancellationToken>());
     }
 
     [Theory]
@@ -199,6 +229,13 @@ public sealed class OrganizationEndpointTests : IDisposable
     private void GivenMember(MembershipRole role, OrganizationStatus organizationStatus) =>
         api.Memberships.FindAsync(AccountId, StudioId, Arg.Any<CancellationToken>())
             .Returns(new MembershipSnapshot(MembershipId, role, MembershipStatus.Active, organizationStatus));
+
+    private async Task<HttpResponseMessage> SendJsonAsync(HttpMethod method, string path, string json)
+    {
+        using var request = new HttpRequestMessage(method, path) { Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json") };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", api.CustomerToken());
+        return await api.CreateClient().SendAsync(request);
+    }
 
     private async Task<HttpResponseMessage> SendAsync(HttpMethod method, string path, object? body, string? ifMatch = null)
     {

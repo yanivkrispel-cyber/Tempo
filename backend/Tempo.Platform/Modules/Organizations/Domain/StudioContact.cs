@@ -6,8 +6,8 @@ namespace Tempo.Platform.Modules.Organizations.Domain;
 /// <summary>
 /// How members reach the studio (docs/43 section 3, N-5). Phones (and WhatsApp) are stored in E.164 through the same
 /// libphonenumber rules as people's contacts (Israel by default), the email as people's emails are, the address
-/// trimmed. A change replaces the whole contact: null clears a field, and an empty or whitespace-only string is
-/// refused (400 `contact.&lt;field&gt;.invalid`).
+/// trimmed and on one line; WhatsApp must be a mobile. A change replaces the whole contact: null clears a field, and an
+/// empty or whitespace-only string is refused (400 `contact.&lt;field&gt;.invalid`).
 /// </summary>
 public sealed record StudioContact(string? Phone, string? Whatsapp, string? Email, string? Address)
 {
@@ -59,14 +59,18 @@ public sealed record StudioContact(string? Phone, string? Whatsapp, string? Emai
             return null;
         }
 
+        string stored;
         try
         {
-            return string.IsNullOrWhiteSpace(value) ? throw Invalid(field) : ContactValues.Phone(value);
+            stored = string.IsNullOrWhiteSpace(value) ? throw Invalid(field) : ContactValues.Phone(value);
         }
         catch (DomainRuleViolationException e) when (e.Code != Code(field))
         {
             throw Invalid(field);
         }
+
+        // WhatsApp reaches a mobile; the studio's phone may be a landline.
+        return field == "whatsapp" && !ContactValues.IsMobile(stored) ? throw Invalid(field) : stored;
     }
 
     private static string? ValidEmail(string? value)
@@ -94,8 +98,12 @@ public sealed record StudioContact(string? Phone, string? Whatsapp, string? Emai
         }
 
         var trimmed = value.Trim();
-        return trimmed.Length is > 0 and <= AddressMaxLength ? trimmed : throw Invalid("address");
+        return trimmed.Length is > 0 and <= AddressMaxLength && !trimmed.Any(IsRefused) ? trimmed : throw Invalid("address");
     }
+
+    // One line: no control characters, and no bidi embeddings, overrides or isolates (U+202A to U+202E, U+2066 to
+    // U+2069) that could reorder what members see.
+    private static bool IsRefused(char c) => char.IsControl(c) || c is (>= '\u202A' and <= '\u202E') or (>= '\u2066' and <= '\u2069');
 
     private static string Code(string field) => $"contact.{field}.invalid";
 

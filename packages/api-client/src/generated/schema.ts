@@ -3383,7 +3383,7 @@ export interface components {
             displayName?: string;
             timeZone?: string;
             defaultLocale?: string;
-            /** @description Replaces the whole contact: send all four keys; null clears a field. An empty string is 400, as is any invalid value (`contact.<field>.invalid`). */
+            /** @description Replaces the whole contact: send all four keys; null clears a field. A missing key is 400 `contact.<field>.required`; an empty string or any invalid value is 400 `contact.<field>.invalid`. `contact: null` (or no `contact`) leaves the contact as it is. */
             contact?: components["schemas"]["StudioContact"];
         };
         /** @description docs/43 section 3. Phones are stored in E.164 (libphonenumber, region IL by default). */
@@ -3391,7 +3391,7 @@ export interface components {
             /** @example +972501234567 */
             phone: string | null;
             /**
-             * @description A phone number, E.164.
+             * @description A mobile number (libphonenumber MOBILE or FIXED_LINE_OR_MOBILE), E.164.
              * @example +972501234567
              */
             whatsapp: string | null;

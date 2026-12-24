@@ -4593,7 +4593,7 @@ components:
         defaultLocale: { type: string }
         contact:
           $ref: "#/components/schemas/StudioContact"
-          description: "Replaces the whole contact: send all four keys; null clears a field. An empty string is 400, as is any invalid value (`contact.<field>.invalid`)."
+          description: "Replaces the whole contact: send all four keys; null clears a field. A missing key is 400 `contact.<field>.required`; an empty string or any invalid value is 400 `contact.<field>.invalid`. `contact: null` (or no `contact`) leaves the contact as it is."
 
     StudioContact:
       type: object
@@ -4601,7 +4601,7 @@ components:
       required: [phone, whatsapp, email, address]
       properties:
         phone: { type: [string, "null"], maxLength: 32, examples: ["+972501234567"] }
-        whatsapp: { type: [string, "null"], maxLength: 32, description: "A phone number, E.164.", examples: ["+972501234567"] }
+        whatsapp: { type: [string, "null"], maxLength: 32, description: "A mobile number (libphonenumber MOBILE or FIXED_LINE_OR_MOBILE), E.164.", examples: ["+972501234567"] }
         email: { type: [string, "null"], format: email, maxLength: 254 }
         address: { type: [string, "null"], maxLength: 200, examples: ["הרצל 1, תל אביב"] }
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Microsoft.AspNetCore.Mvc;
 using Tempo.Api.Middleware;
 using Tempo.Api.Tenancy;
@@ -90,7 +91,7 @@ public static class OrganizationEndpoints
                 request.DisplayName,
                 request.TimeZone,
                 request.DefaultLocale,
-                request.Contact is { } contact ? new StudioContact(contact.Phone, contact.Whatsapp, contact.Email, contact.Address) : null),
+                ReadContact(request.Contact)),
             ParseVersion(ifMatch),
             httpContext.RequestAborted);
         return Results.Ok(ToResponse(updated));
@@ -178,6 +179,41 @@ public static class OrganizationEndpoints
             StoredValue.Of(m.Status),
             m.JoinedAt,
             m.Version.ToString(CultureInfo.InvariantCulture));
+
+    /// <summary>
+    /// `UpdateOrganizationRequest.contact` (docs/43 section 3): absent or null leaves the contact alone; otherwise all
+    /// four keys must be there (400 `contact.&lt;field&gt;.required`), each a string or null. The values are checked
+    /// by <see cref="StudioContact.Valid"/>.
+    /// </summary>
+    internal static StudioContact? ReadContact(JsonElement? body)
+    {
+        if (body is not { ValueKind: not JsonValueKind.Null and not JsonValueKind.Undefined } contact)
+        {
+            return null;
+        }
+
+        if (contact.ValueKind != JsonValueKind.Object)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "contact.invalid", "The contact is an object with four fields.", "contact");
+        }
+
+        return new StudioContact(ContactField(contact, "phone"), ContactField(contact, "whatsapp"), ContactField(contact, "email"), ContactField(contact, "address"));
+    }
+
+    private static string? ContactField(JsonElement contact, string name)
+    {
+        if (!contact.TryGetProperty(name, out var value))
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, $"contact.{name}.required", "Send every contact field; null clears one.", $"contact.{name}");
+        }
+
+        return value.ValueKind switch
+        {
+            JsonValueKind.Null => null,
+            JsonValueKind.String => value.GetString(),
+            _ => throw new DomainRuleViolationException(ViolationKind.Validation, $"contact.{name}.invalid", "A contact field is text or null.", $"contact.{name}")
+        };
+    }
 
     /// <summary>The contract's `version` in If-Match; quotes and a weak prefix are tolerated.</summary>
     internal static long? ParseVersion(string? ifMatch)

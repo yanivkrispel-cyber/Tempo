@@ -45,11 +45,15 @@ three. The contract rows are in `contracts/openapi/tempo-api.v1.yaml`, marked `x
 
 - **Data (migration 0046).** Four nullable columns on `organizations.organizations`: `contact_phone`,
   `contact_whatsapp` (both E.164 through libphonenumber, region IL by default), `contact_email` (254), and
-  `contact_address` (200). Checked lengths in the table.
+  `contact_address` (200). Checked lengths in the table. The platform role's table-wide read of
+  `organizations.organizations` (0002) stays as before; no platform code selects the contact columns.
 - **Routes.** `Organization.contact` (`StudioContact`) on `GET /organizations/{id}`, which every member may read
   (`organization.view`); `PATCH /organizations/{id}` takes `contact` and replaces it whole (`organization.settings.manage`,
-  owner and admin). Send all four keys; null clears a field. An empty string or an invalid value is 400
-  `contact.<field>.invalid`.
+  owner and admin). Send all four keys; null clears a field. A missing key is 400 `contact.<field>.required`; an empty
+  string or an invalid value is 400 `contact.<field>.invalid`. `"contact": null` (or no `contact`) leaves the contact
+  as it is. The address is one line: control characters and the bidi controls U+202A to U+202E and U+2066 to U+2069
+  are refused. WhatsApp must be a mobile number (libphonenumber `MOBILE` or `FIXED_LINE_OR_MOBILE`); the phone may be
+  any valid number.
 - **Not on the public studio page** tonight. The member app shows a "יצירת קשר עם הסטודיו" card with `tel:`,
   `https://wa.me/<digits>`, `mailto:` and the address, and hides it when every field is empty.
 
