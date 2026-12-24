@@ -552,3 +552,8 @@
     white-space: normal;
   }
 }
+
+/* Room between the card's explanation and its first field. */
+.contactForm {
+  margin-block-start: 14px;
+}

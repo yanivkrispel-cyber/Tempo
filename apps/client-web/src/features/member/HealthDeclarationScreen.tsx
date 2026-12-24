@@ -1,7 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { errorMessage, hasCode } from "../../api/errors";
-import { activeMemberships, useAccount } from "../../account/account";
 import {
   allAnswered,
   Banner,
@@ -30,7 +29,7 @@ import {
 } from "./health";
 import { healthConfirmation, healthNotice, healthNoticeTitle, healthYesHint } from "./healthCopy";
 import styles from "./member.module.css";
-import { useStudioTimeZone } from "./studio";
+import { useStudioMembership, useStudioTimeZone } from "./studio";
 import { studioDate } from "./studioTime";
 
 /**
@@ -38,7 +37,7 @@ import { studioDate } from "./studioTime";
  * to sign, renew when it expired, or sign again.
  */
 export function HealthDeclarationScreen() {
-  const studio = activeMemberships(useAccount())[0];
+  const studio = useStudioMembership();
   const declaration = useMyHealthDeclaration(studio?.organization.id);
   const navigate = useNavigate();
   const location = useLocation();

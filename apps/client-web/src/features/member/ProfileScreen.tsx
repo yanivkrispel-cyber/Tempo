@@ -16,12 +16,13 @@ import { InstallAppRow } from "./InstallApp";
 import { MyDetailsDialog } from "./MyDetailsDialog";
 import { PassesCard } from "./Passes";
 import { rememberedPassCount } from "./passCount";
-import { useMyPasses } from "./studio";
+import { useMyPasses, useStudioMembership, useStudioRecord } from "./studio";
 import { BuddiesCard } from "./BuddiesCard";
 import { ReferralCard } from "./ReferralCard";
 import { useMyProfile, useUploadPicture } from "./experience";
 import { goalText, useMyProgress } from "./progress";
 import styles from "./member.module.css";
+import { StudioContactCard } from "./StudioContactCard";
 import { StudioNotices } from "./StudioNotices";
 
 export function ProfileScreen() {
@@ -36,7 +37,7 @@ export function ProfileScreen() {
   const [reading, setReading] = useState<LegalDocumentId | null>(null);
   const soon = () => toast.show({ message: "האפשרות הזו תגיע בקרוב" });
   const studios = activeMemberships(me);
-  const studio = studios[0];
+  const studio = useStudioMembership();
   const studioProfile = useStudioProfile(studio?.organization.id);
   const progress = useMyProgress(studio?.organization.id);
   const health = useMyHealthDeclaration(studio?.organization.id);
@@ -46,6 +47,9 @@ export function ProfileScreen() {
   // A device that never showed this studio's passes can't size their card ahead, so what sits below it waits for
   // them instead of jumping when they load (board #537, O2).
   const holdBelow = !!studio && passes.isPending && rememberedPassCount(studio.organization.id) === null;
+  // Whether there is a contact card is known only from the studio's record, so what sits below it waits too.
+  const record = useStudioRecord(studio?.organization.id);
+  const holdAside = holdBelow || (!!studio && record.isPending);
 
   const name = nameOf(me);
   return (
@@ -113,7 +117,7 @@ export function ProfileScreen() {
         </div>
       )}
 
-      {!holdBelow && (
+      {!holdAside && (
         <div className={styles.aside}>
           <Card as="section" small className={styles.studio} aria-label="הסטודיו שלך">
             {studio ? (
@@ -138,6 +142,8 @@ export function ProfileScreen() {
               </div>
             )}
           </Card>
+
+          <StudioContactCard contact={record.data?.contact} />
 
           <Card as="section" tone="cream" className={styles.settings} aria-labelledby="notifications">
             <h2 id="notifications" className={`tp-label tp-muted ${styles.settingsTitle}`}>

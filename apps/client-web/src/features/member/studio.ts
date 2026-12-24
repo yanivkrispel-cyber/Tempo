@@ -34,6 +34,13 @@ export function useStudio(): Studio | null {
   return pickStudio(activeMemberships(useAccount()), useStudioPath(), useChosenStudio());
 }
 
+/** The member's own membership in `useStudio`'s studio, for what the studio alone does not say (the role, the plan). */
+export function useStudioMembership(): MyMembership | undefined {
+  const memberships = activeMemberships(useAccount());
+  const studio = useStudio();
+  return memberships.find((membership) => membership.organization.id === studio?.id);
+}
+
 /** `useStudio` outside React: the studio of a studio's own app (`path`), else the chosen one, else the first. */
 export function pickStudio(memberships: MyMembership[], path: string | null, chosen: string | null): Studio | null {
   const studio = path
@@ -88,6 +95,19 @@ export function useStudioTimeZone(organizationId: string): string {
   });
   return query.data?.timeZone ?? fromSession ?? defaultTimeZone;
 }
+
+/** The studio's record, which `/me/home` leaves in the cache. One try only: the profile waits for it (its contact). */
+export function useStudioRecord(organizationId: string | undefined) {
+  return useQuery({ ...studioRecordQuery(useApi(), organizationId ?? ""), enabled: organizationId !== undefined });
+}
+
+export const studioRecordQuery = (api: TempoClient, organizationId: string) =>
+  queryOptions({
+    queryKey: studioKeys.organization(organizationId),
+    queryFn: () => unwrap(api.GET("/api/v1/organizations/{organizationId}", org(organizationId))),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
 
 /** The studio's time zone, the current moment and today's date in the studio. */
 export function useStudioClock(organizationId: string): { timeZone: string; now: Date; today: IsoDate } {

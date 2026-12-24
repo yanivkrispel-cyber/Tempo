@@ -704,3 +704,20 @@
 .bookedActions > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* How to reach the studio: a long address or email wraps instead of pushing the page wider. */
+.contactRow {
+  padding-block: 8px;
+}
+.contactValue {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: end;
+}
+.contactRow + .contactRow {
+  border-top: 1px solid var(--line);
+}
+.contactLink {
+  color: var(--brand-ink);
+  font-weight: 600;
+}

@@ -9,6 +9,7 @@ import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useStudio } from "../console/studio";
 import { BookingPolicyCard } from "./BookingPolicyCard";
 import { BrandCard } from "./BrandCard";
+import { ContactCard } from "./ContactCard";
 import { InstallAppCard } from "./InstallAppCard";
 import { NotificationSettingsCard } from "./NotificationSettingsCard";
 import { PlanCard } from "./PlanCard";
@@ -27,8 +28,9 @@ const locales = [
 const timeZones = [{ value: "Asia/Jerusalem", label: "ישראל (Asia/Jerusalem)" }];
 
 /**
- * `/o/:slug/settings`: the studio's name, language and time zone (GET and PATCH /organizations/{id}), its brand for
- * members (WL3), its public page (MO2), the health gate of its booking policy, its notification settings, the words of its notifications, its tags and its plan.
+ * `/o/:slug/settings`: the studio's name, language and time zone (GET and PATCH /organizations/{id}), how members
+ * reach it (docs/43), its brand for members (WL3), its public page (MO2), the health gate of its booking policy, its
+ * notification settings, the words of its notifications, its tags and its plan.
  */
 export function SettingsPage() {
   const api = useApi();
@@ -50,10 +52,18 @@ export function SettingsPage() {
       ) : !organization.data ? (
         <Skeleton height={260} />
       ) : (
-        // Keyed by version: after a save the form starts again from what the API returned.
-        <SettingsForm key={organization.data.version} organization={organization.data} />
+        // Keyed by its own values: after a save the form starts again from what the API returned, and a save of the
+        // contact below, which changes the version too, leaves what is typed here alone.
+        <SettingsForm
+          key={[organization.data.displayName, organization.data.defaultLocale, organization.data.timeZone].join("|")}
+          organization={organization.data}
+        />
       ),
     },
+    // With no studio to show, the card above says why.
+    ...(organization.data
+      ? [{ id: "settings-contact", label: "יצירת קשר", card: <ContactCard organization={organization.data} /> }]
+      : []),
     { id: "settings-brand", label: "מיתוג", card: <BrandCard /> },
     { id: "settings-public", label: "עמוד ציבורי", card: <PublicPageCard /> },
     { id: "settings-booking", label: "הרשמה לשיעורים", card: <BookingPolicyCard /> },

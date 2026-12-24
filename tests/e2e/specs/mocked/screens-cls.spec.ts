@@ -40,7 +40,8 @@ const screens: Screen[] = [
     app: "client-web",
     name: "member/profile",
     path: "/profile",
-    reads: ["/me/profile", "/me/passes", "/me/progress", "/me/health-declaration", "/me/buddies", "/me/share-link"],
+    // The studio record too ("" is GET /organizations/{id}): the profile shows its contact (docs/43 section 3).
+    reads: ["/me/profile", "/me/passes", "/me/progress", "/me/health-declaration", "/me/buddies", "/me/share-link", ""],
   },
   { app: "client-web", name: "member/inbox", path: "/inbox", reads: ["/me/notifications"] },
   { app: "admin-web", name: "console/schedule", path: `/o/${mockedSlug}/schedule`, reads: ["/sessions"] },
