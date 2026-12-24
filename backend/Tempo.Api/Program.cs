@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using Amazon.S3;
 using Amazon.Lambda.AspNetCoreServer.Hosting;
 using Serilog;
@@ -8,6 +9,7 @@ using Tempo.Api.Endpoints;
 using Tempo.Platform.Modules.Media;
 using Tempo.Api.Middleware;
 using Amazon.SQS;
+using Microsoft.AspNetCore.ResponseCompression;
 using Tempo.Api.Notifications;
 using Tempo.Platform.Modules.Notifications.Application;
 using Tempo.Platform.BuildingBlocks.Diagnostics;
@@ -50,6 +52,15 @@ try
         ? new S3MediaStore(new AmazonS3Client(), bucket)
         : new UnavailableMediaStore());
     builder.Services.AddCognitoAuthentication(builder.Configuration);
+    // #683 (board #708 K4): JSON answers are gzipped when the caller accepts it; a past-bookings page was 24.8 KB, more
+    // than TCP's first flight. Gzip only, since the Lambda adapter base64-encodes a gzip body for API Gateway. Over HTTPS
+    // too: every protected answer needs a bearer token the browser never adds by itself, so BREACH has no way in.
+    builder.Services.AddResponseCompression(options =>
+    {
+        options.EnableForHttps = true;
+        options.Providers.Add<GzipCompressionProvider>();
+    });
+    builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 
     var app = builder.Build();
     var hostBuilt = DateTimeOffset.UtcNow;
@@ -68,6 +79,7 @@ try
     // endpoint and matcher building shows as `request.routing` (P-1).
     app.UseRouting();
     app.Use(ColdStartMiddleware.MarkAfterRouting);
+    app.UseResponseCompression();
     app.UseMiddleware<CorrelationIdMiddleware>();
     app.UseMiddleware<NoStoreByDefaultMiddleware>();
     app.UseMediaLinks();
