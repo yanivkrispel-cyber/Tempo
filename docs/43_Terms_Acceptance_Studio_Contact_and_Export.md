@@ -22,12 +22,15 @@ three. The contract rows are in `contracts/openapi/tempo-api.v1.yaml`, marked `x
 - **Data (migration 0045).** `identity.terms_acceptances (user_account_id, version, accepted_at)`, primary key
   `(user_account_id, version)`, `ON DELETE CASCADE` from `identity.user_accounts`. No IP address and no user agent
   (data minimisation). Row-level security as in 0040: the app role sees and inserts only the caller's own rows, and
-  never updates or deletes one. The owner's read goes through a `SECURITY DEFINER` function that returns
-  `accepted_at` only for accounts with a membership in the caller's studio.
+  never updates or deletes one. Staff read a person's acceptances through the `SECURITY DEFINER` function
+  `identity.terms_acceptances_of_person(person_id)`, which reads the tenant from `app.organization_id` and follows only
+  that person's own login link (`people.people.user_account_id` in the current studio). A person of another studio,
+  or one without a login, returns nothing. The acceptance belongs to the login, so a studio can see that a member
+  accepted before joining it (through another studio): a small, accepted disclosure of a time, not of the studio.
 - **Routes.** `Me.terms` (`TermsStatus`: `currentVersion`, `accepted`, `acceptedAt`) on `POST /session` and
   `GET /me`; `POST /me/terms/accept` with the exact current version (409 `terms.version_mismatch` otherwise, the same
   version twice is a 200 no-op). The person view (`PersonDetail.termsAcceptedAt`) shows the owner when the person's
-  login accepted the current version. The audit records `terms.accepted` with the version, no other content.
+  login accepted the current version; staff with `people.view` see it (owner, admin and staff). The audit records `terms.accepted` with the version, no other content.
 - **The gate is the apps' job.** The API does not refuse other routes before acceptance: one place to change it, and
   no lock-out if the config is wrong. The apps open nothing but the terms screen, sign-out and the two documents until
   `terms.accepted` is true.
@@ -45,13 +48,15 @@ three. The contract rows are in `contracts/openapi/tempo-api.v1.yaml`, marked `x
   `contact_address` (200). Checked lengths in the table.
 - **Routes.** `Organization.contact` (`StudioContact`) on `GET /organizations/{id}`, which every member may read
   (`organization.view`); `PATCH /organizations/{id}` takes `contact` and replaces it whole (`organization.settings.manage`,
-  owner and admin). A null or empty field clears it. 400 `contact.<field>.invalid`.
+  owner and admin). Send all four keys; null clears a field. An empty string or an invalid value is 400
+  `contact.<field>.invalid`.
 - **Not on the public studio page** tonight. The member app shows a "יצירת קשר עם הסטודיו" card with `tel:`,
   `https://wa.me/<digits>`, `mailto:` and the address, and hides it when every field is empty.
 
 ## 4. The whole-studio export (N-6)
 
-docs/41 sections 2 to 5 as proposed, with Kris's section 7 answered by the defaults:
+docs/41 sections 2 to 4 as proposed, section 5 with one change (delivery, below), and Kris's section 7 answered by the
+defaults:
 
 1. The file list of docs/41 section 2: `people.csv`, `notes.csv`, `passes.csv`, `products.csv`, `classes.csv`,
    `sessions.csv`, `bookings.csv`, `README.txt` (Hebrew). Health declarations, audit logs, tokens, sign-in identifiers,
@@ -61,14 +66,19 @@ docs/41 sections 2 to 5 as proposed, with Kris's section 7 answered by the defau
 3. Not a hard condition of removal; the removal runbook gets "offer the export first" as a step.
 4. The pilot terms' wording on the export goes to the lawyer.
 
-- **One consistent read:** a single repeatable-read, read-only transaction on the platform role. The platform role's
-  grants stay read-only (0044); any extra read it needs is listed in the migration or a `SECURITY DEFINER` function, with
-  its reason.
+- **One consistent read, inside one studio:** a single repeatable-read, read-only transaction as the **application
+  role scoped to the target studio** (`app.organization_id`), so the tenant policies of every table keep the export
+  inside that studio. The platform role gains no read: SR-16 (0044) removed its reads of names, contacts, consents,
+  tags, notes and products on purpose, and its policies are `USING (true)`, so any grant there would be cross-tenant.
+  Where a table's app policy needs more than the tenant (a membership of the caller), one narrow `SECURITY DEFINER`
+  function per file filters by `app.organization_id`, each with its reason in the migration.
 - **CSV:** UTF-8 with a BOM, RFC 4180 quoting, and one writer that prefixes `'` to a cell starting with `=`, `+`, `-`,
   `@`, a tab or a carriage return (docs/34 section 6). Numbers and dates are written from typed columns, so a real
   negative balance is not escaped.
-- **Delivery:** the zip streams back in the response and is never stored ($0, ADR-0021). The audit records
-  `organization.exported` with the row counts only.
+- **Delivery (a change from docs/41 section 5):** the zip streams back to the operator in the response and Tempo never
+  stores it ($0, ADR-0021). The operator sends it only to the studio owner's email on record and deletes the local copy
+  within 24 hours; the removal runbook says so. A short-lived link to the owner is the later step with the owner's
+  button. The audit records `organization.exported` with the row counts only.
 - **Tests:** the writer with every leading character, Hebrew, commas, quotes and line breaks; an integration test with
   two studios where the export of one holds nothing of the other; a live check on an `e2e-n26-` studio on dev.
 
@@ -79,6 +89,7 @@ Added to `docs/legal/questions-for-lawyer.md`:
 - Is a record of account, version and time enough proof of acceptance, without an IP address?
 - When a member deletes their login, may the record of their acceptance go with it, or must it be kept?
 - May a studio receive its members' declarations in a whole-studio export (docs/41 section 6)? Until answered, no.
+- Is it enough that the operator sends the export file to the owner's email on record and deletes the copy within a day?
 
 ## 6. Steps
 

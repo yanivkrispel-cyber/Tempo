@@ -3169,7 +3169,10 @@ export interface paths {
          *     Every text cell goes through one writer: a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage
          *     return gets a leading `'`, and quoting follows RFC 4180. Rows are linked by a per-export row id, never by
          *     Tempo's internal ids. Health declarations, audit logs, tokens, sign-in identifiers and pictures are left out.
-         *     The zip streams back in the response and is not stored. The audit records `organization.exported` with the
+         *     The read runs as the application role scoped to that one studio, so tenant row-level security keeps it inside
+         *     the studio; the platform role gains no read (SR-16 stays). The zip streams back in the response and is not
+         *     stored by Tempo. The operator sends it only to the owner's email on record and deletes the local copy within 24
+         *     hours (docs/43 section 4, a change from docs/41 section 5). The audit records `organization.exported` with the
          *     row counts, never the content. Operators only; a sign-in older than the step-up window is 401.
          */
         post: operations["platformExportOrganization"];
@@ -3380,7 +3383,7 @@ export interface components {
             displayName?: string;
             timeZone?: string;
             defaultLocale?: string;
-            /** @description Replaces the whole contact. A null or empty field clears it. 400 `contact.<field>.invalid`. */
+            /** @description Replaces the whole contact: send all four keys; null clears a field. An empty string is 400, as is any invalid value (`contact.<field>.invalid`). */
             contact?: components["schemas"]["StudioContact"];
         };
         /** @description docs/43 section 3. Phones are stored in E.164 (libphonenumber, region IL by default). */
@@ -3408,6 +3411,11 @@ export interface components {
              * @description When the caller accepted `currentVersion`.
              */
             acceptedAt: string | null;
+        };
+        TermsAcceptance: {
+            version: string;
+            /** Format: date-time */
+            acceptedAt: string;
         };
         AcceptTermsRequest: {
             version: string;
@@ -3698,7 +3706,7 @@ export interface components {
             relationships: components["schemas"]["Relationship"][];
             /**
              * Format: date-time
-             * @description docs/43 section 2: when the person's login accepted the current terms version; null without a login or an acceptance.
+             * @description docs/43 section 2: when the person's login accepted the current terms version; null without a login or an acceptance. Shown to staff with `people.view`. The acceptance belongs to the login, so it may predate the person's joining this studio.
              */
             termsAcceptedAt?: string | null;
         };
@@ -3838,6 +3846,8 @@ export interface components {
             healthDeclarations?: components["schemas"]["ExportHealthDeclaration"][];
             /** @description The person's buddies (docs/33 section 4), oldest link first. */
             buddies?: components["schemas"]["Buddy"][];
+            /** @description docs/43 section 2: every terms version the person's login accepted, oldest first; empty without a login. */
+            termsAcceptances?: components["schemas"]["TermsAcceptance"][];
             /** @description True when answers and names are null; `healthAnswersWithheldReason` says why. */
             healthAnswersWithheld?: boolean;
             /** @description The names of the person's tags (docs/34 section 9). */
@@ -6655,7 +6665,15 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            404: components["responses"]["NotFound"];
+            /** @description `account.not_provisioned`: call `POST /api/v1/session` first. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description `terms.version_mismatch`: `version` is not the current version. */
             409: {
                 headers: {

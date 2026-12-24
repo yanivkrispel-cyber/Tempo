@@ -520,7 +520,11 @@ paths:
               schema: { $ref: "#/components/schemas/TermsStatus" }
         "400": { $ref: "#/components/responses/BadRequest" }
         "401": { $ref: "#/components/responses/Unauthorized" }
-        "404": { $ref: "#/components/responses/NotFound" }
+        "404":
+          description: "`account.not_provisioned`: call `POST /api/v1/session` first."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
         "409":
           description: "`terms.version_mismatch`: `version` is not the current version."
           content:
@@ -4116,7 +4120,10 @@ paths:
         Every text cell goes through one writer: a cell that starts with `=`, `+`, `-`, `@`, a tab or a carriage
         return gets a leading `'`, and quoting follows RFC 4180. Rows are linked by a per-export row id, never by
         Tempo's internal ids. Health declarations, audit logs, tokens, sign-in identifiers and pictures are left out.
-        The zip streams back in the response and is not stored. The audit records `organization.exported` with the
+        The read runs as the application role scoped to that one studio, so tenant row-level security keeps it inside
+        the studio; the platform role gains no read (SR-16 stays). The zip streams back in the response and is not
+        stored by Tempo. The operator sends it only to the owner's email on record and deletes the local copy within 24
+        hours (docs/43 section 4, a change from docs/41 section 5). The audit records `organization.exported` with the
         row counts, never the content. Operators only; a sign-in older than the step-up window is 401.
       security:
         - operatorToken: []
@@ -4586,7 +4593,7 @@ components:
         defaultLocale: { type: string }
         contact:
           $ref: "#/components/schemas/StudioContact"
-          description: "Replaces the whole contact. A null or empty field clears it. 400 `contact.<field>.invalid`."
+          description: "Replaces the whole contact: send all four keys; null clears a field. An empty string is 400, as is any invalid value (`contact.<field>.invalid`)."
 
     StudioContact:
       type: object
@@ -4606,6 +4613,13 @@ components:
         currentVersion: { type: string, examples: [2026-12-draft-1] }
         accepted: { type: boolean, description: The caller accepted `currentVersion`. }
         acceptedAt: { type: [string, "null"], format: date-time, description: When the caller accepted `currentVersion`. }
+
+    TermsAcceptance:
+      type: object
+      required: [version, acceptedAt]
+      properties:
+        version: { type: string }
+        acceptedAt: { type: string, format: date-time }
 
     AcceptTermsRequest:
       type: object
@@ -4987,7 +5001,7 @@ components:
             termsAcceptedAt:
               type: [string, "null"]
               format: date-time
-              description: "docs/43 section 2: when the person's login accepted the current terms version; null without a login or an acceptance."
+              description: "docs/43 section 2: when the person's login accepted the current terms version; null without a login or an acceptance. Shown to staff with `people.view`. The acceptance belongs to the login, so it may predate the person's joining this studio."
 
     PersonPage:
       type: object
@@ -5165,6 +5179,10 @@ components:
           type: array
           description: The person's buddies (docs/33 section 4), oldest link first.
           items: { $ref: "#/components/schemas/Buddy" }
+        termsAcceptances:
+          type: array
+          description: "docs/43 section 2: every terms version the person's login accepted, oldest first; empty without a login."
+          items: { $ref: "#/components/schemas/TermsAcceptance" }
         healthAnswersWithheld:
           type: boolean
           description: True when answers and names are null; `healthAnswersWithheldReason` says why.
