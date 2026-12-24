@@ -12,6 +12,7 @@ import {
   type User,
 } from "../../support/accounts";
 import { adminUrl, clientUrl, e2eRoot } from "../../support/env";
+import { brandedSignIn, brandedSignUp, ddmmyyyy, goTo, hostedSignUp } from "../../support/rehearsal";
 import { measureFit, openScreen, SCREENS, settle, type Screen } from "../../support/screens";
 import { studioDay } from "../../support/studio";
 
@@ -58,7 +59,6 @@ let memberPage: Page;
 let joinLink = "";
 
 const admin = (path: string) => `${adminUrl}/o/${slug}${path}`;
-const ddmmyyyy = (iso: string) => `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}`;
 
 /** A full-page picture; `fullPage: false` for a form being filled (a full-page shot resizes the viewport). */
 async function shot(page: Page, name: string, fullPage = true) {
@@ -98,66 +98,6 @@ async function kit(page: Page, step: string, words: string[], shownOnlyWhen: Rec
   }
 }
 
-/** A click on the console's menu, as a person goes from screen to screen (the drawer on a narrow screen). */
-async function goTo(page: Page, label: string, heading: string | RegExp) {
-  const link = page.getByRole("navigation", { name: "ניהול הסטודיו" }).getByRole("link", { name: label, exact: true });
-  // On a phone the menu is a drawer, and the last one may still be closing: open it when the link is not usable.
-  const clicked = await link
-    .click({ timeout: 2_000 })
-    .then(() => true)
-    .catch(() => false);
-  if (!clicked) {
-    await page.getByRole("button", { name: "התפריט של הסטודיו" }).click();
-    await link.click();
-  }
-  await expect(page.getByRole("heading", { level: 1, name: heading })).toBeVisible();
-  await settle(page);
-}
-
-/** The Hosted UI's sign-up form, from wherever the app sent the page (its sign-in form links to it). */
-async function hostedSignUp(page: Page, user: User): Promise<string> {
-  await page.waitForURL((url) => url.hostname.endsWith(".amazoncognito.com"), { timeout: 30_000 });
-  if (!page.url().includes("/signup"))
-    await page
-      .getByRole("link", { name: /sign up/i })
-      .first()
-      .click();
-  await page.waitForURL((url) => url.pathname.includes("/signup"));
-  const form = page
-    .locator("form")
-    .filter({ has: page.locator('input[name="password"]:visible') })
-    .first();
-  await form.locator('input[name="username"], input[name="email"]').first().fill(user.email);
-  await form.locator('input[name="password"]').fill(user.password);
-  await shot(page, `signup-form-${user.email.includes("owner") ? "owner" : "member"}`);
-  await form.locator('[name="signUpButton"], button[type="submit"], input[type="submit"]').first().click();
-  await page.waitForLoadState("load");
-  await page.waitForTimeout(1500);
-  return page.url();
-}
-
-/**
- * The member app's own sign-up (WL5): email and password, then the code screen. Returns null when the code screen
- * opened, or the text the form showed instead (a refusal).
- */
-async function brandedSignUp(page: Page, user: User): Promise<string | null> {
-  const heading = page.getByRole("heading", { name: "הרשמה", exact: true });
-  const fromSignIn = page.getByText("אין לכם חשבון? להרשמה", { exact: true });
-  await expect(heading.or(fromSignIn)).toBeVisible({ timeout: 20_000 });
-  if (!(await heading.isVisible())) await fromSignIn.click();
-  await expect(heading).toBeVisible();
-  await page.getByRole("textbox", { name: "אימייל" }).fill(user.email);
-  await page.locator('input[type="password"]').fill(user.password);
-  await page.getByRole("button", { name: "יצירת חשבון" }).click();
-  const codeScreen = page.getByRole("heading", { name: "אימות האימייל" });
-  const shown = await codeScreen
-    .waitFor({ timeout: 15_000 })
-    .then(() => true)
-    .catch(() => false);
-  if (shown) return null;
-  return (await page.locator("form").first().innerText()).replace(/\s+/g, " ").slice(0, 300);
-}
-
 test.beforeAll(async ({ browser }) => {
   poolId = userPoolId();
   test.skip(!poolId || !process.env.E2E_API_URL, "The dev user pool or API is not resolved: sign in to AWS first.");
@@ -183,7 +123,7 @@ test("O2-2 a. sign-up and a new studio (before everything)", async () => {
   await kit(ownerPage, "sign-up", ["הרשמה", "התחברות"]);
   await shot(ownerPage, "owner-login");
   await ownerPage.getByRole("button", { name: "הרשמה", exact: true }).click();
-  const after = await hostedSignUp(ownerPage, owner);
+  const after = await hostedSignUp(ownerPage, owner, () => shot(ownerPage, "signup-form-owner"));
   await shot(ownerPage, "owner-signup-sent");
   notes.push(`owner sign-up ended on ${new URL(after).pathname}`);
   confirmSignUp(poolId, owner);
@@ -337,23 +277,7 @@ test("O2-3 a. the member: the join link, a refused stranger, the sign-up, joinin
   await shot(memberPage, "member-signup-code-screen");
   confirmSignUp(poolId, member);
   // The member signs in on the app's own form, as after typing the emailed code: email, then the password.
-  await memberPage.goto(`${clientUrl}/login`);
-  await memberPage.getByRole("textbox", { name: "אימייל" }).fill(member.email);
-  await memberPage.getByRole("button", { name: "המשך", exact: true }).click();
-  const withPassword = memberPage.getByRole("button", { name: "כניסה עם סיסמה" });
-  const passwordHeading = memberPage.getByRole("heading", { name: "הסיסמה שלכם" });
-  await expect(withPassword.or(passwordHeading)).toBeVisible({ timeout: 20_000 });
-  if (await withPassword.isVisible()) await withPassword.click();
-  await memberPage.locator('input[type="password"]').fill(member.password);
-  await memberPage.getByRole("button", { name: "כניסה", exact: true }).click();
-  // The app then offers a passkey for next time; a member can skip it.
-  const passkeyOffer = memberPage.getByRole("heading", { name: "בפעם הבאה, בלי סיסמה" });
-  await passkeyOffer.waitFor({ timeout: 15_000 }).catch(() => undefined);
-  if (await passkeyOffer.isVisible()) {
-    await shot(memberPage, "member-passkey-offer");
-    await memberPage.getByRole("button", { name: "לא עכשיו", exact: true }).click();
-  }
-  await memberPage.waitForURL((url) => !url.pathname.startsWith("/login"), { timeout: 30_000 });
+  await brandedSignIn(memberPage, member, () => shot(memberPage, "member-passkey-offer"));
   await acceptTerms(memberPage);
   if (!memberPage.url().includes("/join")) await memberPage.goto(`${clientUrl}/join#${code}`);
   await settle(memberPage);
