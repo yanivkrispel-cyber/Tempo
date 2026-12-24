@@ -1,5 +1,6 @@
 import { devices, expect, test } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
+import { faintTexts } from "../../support/contrast";
 import { memberAccount, origins, serveApp } from "../../support/mocked-console";
 import { mockedData, type MockedPath } from "../../support/mocked-data";
 
@@ -46,6 +47,8 @@ for (const [name, path] of screens)
     await page.goto(`${origins["client-web"]}${path}`);
     await expect(page.locator("main h1, main h2").first()).toBeVisible();
     await expectNoSeriousA11yViolations(page, testInfo, `client-web ${name}`);
+    // White on taupe is the reference image's own pair, kept as it is by the owner's choice (design-system.md).
+    expect(await faintTexts(page, ".tp-card--base"), "every text is readable on what is really behind it").toEqual([]);
     expect(errors, "no script error on the screen").toEqual([]);
     expect([...unknown], "every read the screen makes has a made-up answer").toEqual([]);
     await context.close();

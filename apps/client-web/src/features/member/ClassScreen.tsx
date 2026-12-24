@@ -203,7 +203,7 @@ function StudioClass({ studio, sessionId }: { studio: Studio; sessionId: string 
         </div>
         <div className="tp-hero__body">
           <div className="tp-hero__text">
-            <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.92 }}>{whenText(session, timeZone, today)}</span>
+            <span style={{ fontSize: 14, fontWeight: 600 }}>{whenText(session, timeZone, today)}</span>
             <h1 id="class-title" ref={title} tabIndex={-1} className="tp-hero__title">
               <bdi>{session.classType.name}</bdi>
             </h1>

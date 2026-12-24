@@ -357,6 +357,8 @@
 }
 .heroPanelText .tp-caption,
 .heroPanelText :global(.tp-caption) {
+  /* The glass takes the photo's tone behind it, and muted ink falls under 4.5:1 there. */
+  color: var(--ink);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

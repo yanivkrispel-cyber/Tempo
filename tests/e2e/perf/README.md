@@ -25,6 +25,9 @@ the first visit's totals (#683; Today's layout shift is #682).
 The "after" of board #686 is `after-2026-12-10.json`, on `main` `0e93b32` (#682's fix deployed), from Kris's machine
 with the warm-up below: Today's CLS 0.002 with the live card in 2 of 3 runs, `member/bookings` back to 2,348 ms.
 
+The "after" of board #708 is `after-2026-12-24.json`, on `main` `359ce6d`, from Kris's machine: no layout shift left
+(#701). The home's LCP waits for its one read since then, about 260 ms later than on 2026-12-10.
+
 From board #686 on (#683), `screens-perf.mjs` first visits every screen once, unthrottled and unmeasured, so the
 measured runs meet warm functions and an awake database (`PERF_WARM=0` skips it). `apiDone` leaves out the studio's
 `manifest.webmanifest`, which no screen waits for; `apiDoneWithManifest` is the old measure, the one the files before
