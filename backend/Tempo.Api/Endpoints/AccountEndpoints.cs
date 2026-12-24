@@ -32,6 +32,10 @@ public static class AccountEndpoints
             .WithName("updateMe")
             .Produces<MeResponse>();
 
+        account.MapPost("/me/terms/accept", AcceptTermsAsync)
+            .WithName("acceptTerms")
+            .Produces<TermsStatusResponse>();
+
         account.MapDelete("/me", DeleteMeAsync)
             .WithName("deleteMe")
             .Produces(StatusCodes.Status204NoContent);
@@ -39,7 +43,7 @@ public static class AccountEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> StartSessionAsync(HttpContext httpContext, IAccountService accounts, IMembershipDirectory memberships)
+    private static async Task<IResult> StartSessionAsync(HttpContext httpContext, IAccountService accounts, IMembershipDirectory memberships, ITermsService terms)
     {
         var signIn = SignInOf(httpContext);
         if (signIn is null)
@@ -48,11 +52,11 @@ public static class AccountEndpoints
         }
 
         var account = await accounts.StartSessionAsync(signIn, httpContext.RequestAborted);
-        return Results.Ok(await MeAsync(account, memberships, httpContext.RequestAborted));
+        return Results.Ok(await MeAsync(account, memberships, terms, httpContext.RequestAborted));
     }
 
     /// <summary>The one route a disabled account may still call (docs/26 section 2.4).</summary>
-    private static async Task<IResult> GetMeAsync(HttpContext httpContext, IAccountService accounts, IMembershipDirectory memberships)
+    private static async Task<IResult> GetMeAsync(HttpContext httpContext, IAccountService accounts, IMembershipDirectory memberships, ITermsService terms)
     {
         var signIn = SignInOf(httpContext);
         if (signIn is null)
@@ -63,7 +67,7 @@ public static class AccountEndpoints
         var account = await accounts.FindAsync(signIn.Issuer, signIn.Subject, httpContext.RequestAborted);
         return account is null
             ? Problems.Result(httpContext, StatusCodes.Status404NotFound, "account.not_provisioned", "Start a session first.")
-            : Results.Ok(await MeAsync(account, memberships, httpContext.RequestAborted));
+            : Results.Ok(await MeAsync(account, memberships, terms, httpContext.RequestAborted));
     }
 
     private static async Task<IResult> UpdateMeAsync(
@@ -71,7 +75,8 @@ public static class AccountEndpoints
         UpdateMeRequest request,
         IAccountDirectory directory,
         IAccountService accounts,
-        IMembershipDirectory memberships)
+        IMembershipDirectory memberships,
+        ITermsService terms)
     {
         var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, directory);
         if (caller is null)
@@ -80,12 +85,32 @@ public static class AccountEndpoints
         }
 
         var account = await accounts.UpdateAsync(caller.UserAccountId, request.DisplayName, request.Locale, httpContext.RequestAborted);
-        return Results.Ok(await MeAsync(account, memberships, httpContext.RequestAborted));
+        return Results.Ok(await MeAsync(account, memberships, terms, httpContext.RequestAborted));
     }
 
-    private static async Task<MeResponse> MeAsync(AccountView account, IMembershipDirectory memberships, CancellationToken cancellationToken)
+    /// <summary>docs/43 section 2: the exact current version, once per account; the same version again is a no-op.</summary>
+    private static async Task<IResult> AcceptTermsAsync(HttpContext httpContext, AcceptTermsRequest request, IAccountDirectory directory, ITermsService terms)
+    {
+        var (caller, problem) = await CallerAccount.ResolveAsync(httpContext, directory);
+        if (caller is null)
+        {
+            return problem!;
+        }
+
+        var state = await terms.AcceptAsync(
+            caller.UserAccountId,
+            request.Version,
+            httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier,
+            httpContext.RequestAborted);
+        return Results.Ok(ToResponse(state));
+    }
+
+    internal static TermsStatusResponse ToResponse(TermsState state) => new(state.CurrentVersion, state.Accepted, state.AcceptedAt);
+
+    private static async Task<MeResponse> MeAsync(AccountView account, IMembershipDirectory memberships, ITermsService terms, CancellationToken cancellationToken)
     {
         var studios = await memberships.ListForAccountAsync(account.Id, cancellationToken);
+        var termsState = await terms.GetAsync(account.Id, cancellationToken);
         return new MeResponse(
             account.Id,
             account.Email,
@@ -93,7 +118,8 @@ public static class AccountEndpoints
             account.DisplayName,
             account.Locale,
             StoredValue.Of(account.Status),
-            [.. studios.Select(ToResponse)]);
+            [.. studios.Select(ToResponse)],
+            ToResponse(termsState));
     }
 
     /// <summary>`MyMembership`: also the answer to accepting an invitation or joining by link.</summary>
