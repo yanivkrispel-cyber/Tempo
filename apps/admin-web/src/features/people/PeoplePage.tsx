@@ -127,8 +127,7 @@ export function PeoplePage() {
               )
             }
           >
-            {studio.can("people.manage") &&
-              "הדרך הקצרה: שולחים למתאמנים קישור הצטרפות אחד. אפשר גם ייבוא מקובץ, או להוסיף אדם אחד."}
+            {firstPeople(studio.can)}
           </EmptyState>
         )
       ) : (
@@ -165,6 +164,14 @@ export function PeoplePage() {
       {adding && <NewPersonDialog onClose={() => setAdding(false)} />}
     </>
   );
+}
+
+/** The ways to fill an empty list, only those the viewer may take. */
+function firstPeople(can: (permission: string) => boolean): string | null {
+  const link = can("members.invite.staff");
+  const ways = [can("people.import") && "לייבא מקובץ", can("people.manage") && "להוסיף אדם אחד"].filter(Boolean);
+  const others = ways.length > 0 && `אפשר ${link ? "גם " : ""}${ways.join(" או ")}.`;
+  return [link && "הדרך הקצרה: שולחים למתאמנים קישור הצטרפות אחד.", others].filter(Boolean).join(" ") || null;
 }
 
 function PersonRow({ person }: { person: Person }) {

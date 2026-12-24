@@ -46,7 +46,7 @@ export function TemplatesPage() {
 }
 
 function Templates({ timeZone }: { timeZone: string }) {
-  const { slug } = useStudio();
+  const { slug, can } = useStudio();
   const today = todayIn(timeZone);
   const templates = useTemplates();
   const [show, setShow] = useState<"current" | "ended">("current");
@@ -99,14 +99,16 @@ function Templates({ timeZone }: { timeZone: string }) {
           icon="calendar"
           title={show === "ended" ? "אין שיעורים קבועים שהסתיימו." : "עוד אין שיעורים קבועים."}
           action={
-            show === "current" ? (
+            show === "current" && can("schedule.manage") ? (
               <ButtonLink to={`/o/${slug}/schedule`} variant="secondary">
                 למערכת השבועית
               </ButtonLink>
             ) : undefined
           }
         >
-          {show === "current" ? "מוסיפים שיעור קבוע מהמערכת השבועית, בכפתור שיעור חדש." : undefined}
+          {show === "current" && can("schedule.manage")
+            ? "מוסיפים שיעור קבוע מהמערכת השבועית, בכפתור שיעור חדש."
+            : undefined}
         </EmptyState>
       ) : (
         <TableScroll label="שיעורים קבועים">

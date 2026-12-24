@@ -4,7 +4,7 @@ import { createMemoryRouter } from "react-router";
 import { describe, expect, it } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
-import { apiStub, sampleMe } from "../../test/api";
+import { apiStub, problem, sampleMe } from "../../test/api";
 import { signedInAuth } from "../../test/auth";
 import { permissionsFor } from "../../test/permissions";
 
@@ -13,7 +13,7 @@ const studio = sampleMe.memberships[0]!;
 const base = `/api/v1/organizations/${studio.organization.id}`;
 const none = { items: [], nextBefore: null };
 
-function open(path: string, role: "owner" | "staff" = "owner") {
+function open(path: string, role: "owner" | "staff" = "owner", more: Record<string, unknown> = {}) {
   const api = apiStub({
     "POST /api/v1/session": {
       ...sampleMe,
@@ -25,6 +25,7 @@ function open(path: string, role: "owner" | "staff" = "owner") {
         (list) => [`GET ${base}/${list}`, none],
       ),
     ),
+    ...more,
   });
   const router = createMemoryRouter(routes, { initialEntries: [`/o/neshima/${path}`] });
   render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} />);
@@ -41,7 +42,7 @@ describe("a new studio's empty lists lead to the next step", () => {
       "href",
       "/o/neshima/invitations",
     );
-    expect(state).toHaveTextContent("ייבוא מקובץ");
+    expect(state).toHaveTextContent("אפשר גם לייבא מקובץ או להוסיף אדם אחד.");
   });
 
   it("people: a search that finds no one is not a first day", async () => {
@@ -80,5 +81,24 @@ describe("a new studio's empty lists lead to the next step", () => {
     open("people", "staff");
     const state = await empty("עוד אין אנשים בסטודיו.");
     expect(within(state).queryByRole("link")).not.toBeInTheDocument();
+    // Staff add one person; a file and the join link are not theirs, so neither is offered.
+    expect(state).toHaveTextContent("אפשר להוסיף אדם אחד");
+    expect(state).not.toHaveTextContent(/קובץ|קישור/);
+  });
+
+  it("sends nobody to the schedule to add a weekly class they may not add", async () => {
+    open("weekly-classes", "staff");
+    expect(within(await empty("עוד אין שיעורים קבועים.")).queryByRole("link")).not.toBeInTheDocument();
+  });
+
+  it.each([
+    ["people", "people", "עוד אין אנשים בסטודיו."],
+    ["passes", "pass-products", "עוד אין כרטיסיות או מנויים."],
+    ["rooms", "rooms", "עוד אין חדרים."],
+    ["weekly-classes", "schedule-templates", "עוד אין שיעורים קבועים."],
+  ])("%s: a failed read is not a first day", async (path, list, title) => {
+    open(path, "owner", { [`GET ${base}/${list}`]: problem(500, "http.500") });
+    expect(await screen.findByText(/לא הצלחנו לטעון/, {}, { timeout: 5_000 })).toBeInTheDocument();
+    expect(screen.queryByText(title)).not.toBeInTheDocument();
   });
 });

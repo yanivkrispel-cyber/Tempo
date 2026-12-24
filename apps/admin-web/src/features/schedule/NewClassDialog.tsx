@@ -165,7 +165,7 @@ export function NewClassDialog({ day, today, onClose }: { day: IsoDate; today: I
       <form id="new-class" className="tp-stack" onSubmit={submit} noValidate>
         {classTypes.data && activeTypes.length === 0 && (
           <Banner tone="info" icon="info">
-            קודם צריך להוסיף סוג שיעור, למשל פילאטיס מכשירים. <Link to={`/o/${slug}/class-types`}>לסוגי השיעורים</Link>
+            קודם צריך להוסיף סוג שיעור. <Link to={`/o/${slug}/class-types`}>לסוגי השיעורים</Link>
           </Banner>
         )}
         <Field label="סוג שיעור" required error={shownError("classType")}>
