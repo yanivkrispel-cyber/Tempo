@@ -54,7 +54,8 @@ describe("member home", () => {
     expect(next).toHaveTextContent("השיעור הבא שלך");
     expect(next).toHaveTextContent("היום 13:00");
     expect(next).toHaveTextContent("עם דנה אלון · 50 דקות · חדר המכשירים");
-    expect(within(next).getByRole("link", { name: "לפרטי השיעור" })).toHaveAttribute(
+    // The link is named by what it shows, the day and the class (#711), so voice control finds it by its words.
+    expect(within(next).getByRole("link", { name: /^היום 13:00 פילאטיס מכשירים/ })).toHaveAttribute(
       "href",
       `/classes/${sessionIds.reformer}`,
     );
