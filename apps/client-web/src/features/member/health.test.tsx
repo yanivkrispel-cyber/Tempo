@@ -56,6 +56,7 @@ describe("the notice above the questions (docs/legal/consents.md, consent 1)", (
     expect(notice).toHaveTextContent("את המידע מחזיק עבור הסטודיו צוות Tempo, שמפעיל את האפליקציה.");
     expect(within(notice).getAllByText("סטודיו נשימה")[0]?.tagName).toBe("BDI");
     // Above the questions, inside the form it belongs to.
+    expect(notice.closest("form")).toBe(screen.getByRole("form", { name: "מילוי ההצהרה" }));
     const questions = screen.getByRole("group", { name: "שאלות ההצהרה" });
     expect(notice.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // A yes still says what happens next.

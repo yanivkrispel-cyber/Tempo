@@ -40,8 +40,8 @@ function Block({ block }: { block: LegalBlock }) {
   if (block.kind === "list")
     return (
       <ul>
-        {block.items.map((item) => (
-          <li key={item}>
+        {block.items.map((item, index) => (
+          <li key={index}>
             <Marked text={item} />
           </li>
         ))}
@@ -50,8 +50,8 @@ function Block({ block }: { block: LegalBlock }) {
   // A table of sentences does not fit a phone: each row is a term and its details, on every width.
   return (
     <dl>
-      {block.rows.map(([term = "", ...details]) => (
-        <div key={term} className={styles.row}>
+      {block.rows.map(([term = "", ...details], row) => (
+        <div key={row} className={styles.row}>
           <dt>
             <Marked text={term} />
           </dt>
