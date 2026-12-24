@@ -2927,6 +2927,8 @@ button.tp-tabbar__item {
   --tp-sand-slab: var(--surface);
   --tp-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
   --tp-glass-blur: blur(24px) saturate(1.8);
+  /* --glass-dark on a photo, which can be white: darker, so its white text still reads. */
+  --tp-glass-on-photo: #1c161394;
 }
 
 /* Display type for moments: greetings, class names, big numbers (P8). Page titles take it too. */
@@ -3155,6 +3157,10 @@ h1,
    One important thing at the top: a photo under a warm scrim, white display type, glass on it. */
 .tp-hero {
   position: relative;
+  /* The body is in the flow, at the bottom: a long title makes the hero taller, never runs into the chips above it. */
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
   overflow: hidden;
   border-radius: 34px;
   min-height: 420px;
@@ -3195,28 +3201,35 @@ h1,
   gap: 8px;
 }
 .tp-hero__body {
-  position: absolute;
-  bottom: 12px;
-  inset-inline: 12px;
+  margin: 58px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 14px;
 }
-/* A shade that starts above the text and moves with it: the photo's own scrim is a fixed share of the hero, and on a
-   bright photo it was still light where a tall text begins (#722's review). */
-.tp-hero__body::before {
-  content: "";
-  position: absolute;
-  inset: -72px -12px -12px;
-  z-index: -1;
-  /* Darkest at the text's first line and gone by the bottom, where the scrim is enough: the photo stays a photo. */
-  background: linear-gradient(180deg, #18130f00 0, #18130f33 36px, #18130f80 74px, #18130f33 150px, #18130f00 100%);
-}
 .tp-hero__text {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: 6px;
   padding-inline: 8px;
+}
+/* The text's own shade, as tall as the text: the photo's scrim is a fixed share of the hero, so a long title starts
+   above it, on the bare photo (#722's and #726's reviews). Dark enough alone for the first, small line on a white
+   photo, then lighter where the scrim joins in, and gone just below the text. */
+.tp-hero__text::before {
+  content: "";
+  position: absolute;
+  inset: -56px -12px -48px;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    #18130f00 0,
+    #18130f47 28px,
+    #18130fa3 58px,
+    #18130fa3 84px,
+    #18130f80 max(104px, 100% - 96px),
+    #18130f00 100%
+  );
 }
 .tp-hero__title {
   font-family: var(--font-display);
@@ -3235,8 +3248,7 @@ h1,
   color: #ffffff;
 }
 .tp-hero .tp-chip.tp-glass-dark {
-  /* Darker than --glass-dark: here the glass lies on a photo, and a photo can be white. */
-  background: #1c161385;
+  background: var(--tp-glass-on-photo);
   height: 32px;
 }
 

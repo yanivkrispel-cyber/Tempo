@@ -11,7 +11,7 @@ import { routes } from "../../app/routes";
 import { apiStub, json, problem, sampleMe } from "../../test/api";
 import { memoryStorage, signedInAuth, signedOutAuth } from "../../test/auth";
 import { createStudio, organizationId, sessionIds, testNow } from "../../test/studio";
-import { dateLine, roomChip, shortWhen } from "./publicText";
+import { dateLine, includedText, roomChip, shortWhen } from "./publicText";
 import { captureSource, currentSource, SOURCE_KEY } from "./source";
 
 const api = "/api/v1/public/studios/neshima";
@@ -706,6 +706,17 @@ describe("an offer's public page (/s/<slug>/o/<id>, SL-4)", () => {
       routes: { ...offerRoutes, [`GET ${api}/products/${offerId}`]: problem(404, "product.not_found") },
     });
     expect(await screen.findByText(/המבצע הזה הסתיים/)).toBeInTheDocument();
+  });
+});
+
+describe("what an offer includes, inside the page's sentence", () => {
+  it.each([
+    ["להכיר את הסטודיו.", "להכיר את הסטודיו"],
+    ["להכיר את הסטודיו, ", "להכיר את הסטודיו"],
+    ["להכיר את הסטודיו!", "להכיר את הסטודיו!"],
+    [" . ", "עשרה שיעורים לבחירה מכל המערכת"],
+  ])("a studio's own words %j read as %j", (blurb, text) => {
+    expect(includedText(product("p", { blurb }))).toBe(text);
   });
 });
 

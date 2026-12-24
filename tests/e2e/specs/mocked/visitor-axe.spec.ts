@@ -113,8 +113,8 @@ const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean }
   { name: "studio sign-in", path: `${app}/login` },
   { name: "invitation", path: "/invite#mocked-token-0000000000000000" },
   { name: "invitation, signed in", path: "/invite#mocked-token-0000000000000000", signedIn: true },
-  { name: "join", path: "/join#MOCKED2345" },
-  { name: "join, signed in", path: "/join#MOCKED2345", signedIn: true },
+  { name: "join", path: "/join#mocked-join-code-000000" },
+  { name: "join, signed in", path: "/join#mocked-join-code-000000", signedIn: true },
   { name: "not found", path: "/no-such-page" },
 ];
 
