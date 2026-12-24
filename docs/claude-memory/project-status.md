@@ -461,6 +461,13 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   `docs/legal` edit alone, so run `pnpm --filter @tempo/legal test` with one.
 - **The health form** shows consent 1 in full above the questions (N-7), with the privacy policy one tap away. Its
   wording is in `apps/client-web/src/features/member/healthCopy.tsx` only.
+- **The terms gate (N-1 to N-3):** `features/legal/TermsGate.tsx` in both apps stands inside `RequireAccount` and around
+  the invitation and join pages. It fails closed: an account without `terms` sees the screen. The reserve sheet on the
+  public pages joins and books in one call, so it asks with its own checkbox. The app accepts the version of the text
+  it shows; `packages/legal/src/version.test.ts` fails when that differs from `TermsVersion.Default` in the API. If
+  `TEMPO_TERMS_VERSION` is ever set to another value than the deployed apps carry, nobody gets past the screen.
+- **e2e:** a fresh login accepts once, through `acceptTerms` in `tests/e2e/support/accounts.ts` (`signIn` and `hostedUi`
+  call it). A new account fixture needs `terms`, or the app shows only the terms screen.
 
 ## Apps
 
