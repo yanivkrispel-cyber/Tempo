@@ -42,7 +42,8 @@ public sealed record PersonDetailResponse(
     IReadOnlyList<ConsentResponse> Consents,
     IReadOnlyList<RelationshipResponse> Relationships,
     IReadOnlyList<PersonTagResponse> Tags,
-    Uri? AvatarUrl = null);
+    Uri? AvatarUrl = null,
+    DateTimeOffset? TermsAcceptedAt = null);
 
 public sealed record PersonPageResponse(IReadOnlyList<PersonResponse> Items, Guid? NextBefore);
 
@@ -108,7 +109,11 @@ public sealed record PersonExportResponse(
     string? HealthAnswersWithheldReason,
     IReadOnlyList<string> Tags,
     IReadOnlyList<ExportNoteResponse> Notes,
-    IReadOnlyList<BuddyResponse>? Buddies = null);
+    IReadOnlyList<BuddyResponse>? Buddies = null,
+    IReadOnlyList<TermsAcceptanceResponse>? TermsAcceptances = null);
+
+/// <summary>`TermsAcceptance` (docs/43 section 2): one version the person's login accepted.</summary>
+public sealed record TermsAcceptanceResponse(string Version, DateTimeOffset AcceptedAt);
 
 /// <summary>`Buddy`: a member linked by mutual consent (docs/33 section 4).</summary>
 public sealed record BuddyResponse(Guid PersonId, string DisplayName, DateTimeOffset Since);

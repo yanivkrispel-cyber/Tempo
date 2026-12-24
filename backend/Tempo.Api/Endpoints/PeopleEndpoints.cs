@@ -7,6 +7,7 @@ using Tempo.Contracts.Api.Organizations;
 using Tempo.Contracts.Api.People;
 using Tempo.Platform.BuildingBlocks.Errors;
 using Tempo.Platform.BuildingBlocks.Tenancy;
+using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.Organizations.Application;
 using Tempo.Platform.Modules.People.Application;
 
@@ -50,8 +51,15 @@ public static class PeopleEndpoints
         return Results.Created($"/api/v1/organizations/{tenant.OrganizationId}/people/{created.Person.Id}", ToResponse(created));
     }
 
-    private static async Task<IResult> GetAsync(HttpContext httpContext, Guid personId, IPeopleService people) =>
-        Results.Ok(ToResponse(await people.GetAsync(TenantRouteFilter.Current(httpContext), personId, httpContext.RequestAborted)));
+    private static async Task<IResult> GetAsync(HttpContext httpContext, Guid personId, IPeopleService people, ITermsService terms)
+    {
+        var tenant = TenantRouteFilter.Current(httpContext);
+        var person = await people.GetAsync(tenant, personId, httpContext.RequestAborted);
+
+        // docs/43 section 2: staff see when the person's login accepted the current terms (null without a login).
+        var acceptedAt = person.Person.HasLogin ? await terms.AcceptedAtOfPersonAsync(tenant, personId, httpContext.RequestAborted) : null;
+        return Results.Ok(ToResponse(person) with { TermsAcceptedAt = acceptedAt });
+    }
 
     private static async Task<IResult> UpdateAsync(
         HttpContext httpContext,
