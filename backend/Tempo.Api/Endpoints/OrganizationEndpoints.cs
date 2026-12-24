@@ -7,6 +7,7 @@ using Tempo.Contracts.Api.Organizations;
 using Tempo.Platform.BuildingBlocks.Errors;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Organizations.Application;
+using Tempo.Platform.Modules.Organizations.Domain;
 
 namespace Tempo.Api.Endpoints;
 
@@ -85,7 +86,11 @@ public static class OrganizationEndpoints
     {
         var updated = await organizations.UpdateAsync(
             TenantRouteFilter.Current(httpContext),
-            new OrganizationChanges(request.DisplayName, request.TimeZone, request.DefaultLocale),
+            new OrganizationChanges(
+                request.DisplayName,
+                request.TimeZone,
+                request.DefaultLocale,
+                request.Contact is { } contact ? new StudioContact(contact.Phone, contact.Whatsapp, contact.Email, contact.Address) : null),
             ParseVersion(ifMatch),
             httpContext.RequestAborted);
         return Results.Ok(ToResponse(updated));
@@ -154,6 +159,7 @@ public static class OrganizationEndpoints
             o.TimeZone,
             o.CurrencyCode,
             o.JoinLinkEnabled,
+            new StudioContactBody(o.Contact.Phone, o.Contact.Whatsapp, o.Contact.Email, o.Contact.Address),
             o.CreatedAt,
             o.Version.ToString(CultureInfo.InvariantCulture));
 
