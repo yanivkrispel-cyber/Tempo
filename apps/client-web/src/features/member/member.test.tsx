@@ -199,7 +199,7 @@ describe("member home", () => {
 describe("the studio's time zone", () => {
   const base = `/api/v1/organizations/${organizationId}`;
 
-  it("comes from the session, so no screen reads the studio record (board #530, O1)", async () => {
+  it("comes from the session, so only the profile reads the studio record, for its contact (board #530, O1)", async () => {
     const studio = createStudio();
     const membership = sampleMe.memberships[0]!;
     studio.routes["POST /api/v1/session"] = {
@@ -212,9 +212,12 @@ describe("the studio's time zone", () => {
     render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} now={testNow} />);
 
     expect(await screen.findByText("פילאטיס מכשירים")).toBeInTheDocument();
-    for (const path of ["/", "/bookings", "/profile"]) await act(() => router.navigate(path));
-    await waitFor(() => expect(api.requests.some((request) => request.url.endsWith("/me/passes"))).toBe(true));
-    expect(api.requests.map((request) => new URL(request.url).pathname)).not.toContain(base);
+    const reads = () => api.requests.map((request) => new URL(request.url).pathname);
+    for (const path of ["/", "/bookings"]) await act(() => router.navigate(path));
+    await waitFor(() => expect(reads().some((path) => path.endsWith("/me/passes"))).toBe(true));
+    expect(reads()).not.toContain(base);
+    await act(() => router.navigate("/profile"));
+    await waitFor(() => expect(reads()).toContain(base));
   });
 
   it("reads the studio record when an older API leaves it out of the session", async () => {
@@ -261,7 +264,10 @@ describe("booking a class", () => {
     const book = studio.routes[route] as (request: Request) => Promise<Response> | Response;
     studio.routes[route] = async (request: Request) => {
       const booking = (await (await book(request)).json()) as Record<string, unknown>;
-      return Response.json({ ...booking, spot: { id: "0199e5a1-0000-7000-8000-000000000606", label: "6" } }, { status: 201 });
+      return Response.json(
+        { ...booking, spot: { id: "0199e5a1-0000-7000-8000-000000000606", label: "6" } },
+        { status: 201 },
+      );
     };
 
     await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור יוגה בהריון ב-19:00" }));

@@ -468,6 +468,9 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   `TEMPO_TERMS_VERSION` is ever set to another value than the deployed apps carry, nobody gets past the screen.
 - **e2e:** a fresh login accepts once, through `acceptTerms` in `tests/e2e/support/accounts.ts` (`signIn` and `hostedUi`
   call it). A new account fixture needs `terms`, or the app shows only the terms screen.
+- **The studio's contact (N-5):** the console's settings card sends all four keys, an empty field as null; the API's
+  `contact.<field>.invalid` shows at that field. The member's card is in the profile, from the studio record `/me/home`
+  leaves in the cache. In the mocked e2e data, `GET /organizations/{id}` is the key `""`.
 
 ## Apps
 

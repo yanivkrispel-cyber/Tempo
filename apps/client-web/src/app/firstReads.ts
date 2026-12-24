@@ -9,6 +9,7 @@ import {
   myPassesQuery,
   pickStudio,
   sessionsQuery,
+  studioRecordQuery,
   upcomingBookingsQuery,
 } from "../features/member/studio";
 import { readChosenStudio } from "../features/member/studioChoice";
@@ -72,6 +73,7 @@ function readScreen({ queryClient, api, pathname, search, studioSlug, now }: Fir
       void queryClient.prefetchQuery(myProfileQuery(api, id));
       void queryClient.prefetchQuery(myBuddiesQuery(api, id));
       void queryClient.prefetchQuery(myReferralQuery(api, id));
+      void queryClient.prefetchQuery(studioRecordQuery(api, id));
       break;
   }
 }

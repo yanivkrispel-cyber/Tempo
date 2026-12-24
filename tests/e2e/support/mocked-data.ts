@@ -142,6 +142,12 @@ export function mockedData(now: number) {
     timeZone: zone,
     currencyCode: "ILS",
     joinLinkEnabled: true,
+    contact: {
+      phone: "+97231234567",
+      whatsapp: "+972501234567",
+      email: "hello@example.com",
+      address: "הרצל 1, תל אביב",
+    },
     createdAt: new Date(now - 90 * day).toISOString(),
     version: "1",
   };
@@ -157,6 +163,8 @@ export function mockedData(now: number) {
 
   /** Each answer by the last part of its path; `undefined` for a path no screen here needs. */
   return {
+    // GET /organizations/{id} itself: nothing after the studio.
+    "": () => organization,
     "/sessions": () => ({ items: sessions }),
     [`/public/studios/${mockedSlug}/brand`]: () => ({
       slug: mockedSlug,
@@ -224,6 +232,61 @@ export function mockedData(now: number) {
         { id: id(611), kind: "membership", name: "מנוי חודשי", validDays: 30, weeklyCap: 3, priceAgorot: 45000 },
         { id: id(612), kind: "punch_card", name: "שיעור ניסיון", entries: 1, validDays: 14, priceAgorot: 0 },
       ].map((product) => ({ ...product, status: "active", version: "1" })),
+    }),
+    // The console's settings page: each of its cards reads its own.
+    "/brand": () => ({
+      appName: "Mock Studio",
+      accentId: "sage",
+      iconBackground: "paper",
+      logoUrl: null,
+      logoSmallUrl: null,
+      iconUrl: null,
+      customized: false,
+      version: "1",
+    }),
+    "/public-page": () => ({
+      enabled: true,
+      openJoin: true,
+      introProductId: id(612),
+      suggestWeeklyAt: null,
+      version: "1",
+      instagramHandle: null,
+      referralRewardProductId: null,
+      listedProducts: [],
+    }),
+    "/notification-settings": () => ({
+      quietHours: { startsLocal: "22:00", endsLocal: "08:00" },
+      reminders: {
+        classTomorrow: { enabled: true, sendAtLocal: "18:00" },
+        classSoon: { enabled: true, hoursBefore: 2 },
+        passEnding: { enabled: true, daysBefore: 7 },
+        entriesLow: { enabled: true, entriesLeft: 1 },
+      },
+      timeZone: zone,
+      version: "1",
+    }),
+    "/notification-templates": () => ({
+      items: [
+        { kind: "booking.promoted", group: "bookings", customized: [], updatedAt: null },
+        { kind: "reminder.class_soon", group: "reminders", customized: ["inbox"], updatedAt: `${today}T10:00:00Z` },
+        { kind: "member.milestone", group: "celebrations", customized: [], updatedAt: null },
+      ],
+    }),
+    "/billing": () => ({
+      plan: {
+        id: id(1200),
+        planKey: "pilot",
+        displayName: "פיילוט",
+        priceMinor: 0,
+        currency: "ILS",
+        interval: "month",
+        entitlements: {},
+      },
+      state: "active",
+      provider: "manual",
+      currentPeriodEnd: null,
+      entitlements: {},
+      version: "1",
     }),
     "/reports/summary": () => ({
       from: dateIn(now - 28 * day),

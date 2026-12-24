@@ -78,6 +78,7 @@ describe("first reads (board #537, O1)", () => {
       `GET ${studioPath}/me/profile`,
       `GET ${studioPath}/me/buddies`,
       `GET ${studioPath}/me/share-link`,
+      `GET ${studioPath}`,
     ];
     await waitFor(() => expect(calls()).toEqual(["POST /api/v1/session", ...once]));
 

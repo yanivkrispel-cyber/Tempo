@@ -89,6 +89,19 @@ export function useStudioTimeZone(organizationId: string): string {
   return query.data?.timeZone ?? fromSession ?? defaultTimeZone;
 }
 
+/** The studio's record, which `/me/home` leaves in the cache. One try only: the profile waits for it (its contact). */
+export function useStudioRecord(organizationId: string | undefined) {
+  return useQuery({ ...studioRecordQuery(useApi(), organizationId ?? ""), enabled: organizationId !== undefined });
+}
+
+export const studioRecordQuery = (api: TempoClient, organizationId: string) =>
+  queryOptions({
+    queryKey: studioKeys.organization(organizationId),
+    queryFn: () => unwrap(api.GET("/api/v1/organizations/{organizationId}", org(organizationId))),
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+
 /** The studio's time zone, the current moment and today's date in the studio. */
 export function useStudioClock(organizationId: string): { timeZone: string; now: Date; today: IsoDate } {
   const timeZone = useStudioTimeZone(organizationId);
