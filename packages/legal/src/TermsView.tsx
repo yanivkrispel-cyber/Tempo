@@ -21,7 +21,7 @@ export function TermsView({ actions, children }: { actions: ReactNode; children?
   return (
     <main className={`tp-page ${styles.page}`}>
       <header className="tp-stack" style={{ gap: 8 }}>
-        <h1 ref={title} tabIndex={-1} style={{ outline: "none" }}>
+        <h1 ref={title} tabIndex={-1} style={{ outline: "none", boxShadow: "none" }}>
           תנאי השימוש ומדיניות הפרטיות
         </h1>
         <p className="tp-muted">

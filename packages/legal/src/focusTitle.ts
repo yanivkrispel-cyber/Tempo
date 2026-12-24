@@ -5,7 +5,9 @@ function focusNow(): boolean {
   const title = document.querySelector<HTMLElement>("h1");
   if (!title) return false;
   title.tabIndex = -1;
+  // A title is not a control, so it wears no ring (the design system draws the ring as a shadow).
   title.style.outline = "none";
+  title.style.boxShadow = "none";
   title.focus();
   return true;
 }
