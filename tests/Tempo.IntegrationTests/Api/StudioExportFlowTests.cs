@@ -197,8 +197,8 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
         return id;
     }
 
-    private static Task RegisterOperatorAsync(MigratedDatabase db) =>
-        db.AsMasterAsync(
+    private static async Task RegisterOperatorAsync(MigratedDatabase db) =>
+        await db.AsMasterAsync(
             "INSERT INTO platform_admin.operators (id, email, issuer, subject, status, created_at, updated_at) VALUES ($1, 'kris@example.com', $2, 'kris', 'active', now(), now())",
             Guid.CreateVersion7(),
             OperatorIssuer);
