@@ -111,8 +111,11 @@ export function deleteUser(poolId: string, user: User): boolean {
   return true;
 }
 
-/** The Hosted UI's form, when it shows one: a page that still has a Cognito session goes straight back. */
-export async function hostedUi(page: Page, user: User, app: string) {
+/**
+ * The Hosted UI's form, when it shows one: a page that still has a Cognito session goes straight back. Then the terms
+ * are accepted, unless `terms: "leave"` keeps the terms screen for the spec to go through.
+ */
+export async function hostedUi(page: Page, user: User, app: string, options: SignInOptions = {}) {
   // Two copies of the form when the Hosted UI's CSS is late (see auth.setup.ts): wait for one, use the first shown.
   const form = page.locator('input[name="username"]:visible').first();
   const back = (url: URL) => url.origin === app && !url.pathname.startsWith("/auth/") && url.pathname !== "/login";
@@ -136,7 +139,12 @@ export async function hostedUi(page: Page, user: User, app: string) {
     await shownForm.locator('input[name="signInSubmitButton"]').click();
   }
   await page.waitForURL(back, { timeout: 30_000 });
-  await acceptTerms(page);
+  if (options.terms !== "leave") await acceptTerms(page);
+}
+
+export interface SignInOptions {
+  /** "accept" (the default) accepts the terms when asked; "leave" leaves the terms screen on the page. */
+  terms?: "accept" | "leave";
 }
 
 /**
@@ -152,10 +160,10 @@ export async function acceptTerms(page: Page) {
   await expect(accept).toHaveCount(0);
 }
 
-export async function signIn(page: Page, app: string, user: User) {
+export async function signIn(page: Page, app: string, user: User, options: SignInOptions = {}) {
   await page.goto(`${app}/login`);
   await page.getByRole("button", { name: "התחברות" }).click();
-  await hostedUi(page, user, app);
+  await hostedUi(page, user, app, options);
 }
 
 /** A call to the dev API with the access token the page's app keeps (`tempo.<app>.session`). */
