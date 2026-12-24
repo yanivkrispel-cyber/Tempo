@@ -33,6 +33,8 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
 {
     private const string CustomerIssuer = "https://cognito-idp.eu-central-1.amazonaws.com/eu-central-1_Customers";
 
+    private static readonly string[] ContactFields = ["phone", "whatsapp", "email", "address"];
+
     private readonly RSA rsa = RSA.Create(2048);
 
     public void Dispose() => rsa.Dispose();
@@ -114,7 +116,7 @@ public sealed class OrganizationContactFlowTests(PostgresFixture postgres) : ICl
     private static string?[] Contact(JsonElement organization)
     {
         var contact = organization.GetProperty("contact");
-        return new[] { "phone", "whatsapp", "email", "address" }.Select(name => contact.GetProperty(name).ValueKind == JsonValueKind.Null ? null : contact.GetProperty(name).GetString()).ToArray();
+        return ContactFields.Select(name => contact.GetProperty(name).ValueKind == JsonValueKind.Null ? null : contact.GetProperty(name).GetString()).ToArray();
     }
 
     private async Task ProblemAsync(HttpClient client, string studioPath, object contact, string code)
