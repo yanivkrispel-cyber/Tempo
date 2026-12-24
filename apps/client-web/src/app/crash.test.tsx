@@ -24,6 +24,7 @@ describe("a screen that crashes", () => {
   it("says so in Hebrew inside the frame, and another tab still opens", async () => {
     open("/book", { [`GET /api/v1/organizations/${organizationId}/sessions`]: { items: [{ id: "broken" }] } });
     expect(await crashed()).toHaveFocus();
+    expect(screen.getByRole("main")).toHaveClass("tp-page--tabbar");
     expect(screen.queryByText(/Unexpected Application Error|TypeError/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "טעינה מחדש" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("link", { name: "פרופיל" }));
@@ -34,7 +35,8 @@ describe("a screen that crashes", () => {
   it("says so outside the frame too", async () => {
     open("/", { "POST /api/v1/session": { ...sampleMe, memberships: undefined } });
     expect(await crashed()).toBeInTheDocument();
-    expect(screen.getByRole("main")).toBeInTheDocument();
+    // No tab bar here, so no room left for one.
+    expect(screen.getByRole("main")).not.toHaveClass("tp-page--tabbar");
     expect(screen.queryByText(/Unexpected Application Error|TypeError/)).not.toBeInTheDocument();
   });
 });

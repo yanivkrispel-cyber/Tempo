@@ -14,7 +14,8 @@ test("client-web home: greets the signed-in member by first name", async ({ page
   const firstName = (me.displayName?.trim() || me.email.split("@")[0] || me.email).split(" ")[0] ?? "";
 
   // The greeting itself goes by the hour ("בוקר טוב", "ערב טוב").
-  await expect(page.locator("h1")).toContainText(`, ${firstName}`);
+  const name = firstName.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await expect(page.locator("h1")).toHaveText(new RegExp(`^(בוקר טוב|צהריים טובים|ערב טוב), ${name}$`));
   await expect(page.getByRole("link", { name: /^התראות/ })).toBeVisible();
   // The smoke user's inbox keeps an unread notice from the SYNC 2 flow, so the bell carries its count chip.
   await expectNoSeriousA11yViolations(page, testInfo, "client-web home");

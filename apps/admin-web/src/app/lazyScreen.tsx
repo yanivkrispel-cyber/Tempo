@@ -6,12 +6,19 @@ interface ScreenHandle {
   preload: () => Promise<unknown>;
 }
 
-/** `React.lazy` for a named export: the component loads as its own chunk the first time it renders. */
+/**
+ * `React.lazy` for a named export: the component loads as its own chunk the first time it renders. A load that gives
+ * nothing is a missing chunk main.tsx is reloading the page for (`vite:preloadError`): keep waiting until it does.
+ */
 export function lazyNamed<K extends string, P extends object>(
   load: () => Promise<Record<K, ComponentType<P>>>,
   name: K,
 ): LazyExoticComponent<ComponentType<P>> {
-  return lazy(() => load().then((module) => ({ default: module[name] })));
+  return lazy(() =>
+    load().then((module: Record<K, ComponentType<P>> | undefined) =>
+      module ? { default: module[name] } : new Promise<never>(() => undefined),
+    ),
+  );
 }
 
 /**
