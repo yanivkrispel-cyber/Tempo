@@ -102,10 +102,10 @@ public static class AccountEndpoints
             request.Version,
             httpContext.Items[CorrelationIdMiddleware.ItemKey] as string ?? httpContext.TraceIdentifier,
             httpContext.RequestAborted);
-        return Results.Ok(ToResponse(state));
+        return Results.Ok(ToTermsResponse(state));
     }
 
-    internal static TermsStatusResponse ToResponse(TermsState state) => new(state.CurrentVersion, state.Accepted, state.AcceptedAt);
+    internal static TermsStatusResponse ToTermsResponse(TermsState state) => new(state.CurrentVersion, state.Accepted, state.AcceptedAt);
 
     private static async Task<MeResponse> MeAsync(AccountView account, IMembershipDirectory memberships, ITermsService terms, CancellationToken cancellationToken)
     {
@@ -119,7 +119,7 @@ public static class AccountEndpoints
             account.Locale,
             StoredValue.Of(account.Status),
             [.. studios.Select(ToResponse)],
-            ToResponse(termsState));
+            ToTermsResponse(termsState));
     }
 
     /// <summary>`MyMembership`: also the answer to accepting an invitation or joining by link.</summary>
