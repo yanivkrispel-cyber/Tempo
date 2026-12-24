@@ -285,8 +285,8 @@ issue for each fix. Kris is the incident lead; there is no on-call rota.
 **Done on dev.** Export of a person (`PersonLifecycleEndpoints.cs`, allowed in restricted mode), erase (including
 health declarations, notes and tags), merge, a person deleting their own login (`DELETE /me`, migration 0022), the
 operator removing a suspended studio and every row it owns (migration 0023). Rows of a removed studio stay in Neon's
-history until the window ages out (#315). Missing: a whole-studio export when a studio leaves (only per person
-today); default: an operator-run export script before removal.
+history until the window ages out (#315). The whole-studio export (docs/43 section 4, board #708 K3):
+`tools/scripts/studio-export.mjs`, offered before removal (`pilot-onboarding.md`, "A studio leaves").
 
 ### 9b. Health form and consents (#306)
 

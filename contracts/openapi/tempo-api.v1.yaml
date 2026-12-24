@@ -4112,7 +4112,6 @@ paths:
     post:
       tags: [Platform]
       operationId: platformExportOrganization
-      x-tempo-planned: true
       summary: The whole studio's data as a zip of CSV files (audited, recent sign-in)
       description: |
         docs/41 sections 2 to 5 and docs/43 section 4 (N-6). One consistent read of the studio: people.csv, notes.csv,
@@ -4124,7 +4123,8 @@ paths:
         the studio; the platform role gains no read (SR-16 stays). The zip streams back in the response and is not
         stored by Tempo. The operator sends it only to the owner's email on record and deletes the local copy within 24
         hours (docs/43 section 4, a change from docs/41 section 5). The audit records `organization.exported` with the
-        row counts, never the content. Operators only; a sign-in older than the step-up window is 401.
+        row counts, never the content. Operators only; a sign-in older than the step-up window is 401. A zip over
+        4,000,000 bytes is 413 `export.too_large` with no audit row: the API Lambda answers at most 6 MB, base64.
       security:
         - operatorToken: []
       responses:
@@ -4133,12 +4133,20 @@ paths:
           headers:
             Content-Disposition:
               schema: { type: string, examples: ['attachment; filename="tempo-export-my-studio-2026-12-25.zip"'] }
+            X-Tempo-Export-Counts:
+              description: The data rows of each CSV file, for the operator's script; the same counts as the audit row.
+              schema: { type: string, examples: ["people=42;notes=7;passes=30;products=4;classes=6;sessions=210;bookings=1380"] }
           content:
             application/zip:
               schema: { type: string, format: binary }
         "401": { $ref: "#/components/responses/StepUpOrUnauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
+        "413":
+          description: The studio's archive is over 4,000,000 bytes (`export.too_large`); nothing is audited.
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
 
   /api/v1/platform/organizations/{organizationId}/billing/plan:
     parameters:
