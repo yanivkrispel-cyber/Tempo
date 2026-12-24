@@ -47,6 +47,7 @@ export function useRecordConsent(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "consent.record"],
     mutationFn: (choice: { purpose: ConsentPurpose; channel: ConsentChannel; granted: boolean }) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/consents", {
@@ -79,6 +80,7 @@ export function useUpdateStudioProfile(organizationId: string, version: string |
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "profile.update"],
     mutationFn: (body: Schemas["UpdateMyProfileRequest"]) =>
       unwrap(
         api.PATCH("/api/v1/organizations/{organizationId}/me/profile", {
