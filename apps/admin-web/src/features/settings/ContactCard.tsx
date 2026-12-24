@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { TempoApiError, unwrap, type Schemas } from "@tempo/api-client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useApi } from "../../api/ApiProvider";
-import { errorMessage } from "../../api/errors";
+import { errorMessage, hasCode } from "../../api/errors";
 import { Banner, Button, Card, Field, Input, useToast } from "../../shared/design-system";
 import { displayPhone } from "../../shared/utilities/phones";
 import { useStudio } from "../console/studio";
@@ -79,6 +79,13 @@ function ContactForm({ organization, contact }: { organization: Schemas["Organiz
       queryClient.setQueryData(["studio", organization.id, "organization"], updated);
       toast.show({ tone: "success", icon: "check", message: "פרטי הקשר נשמרו" });
     },
+    onError: (error) => {
+      if (!hasCode(error, "concurrency.conflict")) return;
+      // The studio changed meanwhile: read it again, so the next save goes on top of it. A toast, since this form
+      // starts over when it was the contact that changed.
+      void queryClient.invalidateQueries({ queryKey: ["studio", organization.id, "organization"] });
+      toast.show({ tone: "danger", message: "מישהו אחר שינה את הפרטים בינתיים. בדקו אותם ושמרו שוב." });
+    },
   });
 
   const wrong = fields.find(
@@ -109,7 +116,7 @@ function ContactForm({ organization, contact }: { organization: Schemas["Organiz
             dir={type === "text" ? undefined : "ltr"}
             value={values[key]}
             maxLength={maxLength}
-            disabled={!editable}
+            readOnly={!editable}
             onChange={(event) => {
               const text = event.target.value;
               setValues((current) => ({ ...current, [key]: text }));
@@ -118,7 +125,7 @@ function ContactForm({ organization, contact }: { organization: Schemas["Organiz
           />
         </Field>
       ))}
-      {save.isError && !wrong && (
+      {save.isError && !wrong && !hasCode(save.error, "concurrency.conflict") && (
         <Banner tone="danger" icon="info">
           {errorMessage(save.error, "לא הצלחנו לשמור. נסו שוב.")}
         </Banner>

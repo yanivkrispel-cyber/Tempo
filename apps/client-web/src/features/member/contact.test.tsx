@@ -35,11 +35,17 @@ describe("how a member reaches the studio (docs/43 section 3, N-5)", () => {
     const link = (name: RegExp) => within(contact).getByRole("link", { name });
     expect(link(/^טלפון 03-123-4567/)).toHaveAttribute("href", "tel:+97231234567");
     expect(link(/^וואטסאפ 050-123-4567/)).toHaveAttribute("href", "https://wa.me/972501234567");
-    expect(link(/^וואטסאפ/)).toHaveAttribute("target", "_blank");
+    expect(link(/^וואטסאפ.*נפתח בחלון חדש/)).toHaveAttribute("target", "_blank");
     expect(link(/^מייל hello@example.com/)).toHaveAttribute("href", "mailto:hello@example.com");
     expect(contact).toHaveTextContent("כתובתהרצל 1, תל אביב");
     // Numbers and addresses in Latin letters keep their order inside the Hebrew.
     expect(within(contact).getByText("03-123-4567").tagName).toBe("BDI");
+  });
+
+  it("keeps the plus of a number from abroad at its start", async () => {
+    openProfile({ ...none, phone: "+442071234567" });
+    const number = within(await card()).getByText(/^\+44/);
+    expect(number).toHaveAttribute("dir", "ltr");
   });
 
   it("shows only what the studio filled in", async () => {
