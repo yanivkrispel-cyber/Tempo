@@ -1,0 +1,29 @@
+{
+  "name": "@tempo/legal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "The members' terms and privacy policy as the apps show them, read from docs/legal at build (board #708, N-3).",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./version": "./src/version.ts"
+  },
+  "scripts": {
+    "build": "tsc --noEmit",
+    "lint": "tsc --noEmit && eslint .",
+    "test": "vitest run"
+  },
+  "peerDependencies": {
+    "react": "19.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "22.10.10",
+    "@types/react": "19.3.0",
+    "@types/react-dom": "19.3.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.3.8",
+    "vitest": "5.1.1"
+  }
+}

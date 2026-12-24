@@ -452,6 +452,16 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
 - **Dev clean-up:** 17 `e2e-` logins deleted. 119 empty `e2e-` studios (68 older, 50 `e2e-load-`, 1 new `e2e-n24-`)
   and 3 `e2e-n24-owner-*` logins wait for the operator token.
 
+## Board #708 (2026-12-24 night)
+
+- **`packages/legal` (`@tempo/legal`)** renders the user-facing parts of `docs/legal/terms-members.md` and
+  `privacy-policy.md` at build. Lawyer notes and the preface stay out of the screen, and every `[blank]` has its text in
+  `src/fills.ts`: a new blank without a text fails the package's tests, so the lawyer's edits cannot ship a bracket.
+  A change of wording needs a new `termsVersion` in `src/version.ts`. CI's Frontend job does not run on a
+  `docs/legal` edit alone, so run `pnpm --filter @tempo/legal test` with one.
+- **The health form** shows consent 1 in full above the questions (N-7), with the privacy policy one tap away. Its
+  wording is in `apps/client-web/src/features/member/healthCopy.tsx` only.
+
 ## Apps
 
 `apps/client-web` and `apps/admin-web` run on the real API for Phases 1 to 3 and the scheduling skeleton (sign-in

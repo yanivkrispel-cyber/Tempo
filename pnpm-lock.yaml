@@ -111,6 +111,9 @@ importers:
       '@tempo/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
+      '@tempo/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       qrcode-generator:
         specifier: 2.0.4
         version: 2.0.4
@@ -215,6 +218,33 @@ importers:
         version: 5.1.1(@types/node@22.10.10)(jsdom@31.0.1)(vite@8.3.8(@types/node@22.10.10)(esbuild@0.28.2))
 
   packages/design-system: {}
+
+  packages/legal:
+    devDependencies:
+      '@types/node':
+        specifier: 22.10.10
+        version: 22.10.10
+      '@types/react':
+        specifier: 19.3.0
+        version: 19.3.0
+      '@types/react-dom':
+        specifier: 19.3.0
+        version: 19.3.0(@types/react@19.3.0)
+      react:
+        specifier: 19.3.1
+        version: 19.3.1
+      react-dom:
+        specifier: 19.3.1
+        version: 19.3.1(react@19.3.1)
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vite:
+        specifier: 8.3.8
+        version: 8.3.8(@types/node@22.10.10)(esbuild@0.28.2)
+      vitest:
+        specifier: 5.1.1
+        version: 5.1.1(@types/node@22.10.10)(jsdom@31.0.1)(vite@8.3.8(@types/node@22.10.10)(esbuild@0.28.2))
 
   tests/e2e:
     devDependencies:
