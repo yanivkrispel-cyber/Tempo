@@ -17,6 +17,7 @@ using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.Audit;
 using Tempo.Platform.Modules.Organizations.Application;
 using Tempo.Platform.Modules.PlatformAdmin;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 
 namespace Tempo.UnitTests.Api;
 
@@ -53,6 +54,7 @@ public sealed class TestApi : IDisposable
                 services.AddSingleton(JoinLinks);
                 services.AddSingleton(Operators);
                 services.AddSingleton(Platform);
+                services.AddSingleton(Exports);
                 services.AddSingleton(Audit);
                 if (map is not null)
                 {
@@ -80,6 +82,8 @@ public sealed class TestApi : IDisposable
     public IOperatorDirectory Operators { get; } = Substitute.For<IOperatorDirectory>();
 
     public IPlatformService Platform { get; } = Substitute.For<IPlatformService>();
+
+    public IStudioExportService Exports { get; } = Substitute.For<IStudioExportService>();
 
     public IAuditService Audit { get; } = Substitute.For<IAuditService>();
 
