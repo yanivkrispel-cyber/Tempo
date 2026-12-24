@@ -13,7 +13,8 @@ import { useStudioMembership } from "./studio";
 export function useBookingPaused(): boolean {
   const membership = useStudioMembership();
   const failed = useProblemCode(["billing.restricted"], membership?.organization.id);
-  return subscriptionStateOf(membership) === "restricted" || failed;
+  // Without a membership there is no studio to scope by, and every studio's refusals would count.
+  return membership !== undefined && (subscriptionStateOf(membership) === "restricted" || failed);
 }
 
 /** The states that block the member's studio as a whole, under each screen's heading. */

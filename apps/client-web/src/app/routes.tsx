@@ -24,7 +24,7 @@ const screens: RouteObject[] = [
             children: [
               {
                 // Inside the frame, so its menu still works when a screen crashes.
-                errorElement: <CrashPage />,
+                errorElement: <CrashPage inFrame />,
                 children: [
                   { path: "/", ...lazyScreen(memberScreens.home, "HomeScreen") },
                   { path: "/book", ...lazyScreen(memberScreens.book, "BookScreen") },
