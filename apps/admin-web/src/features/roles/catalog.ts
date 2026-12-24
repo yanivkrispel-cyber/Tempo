@@ -26,7 +26,24 @@ const permissionLabels: Record<string, string> = {
   "people.merge": "איחוד רשומות כפולות",
   "people.export": "ייצוא הנתונים של אדם",
   "people.erase": "מחיקת הנתונים של אדם",
+  "people.import": "ייבוא אנשים מקובץ",
+  "people.tags.manage": "ניהול התגיות",
+  "people.notes.view": "צפייה בהערות הצוות",
+  "people.notes.manage": "כתיבת הערות צוות ומחיקת ההערות שלו",
+  "people.notes.moderate": "מחיקת הערות של כל אחד בצוות",
   "consent.manage": "רישום הסכמות בשם אחרים",
+  "health.view": "צפייה בתשובות של הצהרות הבריאות",
+  "schedule.view": "צפייה במערכת השיעורים",
+  "schedule.manage": "ניהול המערכת, סוגי השיעורים והחדרים",
+  "bookings.manage": "רישום מתאמנים לשיעורים וביטול הרשמות",
+  "attendance.mark": "סימון נוכחות",
+  "passes.view": "צפייה בכרטיסיות ובמנויים",
+  "passes.manage": "ניהול כרטיסיות ומנויים",
+  "reports.view": "צפייה בדוחות",
+  "marketing.publish": "פרסום כל השיעורים",
+  "marketing.publish.own": "פרסום השיעורים שהוא מדריך",
+  "billing.view": "צפייה במנוי של הסטודיו ל־Tempo",
+  "billing.manage": "ניהול המנוי של הסטודיו ל־Tempo",
   "ownership.transfer": "העברת הבעלות על הסטודיו",
 };
 
@@ -36,7 +53,7 @@ export function permissionLabel(key: string): string {
 
 const catalogOrder = Object.keys(permissionLabels);
 
-/** The catalog's order (studio, members, roles, audit, people, consent, ownership); keys the app does not know last. */
+/** The catalog's order (studio, members, roles, audit, people, health, classes, passes, reports, billing, ownership); keys the app does not know last. */
 export function inCatalogOrder(keys: readonly string[]): string[] {
   const rank = (key: string) => (catalogOrder.includes(key) ? catalogOrder.indexOf(key) : catalogOrder.length);
   return [...keys].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));

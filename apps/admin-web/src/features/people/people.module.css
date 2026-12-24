@@ -1,0 +1,24 @@
+/* The people table beside the console's menu: what matters fits, whatever the length. Below 600px it is a list of
+   cards (.tp-table--stack), where every value has its own line. */
+@container tp-table (min-width: 600px) {
+  /* The tabs above already say which of the two states the list shows. */
+  .status {
+    display: none;
+  }
+  /* One line; the whole address is in its title and on the person's page. */
+  .email {
+    display: block;
+    max-width: 240px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container tp-table (min-width: 600px) and (max-width: 859px) {
+  .source {
+    display: none;
+  }
+  .email {
+    max-width: 200px;
+  }
+}
