@@ -158,6 +158,27 @@ export function mockedData(now: number) {
   /** Each answer by the last part of its path; `undefined` for a path no screen here needs. */
   return {
     "/sessions": () => ({ items: sessions }),
+    "/instructors": () => ({ items: [] }),
+    "/push/vapid-public-key": () => ({ publicKey: "e2e" }),
+    "/me/push-subscriptions": () => ({ items: [] }),
+    "/me/milestones": () => ({
+      attended: 12,
+      reached: [10],
+      next: 25,
+      hoursOnTheMat: 11,
+      longestWeekStreak: 3,
+      usualTime: "18:00",
+      topInstructor: null,
+    }),
+    "/me/notification-preferences": () => ({
+      groups: ["bookings", "reminders", "studio"].map((group) => ({ group, channels: { inbox: true, push: true } })),
+      reminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
+      quietHours: null,
+      studioQuietHours: { startsLocal: "22:00", endsLocal: "07:00" },
+      studioReminders: { classTomorrow: true, classSoon: true, passEnding: true, entriesLow: true },
+      timeZone: zone,
+      version: "1",
+    }),
     [`/public/studios/${mockedSlug}/brand`]: () => ({
       slug: mockedSlug,
       appName: "Mock Studio",

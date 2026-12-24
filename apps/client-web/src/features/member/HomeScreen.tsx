@@ -431,7 +431,7 @@ function NextClassHero({
         {booking.spot && <span className="tp-chip tp-glass-dark">מכשיר {booking.spot.label}</span>}
       </div>
       <div className="tp-hero__body">
-        <Link to={`/classes/${session.id}`} className={`tp-hero__text ${styles.heroLink}`} aria-label="לפרטי השיעור">
+        <Link to={`/classes/${session.id}`} className={`tp-hero__text ${styles.heroLink}`}>
           <span style={{ fontSize: 14, fontWeight: 600, opacity: 0.9 }}>
             {relativeDay(session.localDate, today)} {clockTime(session.startsAt, timeZone)}
           </span>
