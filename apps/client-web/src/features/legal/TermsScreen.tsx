@@ -1,10 +1,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import type { Schemas } from "@tempo/api-client";
 import { TermsView, termsVersion } from "@tempo/legal";
-import { meKey, useAcceptTerms } from "../../account/account";
+import { meKey } from "../../account/account";
 import { useSignOut } from "../../account/signOut";
 import { errorMessage } from "../../api/errors";
 import { Banner, Button } from "../../shared/design-system";
+import { useAcceptTerms } from "./useAcceptTerms";
 
 /**
  * The terms and the privacy policy with one action. It accepts the version of the text on this screen, never another

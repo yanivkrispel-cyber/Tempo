@@ -8,13 +8,14 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { meKey, useAcceptTerms, useMe } from "../../account/account";
+import { meKey, useMe } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { brandedLoginEnabled } from "../../auth/config";
 import { SignInButtons } from "../../auth/SignInButtons";
 import { Banner, Button, ButtonLink, Dialog } from "../../shared/design-system";
 import { LegalDialog } from "../legal/LegalDialog";
 import { TermsAgreement } from "../legal/TermsAgreement";
+import { useAcceptTerms } from "../legal/useAcceptTerms";
 import { OpenInBrowserCard } from "../member/OpenInBrowserCard";
 import { chooseStudio } from "../member/studioChoice";
 import {

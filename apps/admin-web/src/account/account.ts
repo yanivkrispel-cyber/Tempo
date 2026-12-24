@@ -1,6 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { TempoApiError, unwrap, type Schemas } from "@tempo/api-client";
-import { termsVersion } from "@tempo/legal/version";
 import { useApi } from "../api/ApiProvider";
 import { useAuth } from "../auth/AuthProvider";
 
@@ -32,16 +31,6 @@ export function useAccount(): Me {
   const { data } = useMe();
   if (!data) throw new Error("useAccount needs <RequireAccount> above it");
   return data;
-}
-
-/** Accepts the terms and the privacy policy at the version this build shows (docs/43 section 2). */
-export function useAcceptTerms() {
-  const api = useApi();
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: () => unwrap(api.POST("/api/v1/me/terms/accept", { body: { version: termsVersion } })),
-    onSuccess: (terms) => queryClient.setQueryData<Me>(meKey, (me) => me && { ...me, terms }),
-  });
 }
 
 export function useUpdateMe() {
