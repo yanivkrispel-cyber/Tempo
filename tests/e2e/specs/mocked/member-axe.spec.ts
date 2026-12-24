@@ -1,6 +1,8 @@
+import { join } from "node:path";
 import { devices, expect, test } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { faintTexts } from "../../support/contrast";
+import { e2eRoot } from "../../support/env";
 import { memberAccount, origins, serveApp } from "../../support/mocked-console";
 import { mockedData, type MockedPath } from "../../support/mocked-data";
 
@@ -53,3 +55,44 @@ for (const [name, path] of screens)
     expect([...unknown], "every read the screen makes has a made-up answer").toEqual([]);
     await context.close();
   });
+
+// A studio's own photo can be anything, a white wall included, and the hero's text sits on it (#722's review).
+const white =
+  "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='8'%3E%3Crect width='8' height='8' fill='white'/%3E%3C/svg%3E";
+for (const [name, path] of [
+  ["home", "/"],
+  ["class", `/classes/${bookable.id}`],
+] as const)
+  for (const width of [390, 1280])
+    test(`member ${name}: the hero's text is readable on a white photo (${width})`, async ({ browser }) => {
+      const data = mockedData(now);
+      const covered = <T>(answer: T): T =>
+        JSON.parse(
+          JSON.stringify(answer, (key, value: unknown) =>
+            key === "classType" ? { ...(value as object), coverUrl: white } : value,
+          ),
+        ) as T;
+      const context = await browser.newContext({
+        viewport: { width, height: 844 },
+        locale: "he-IL",
+        timezoneId: "Asia/Jerusalem",
+      });
+      await serveApp(context, "client-web", async (route, url) => {
+        if (url === "/api/v1/session") return route.fulfill({ json: memberAccount() });
+        if (url.endsWith(`/sessions/${bookable.id}`)) return route.fulfill({ json: covered(bookable) });
+        const key = url.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "") as MockedPath;
+        await route.fulfill({ json: covered(key in data ? data[key]() : { items: [] }) });
+      });
+      const page = await context.newPage();
+      await page.goto(`${origins["client-web"]}${path}`);
+      await expect(page.locator(".tp-hero__photo")).toBeVisible();
+      if (process.env.E2E_SCREENSHOTS) {
+        await page.waitForTimeout(600);
+        await page.locator(".tp-hero").screenshot({
+          path: join(e2eRoot, "test-results", "screens", `hero-${name}-${width}.png`),
+        });
+      }
+      const faint = await faintTexts(page, ".tp-card--base");
+      expect(faint, "every text is readable on what is really behind it").toEqual([]);
+      await context.close();
+    });
