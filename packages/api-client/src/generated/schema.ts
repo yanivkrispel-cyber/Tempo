@@ -3173,7 +3173,8 @@ export interface paths {
          *     the studio; the platform role gains no read (SR-16 stays). The zip streams back in the response and is not
          *     stored by Tempo. The operator sends it only to the owner's email on record and deletes the local copy within 24
          *     hours (docs/43 section 4, a change from docs/41 section 5). The audit records `organization.exported` with the
-         *     row counts, never the content. Operators only; a sign-in older than the step-up window is 401.
+         *     row counts, never the content. Operators only; a sign-in older than the step-up window is 401. A zip over
+         *     4,000,000 bytes is 413 `export.too_large` with no audit row: the API Lambda answers at most 6 MB, base64.
          */
         post: operations["platformExportOrganization"];
         delete?: never;
@@ -11384,6 +11385,8 @@ export interface operations {
             200: {
                 headers: {
                     "Content-Disposition"?: string;
+                    /** @description The data rows of each CSV file, for the operator's script; the same counts as the audit row. */
+                    "X-Tempo-Export-Counts"?: string;
                     [name: string]: unknown;
                 };
                 content: {
@@ -11393,6 +11396,15 @@ export interface operations {
             401: components["responses"]["StepUpOrUnauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            /** @description The studio's archive is over 4,000,000 bytes (`export.too_large`); nothing is audited. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     platformSetPlan: {

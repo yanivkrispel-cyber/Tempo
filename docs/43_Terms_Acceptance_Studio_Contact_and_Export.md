@@ -72,8 +72,13 @@ defaults:
   role scoped to the target studio** (`app.organization_id`), so the tenant policies of every table keep the export
   inside that studio. The platform role gains no read: SR-16 (0044) removed its reads of names, contacts, consents,
   tags, notes and products on purpose, and its policies are `USING (true)`, so any grant there would be cross-tenant.
-  Where a table's app policy needs more than the tenant (a membership of the caller), one narrow `SECURITY DEFINER`
-  function per file filters by `app.organization_id`, each with its reason in the migration.
+  SR-16 stays. As built (#713): every table the export reads has the tenant policy
+  `organization_id = app.organization_id`, and the self clauses match only `app.user_account_id`, which the export
+  leaves empty, so no table needs a `SECURITY DEFINER` function and there is no migration. Every query filters by the
+  studio's id as well. The platform role only writes the audit row, after the read.
+- **Size ceiling:** a zip over 4,000,000 bytes is refused with 413 `export.too_large` and no audit row. The response of
+  the API Lambda is at most 6 MB and goes base64, so about 4.5 MB of zip is the most that fits. A bigger studio is
+  exported in parts, a later step that is not built.
 - **CSV:** UTF-8 with a BOM, RFC 4180 quoting, and one writer that prefixes `'` to a cell starting with `=`, `+`, `-`,
   `@`, a tab or a carriage return (docs/34 section 6). Numbers and dates are written from typed columns, so a real
   negative balance is not escaped.

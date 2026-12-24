@@ -19,6 +19,7 @@ using Tempo.Platform.Modules.People.Infrastructure;
 using Tempo.Platform.Modules.Scheduling.Application;
 using Tempo.Platform.Modules.Organizations.Infrastructure;
 using Tempo.Platform.Modules.PlatformAdmin;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 using Tempo.Platform.Modules.Support;
 
 namespace Tempo.Api.DependencyInjection;
@@ -98,6 +99,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PlatformService>();
         services.AddSingleton<IPlatformService>(sp => sp.GetRequiredService<PlatformService>());
         services.AddSingleton<IOperatorDirectory>(sp => sp.GetRequiredService<PlatformService>());
+        services.AddSingleton<IStudioExportService, StudioExportService>();
         services.AddSingleton<IAuditService, AuditService>();
         services.AddScoped<OperatorRouteFilter>();
         services.AddSingleton(TimeProvider.System);

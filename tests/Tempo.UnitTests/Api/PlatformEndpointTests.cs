@@ -11,6 +11,7 @@ using Tempo.Contracts.Api.Platform;
 using Tempo.Platform.BuildingBlocks.Tenancy;
 using Tempo.Platform.Modules.Audit;
 using Tempo.Platform.Modules.PlatformAdmin;
+using Tempo.Platform.Modules.PlatformAdmin.Export;
 using Xunit;
 
 namespace Tempo.UnitTests.Api;
@@ -121,6 +122,43 @@ public sealed class PlatformEndpointTests : IDisposable
             "operator-1",
             extraClaims: new Claim("auth_time", authTime.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
         using var request = new HttpRequestMessage(HttpMethod.Delete, $"/api/v1/platform/organizations/{StudioId}") { Content = JsonContent.Create(new { confirmName = "e2e-x" }) };
+        request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+        return await api.CreateClient().SendAsync(request);
+    }
+
+    [Fact]
+    public async Task ExportingAStudio_WithoutARecentSignIn_Is401_AndNothingIsRead()
+    {
+        var response = await ExportStudioAsync(DateTimeOffset.UtcNow.AddMinutes(-11));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Unauthorized);
+        await api.Exports.DidNotReceiveWithAnyArgs().ExportAsync(default!, Guid.Empty, default);
+    }
+
+    [Fact]
+    public async Task ExportingAStudio_AnswersTheZipAsAnAttachment_WithTheCounts()
+    {
+        api.Exports.ExportAsync(Arg.Is<OperatorContext>(o => o.OperatorId == OperatorId), StudioId, Arg.Any<CancellationToken>())
+            .Returns(new StudioExportFile("studio-x", new DateOnly(2026, 12, 25), [0x50, 0x4B, 0x05, 0x06], new Dictionary<string, int> { ["people"] = 3, ["bookings"] = 0 }));
+
+        var response = await ExportStudioAsync(DateTimeOffset.UtcNow.AddMinutes(-1));
+
+        response.StatusCode.Should().Be(HttpStatusCode.OK);
+        response.Content.Headers.ContentType!.MediaType.Should().Be("application/zip");
+        response.Content.Headers.GetValues("Content-Disposition").Single().Should().Be("attachment; filename=\"tempo-export-studio-x-2026-12-25.zip\"");
+        response.Headers.GetValues("X-Tempo-Export-Counts").Single().Should().Be("people=3;bookings=0");
+        response.Headers.CacheControl!.NoStore.Should().BeTrue();
+        (await response.Content.ReadAsByteArrayAsync()).Should().Equal(0x50, 0x4B, 0x05, 0x06);
+    }
+
+    private async Task<HttpResponseMessage> ExportStudioAsync(DateTimeOffset authTime)
+    {
+        var token = api.Token(
+            TestApi.OperatorIssuer,
+            TestApi.OperatorClient,
+            "operator-1",
+            extraClaims: new Claim("auth_time", authTime.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64));
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/platform/organizations/{StudioId}/export");
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
         return await api.CreateClient().SendAsync(request);
     }
