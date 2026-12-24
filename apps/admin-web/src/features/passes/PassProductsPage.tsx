@@ -94,6 +94,13 @@ export function PassProductsPage() {
         <EmptyState
           icon="credit-card"
           title={show === "archived" ? "אין מוצרים בארכיון." : "עוד אין כרטיסיות או מנויים."}
+          action={
+            manage && show === "active" ? (
+              <Button variant="secondary" icon="plus" onClick={() => setCreating(true)}>
+                מוצר חדש
+              </Button>
+            ) : undefined
+          }
         >
           {show === "active"
             ? "כדי להירשם לשיעור צריך כרטיסייה או מנוי בתוקף. מוסיפים כאן מוצר, ונותנים אותו למתאמן מכרטיס האדם."

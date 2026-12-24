@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@tempo/api-client";
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
 import {
@@ -38,7 +39,7 @@ export function NewClassDialog({ day, today, onClose }: { day: IsoDate; today: I
   const api = useApi();
   const queryClient = useQueryClient();
   const toast = useToast();
-  const { organizationId } = useStudio();
+  const { organizationId, slug } = useStudio();
   const classTypes = useClassTypes();
   const rooms = useRooms();
   const instructors = useInstructors();
@@ -164,7 +165,7 @@ export function NewClassDialog({ day, today, onClose }: { day: IsoDate; today: I
       <form id="new-class" className="tp-stack" onSubmit={submit} noValidate>
         {classTypes.data && activeTypes.length === 0 && (
           <Banner tone="info" icon="info">
-            קודם צריך להוסיף סוג שיעור, בעמוד סוגי השיעורים.
+            קודם צריך להוסיף סוג שיעור. <Link to={`/o/${slug}/class-types`}>לסוגי השיעורים</Link>
           </Banner>
         )}
         <Field label="סוג שיעור" required error={shownError("classType")}>
