@@ -20,7 +20,9 @@
   | Focus and selection | `#8fc4ee` / `#cae1ef`                                                   |
 
   Radii are 4, 8 and 12 (plus 16, 20 and 28). White text on sage, rose or taupe is kept exact even though it is
-  under AA; those pairs are flagged.
+  under AA; those pairs are flagged. No text there is faded below the pair (board #708). axe cannot judge text on
+  a gradient, a photo or glass: `tests/e2e/support/contrast.ts` measures it, and `member-axe.spec.ts` runs it on every
+  member screen except the taupe card.
 
 - **Accents (WL2, board #380, 2026-10-19):** a studio picks one of eight accents by id (sage, olive, ocean, plum,
   rose, terracotta, sand, graphite; `accents` in `tokens.json`, with Hebrew labels). `data-accent="<id>"` swaps the

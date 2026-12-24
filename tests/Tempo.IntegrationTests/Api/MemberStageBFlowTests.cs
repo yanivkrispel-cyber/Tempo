@@ -216,7 +216,7 @@ public sealed class MemberStageBFlowTests(PostgresFixture postgres) : IClassFixt
                 var session = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
                 {
                     classTypeId = type.GetProperty("id").GetGuid(),
-                    localDate = start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    localDate = start.AddMinutes((friend * 2) + i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                     localStart = start.AddMinutes((friend * 2) + i).ToString("HH:mm", CultureInfo.InvariantCulture),
                     capacity = 10
                 }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
@@ -243,7 +243,7 @@ public sealed class MemberStageBFlowTests(PostgresFixture postgres) : IClassFixt
             var session = (await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new
             {
                 classTypeId = type.GetProperty("id").GetGuid(),
-                localDate = start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                localDate = start.AddMinutes(20 + i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 localStart = start.AddMinutes(20 + i).ToString("HH:mm", CultureInfo.InvariantCulture),
                 capacity = 10
             }, HttpStatusCode.Created)).GetProperty("id").GetGuid();
