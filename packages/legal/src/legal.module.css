@@ -1,0 +1,39 @@
+/* The members' terms and privacy policy. Colors and type come from @tempo/design-system. */
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  font-size: 15px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.heading {
+  font-size: 17px;
+  line-height: 24px;
+  font-weight: 700;
+}
+.text p,
+.text ul,
+.text dl,
+.text dd {
+  margin: 0;
+}
+.text ul {
+  padding-inline-start: 20px;
+}
+.text li + li {
+  margin-top: 6px;
+}
+.text dl {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.row dt {
+  font-weight: 600;
+}

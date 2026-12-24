@@ -41,6 +41,41 @@ describe("the health declaration on the profile", () => {
   });
 });
 
+describe("the notice above the questions (docs/legal/consents.md, consent 1)", () => {
+  it("says who asks, why, who can read it, that it is not a legal duty and how long it is kept", async () => {
+    renderAt("/profile/health", { health: { status: "missing" } });
+    const notice = await screen.findByRole("region", { name: "למה הסטודיו שואל, ומה קורה עם התשובות" });
+    expect(notice).toHaveTextContent("סטודיו נשימה מבקש ממך למלא הצהרת בריאות לפני שמתחילים להתאמן.");
+    expect(notice).toHaveTextContent("המטרה: לדעת אם צריך אישור רפואי לפני האימון.");
+    expect(notice).toHaveTextContent("התשובות הן מידע רפואי. הן נשמרות מוצפנות.");
+    expect(notice).toHaveTextContent("רק סטודיו נשימה, ורק מי שהסטודיו הרשה לכך, יכול לפתוח אותן. כל פתיחה נרשמת.");
+    expect(notice).toHaveTextContent("אין חובה חוקית למסור את המידע.");
+    expect(notice).toHaveTextContent("בלי הצהרה חתומה, הסטודיו רשאי לא לאפשר לך להתאמן.");
+    expect(notice).toHaveTextContent("ההצהרה בתוקף שנה.");
+    expect(notice).toHaveTextContent("הצהרה ישנה נמחקת 90 יום אחרי שחתמת על חדשה.");
+    expect(notice).toHaveTextContent("את המידע מחזיק עבור הסטודיו צוות Tempo, שמפעיל את האפליקציה.");
+    expect(within(notice).getAllByText("סטודיו נשימה")[0]?.tagName).toBe("BDI");
+    // Above the questions, inside the form it belongs to.
+    const questions = screen.getByRole("group", { name: "שאלות ההצהרה" });
+    expect(notice.compareDocumentPosition(questions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    // A yes still says what happens next.
+    expect(screen.getByText(/אם עניתם "כן" על שאלה, הסטודיו יבקש אישור רפואי/)).toBeInTheDocument();
+  });
+
+  it("opens the privacy policy over the form, and what was filled stays", async () => {
+    renderAt("/profile/health", { health: { status: "missing" } });
+    await screen.findByRole("heading", { name: "מילוי ההצהרה" });
+    await answer(/שאלה ראשונה/, "לא");
+    await userEvent.click(screen.getByRole("button", { name: "מדיניות הפרטיות" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "מדיניות הפרטיות" });
+    expect(await within(dialog).findByRole("heading", { name: "8. הזכויות שלך" })).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("button", { name: "סגירה" }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(within(screen.getByRole("group", { name: /שאלה ראשונה/ })).getByRole("radio", { name: "לא" })).toBeChecked();
+  });
+});
+
 describe("signing the declaration (docs/31 H-2, H-3)", () => {
   it("marks what is missing and sends nothing until the form is complete", async () => {
     const { api } = renderAt("/profile/health", { health: { status: "missing" } });

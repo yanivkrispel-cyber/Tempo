@@ -8,7 +8,8 @@ import { afterEach, beforeAll } from "vitest";
 // test file's `vi.mock` is already in place.
 beforeAll(async () => {
   const { routes } = await import("../app/routes");
-  const loads: Promise<unknown>[] = [];
+  // The terms and the privacy policy load the same way, from a dialog.
+  const loads: Promise<unknown>[] = [import("@tempo/legal")];
   const visit = (list: RouteObject[]) => {
     for (const route of list) {
       const preload = (route.handle as { preload?: () => Promise<unknown> } | undefined)?.preload;

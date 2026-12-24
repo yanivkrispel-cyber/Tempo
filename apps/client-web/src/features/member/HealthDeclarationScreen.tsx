@@ -19,6 +19,7 @@ import {
   type YesNoAnswers,
 } from "../../shared/design-system";
 import { formatDate } from "../../shared/utilities/dates";
+import { LegalDialog } from "../legal/LegalDialog";
 import {
   useMyHealthDeclaration,
   useSignHealthDeclaration,
@@ -26,12 +27,10 @@ import {
   type HealthForm,
   type MyHealthDeclaration,
 } from "./health";
+import { healthConfirmation, healthNotice, healthNoticeTitle, healthYesHint } from "./healthCopy";
 import styles from "./member.module.css";
 import { useStudioTimeZone } from "./studio";
 import { studioDate } from "./studioTime";
-
-/** The draft wording until the consent texts are approved (P-4). */
-const confirmation = "קראתי את השאלות, התשובות נכונות, ואעדכן את הסטודיו אם משהו ישתנה.";
 
 /**
  * The member's health declaration in their studio (docs/31 section 13): the status and what it means, and the form
@@ -113,6 +112,7 @@ function Declaration({
           // A new form version starts the form over.
           key={form.version}
           organizationId={organizationId}
+          studioName={studioName}
           form={form}
           renew={declaration.status !== "missing"}
           onCancel={mustSign ? undefined : () => setSigning(false)}
@@ -174,6 +174,7 @@ function StatusText({
 
 function SignForm({
   organizationId,
+  studioName,
   form,
   renew,
   onCancel,
@@ -181,6 +182,7 @@ function SignForm({
   onSigned,
 }: {
   organizationId: string;
+  studioName: string;
   form: HealthForm;
   renew: boolean;
   onCancel?: () => void;
@@ -213,10 +215,8 @@ function SignForm({
       <h2 id="health-form-title" className={styles.sectionTitle}>
         {renew ? "חתימה מחדש" : "מילוי ההצהרה"}
       </h2>
-      <p className="tp-caption tp-muted">
-        התשובות מוצפנות. רק מי שהסטודיו הרשה לכך יכול לפתוח אותן, וכל פתיחה נרשמת. אם עניתם &quot;כן&quot; על שאלה,
-        הסטודיו יבקש אישור רפואי.
-      </p>
+      <HealthNotice studioName={studioName} />
+      <p className="tp-caption tp-muted">{healthYesHint}</p>
       <YesNoQuestions
         label="שאלות ההצהרה"
         questions={form.questions}
@@ -228,7 +228,7 @@ function SignForm({
       <Signature
         value={signature}
         onChange={setSignature}
-        confirmation={confirmation}
+        confirmation={healthConfirmation}
         showErrors={submitted}
         disabled={sign.isPending}
       />
@@ -253,5 +253,26 @@ function SignForm({
         )}
       </div>
     </form>
+  );
+}
+
+/** Consent 1, in full, above the questions. */
+function HealthNotice({ studioName }: { studioName: string }) {
+  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const privacy = (
+    <button type="button" className={styles.textLink} onClick={() => setPrivacyOpen(true)}>
+      מדיניות הפרטיות
+    </button>
+  );
+  return (
+    <Card as="section" small aria-labelledby="health-notice" className={styles.healthNotice}>
+      <h3 id="health-notice" className="tp-label">
+        {healthNoticeTitle}
+      </h3>
+      {healthNotice(studioName, privacy).map((paragraph, index) => (
+        <p key={index}>{paragraph}</p>
+      ))}
+      {privacyOpen && <LegalDialog document="privacy" onClose={() => setPrivacyOpen(false)} />}
+    </Card>
   );
 }
