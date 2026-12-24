@@ -296,6 +296,8 @@ test("3. an e2e member joins, books the class and is marked attended (plan step 
     .click();
   await hostedUi(memberPage, member, clientUrl);
   if (!memberPage.url().includes("/invite")) await memberPage.goto(memberLink);
+  // Since the join-name change the invitation asks for a name before it accepts (as pilot-p3 and pilot-n24 do).
+  await memberPage.getByRole("textbox", { name: /איך קוראים לך/ }).fill(memberName);
   await memberPage.getByRole("button", { name: "אישור ההצטרפות" }).click();
   await memberPage.waitForURL((url) => !url.pathname.startsWith("/invite"), { timeout: 30_000 });
 
@@ -305,7 +307,9 @@ test("3. an e2e member joins, books the class and is marked attended (plan step 
   await memberPage.goto(`${clientUrl}/classes/${sessionId}`);
   await memberPage.getByRole("button", { name: /הרשמה/ }).first().click();
   await memberPage.getByRole("dialog").first().getByRole("button", { name: "אישור ההרשמה" }).click();
-  await expect(memberPage.getByText(/^נרשמת לשיעור/).first()).toBeVisible();
+  // The class screen now confirms with the "שמרנו לך מקום" dialog (board ח); other screens still show the toast.
+  const booked = memberPage.getByRole("dialog", { name: /^שמרנו לך מקום/ });
+  await expect(booked.or(memberPage.getByText(/^נרשמת לשיעור/).first())).toBeVisible();
 
   await ownerPage.goto(admin(`/schedule/sessions/${sessionId}`));
   const present = ownerPage
