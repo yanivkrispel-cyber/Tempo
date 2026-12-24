@@ -38,7 +38,9 @@ three. The contract rows are in `contracts/openapi/tempo-api.v1.yaml`, marked `x
   `docs/pilot/faq.md`, so the lawyer's wording ships with the next app deploy (N-3). No "draft" banner on the screen;
   the version string says draft.
 - **Export and erase.** The person's export carries the account's acceptances while the login exists. Deleting the
-  login (`DELETE /me`) removes them with the account (N-4). Erasing a person in a studio leaves the account's rows
+  login (`DELETE /me`) removes them with the account (N-4). The audit event `terms.accepted` stays, as every audit
+  event does: it holds the deleted account's id and the version, no name or email. A person who left the studio but
+  whose record keeps the login link still shows the date to staff, like the rest of that record. Erasing a person in a studio leaves the account's rows
   alone: they belong to the login, not to the studio's record.
 
 ## 3. The studio's contact (N-5)

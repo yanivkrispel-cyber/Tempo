@@ -3,6 +3,7 @@ using Tempo.Api.Tenancy;
 using Tempo.Contracts.Api.Health;
 using Tempo.Contracts.Api.People;
 using Tempo.Platform.BuildingBlocks.Tenancy;
+using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.People.Application;
 
 namespace Tempo.Api.Endpoints;
@@ -37,10 +38,14 @@ public static partial class PersonLifecycleEndpoints
         return Results.Ok(ToResponse(resolved));
     }
 
-    private static async Task<IResult> ExportAsync(HttpContext httpContext, Guid personId, IPersonLifecycleService lifecycle, TimeProvider clock, ILoggerFactory loggers)
+    private static async Task<IResult> ExportAsync(HttpContext httpContext, Guid personId, IPersonLifecycleService lifecycle, ITermsService terms, TimeProvider clock, ILoggerFactory loggers)
     {
         StepUp.Require(httpContext, clock);
-        var export = await lifecycle.ExportAsync(TenantRouteFilter.Current(httpContext), personId, httpContext.RequestAborted);
+        var tenant = TenantRouteFilter.Current(httpContext);
+        var export = await lifecycle.ExportAsync(tenant, personId, httpContext.RequestAborted);
+
+        // docs/43 section 2: the versions the person's login accepted belong in what the studio holds about them.
+        var acceptances = await terms.AcceptancesOfPersonAsync(tenant, personId, httpContext.RequestAborted);
         if (export.HealthAnswersWithheldReason == PersonExportView.HealthKeyUnavailable)
         {
             LogHealthKeyUnavailable(loggers.CreateLogger(typeof(PersonLifecycleEndpoints)));
@@ -69,7 +74,8 @@ public static partial class PersonLifecycleEndpoints
             export.HealthAnswersWithheldReason,
             export.Tags ?? [],
             [.. (export.Notes ?? []).Select(n => new ExportNoteResponse(n.Body, n.CreatedAt, n.AuthorRole))],
-            [.. (export.Buddies ?? []).Select(b => new BuddyResponse(b.PersonId, b.DisplayName, b.Since))]));
+            [.. (export.Buddies ?? []).Select(b => new BuddyResponse(b.PersonId, b.DisplayName, b.Since))],
+            [.. acceptances.Select(a => new TermsAcceptanceResponse(a.Version, a.AcceptedAt))]));
     }
 
     private static async Task<IResult> EraseAsync(HttpContext httpContext, Guid personId, ErasePersonRequest request, IPersonLifecycleService lifecycle, TimeProvider clock)
