@@ -58,6 +58,7 @@ for (const { app, path, inside } of apps)
       await page.goto(`${origins[app]}${path}`);
 
       const button = page.getByRole("button", { name: accept });
+      await expect(page.getByRole("heading", { level: 1 })).toBeFocused();
       await expect(button).toBeInViewport();
       await expect(page.getByRole("heading", { level: 2 })).toHaveText(["תנאי השימוש", "מדיניות הפרטיות"]);
       await expect(page.getByRole("navigation")).toHaveCount(0);
@@ -78,6 +79,9 @@ for (const { app, path, inside } of apps)
       await expect(page).toHaveURL(`${origins[app]}${path}`);
       await expect.poll(() => calls).toContain(`GET ${inside}`);
       await expect(page.getByRole("navigation").first()).toBeVisible();
+      // The button is gone with its screen: the focus goes to the title of the page that opened, and it is in view.
+      await expect(page.locator("h1").first()).toBeFocused();
+      await expect(page.locator("h1").first()).toBeInViewport();
 
       // The acceptance is the login's: the next visit asks nothing.
       await page.reload();

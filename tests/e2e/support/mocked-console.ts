@@ -4,6 +4,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { extname, join, normalize } from "node:path";
 import type { BrowserContext, Page, Route } from "@playwright/test";
+import { termsVersion } from "../../../packages/legal/src/version";
 import { e2eRoot } from "./env";
 
 /**
@@ -181,7 +182,7 @@ function account(role: "owner" | "client", timeZone: string, permissions: string
     displayName: role === "owner" ? "Dana Owner" : "Noa Member",
     locale: "he-IL",
     status: "active",
-    terms: { currentVersion: "2026-12-draft-1", accepted: true, acceptedAt: "2026-12-24T18:00:00Z" },
+    terms: { currentVersion: termsVersion, accepted: true, acceptedAt: "2026-12-24T18:00:00Z" },
     memberships: [
       {
         membershipId: mockedMembershipId,
