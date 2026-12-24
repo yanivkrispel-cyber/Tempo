@@ -1,0 +1,32 @@
+import type { ReactNode } from "react";
+import { legalDocuments, type LegalDocumentId } from "./documents";
+import styles from "./legal.module.css";
+import { LegalText } from "./LegalText";
+
+const order: LegalDocumentId[] = ["terms", "privacy"];
+
+/**
+ * The page that stands before the app until the current terms are accepted (docs/43 section 2): both documents in
+ * full, and the app's own buttons in a bar that stays in view. `children` replaces the documents when there is
+ * something else to say.
+ */
+export function TermsView({ actions, children }: { actions: ReactNode; children?: ReactNode }) {
+  return (
+    <main className={`tp-page ${styles.page}`}>
+      <header className="tp-stack" style={{ gap: 8 }}>
+        <h1>תנאי השימוש ומדיניות הפרטיות</h1>
+        <p className="tp-muted">
+          לפני שממשיכים צריך לקרוא ולאשר אותם. האישור תקף לכל הסטודיואים שלך, ונבקש אותו שוב רק אם הנוסח ישתנה.
+        </p>
+      </header>
+      {children ??
+        order.map((id) => (
+          <section key={id} className="tp-card tp-stack" aria-labelledby={`legal-${id}`}>
+            <h2 id={`legal-${id}`}>{legalDocuments[id].title}</h2>
+            <LegalText document={id} />
+          </section>
+        ))}
+      <div className={styles.bar}>{actions}</div>
+    </main>
+  );
+}

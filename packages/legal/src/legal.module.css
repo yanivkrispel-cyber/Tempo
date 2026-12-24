@@ -37,3 +37,23 @@
 .row dt {
   font-weight: 600;
 }
+
+/* The page before the app: a reading width, and the buttons always in view. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 760px;
+  padding-bottom: 0;
+}
+.bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-inline: calc(-1 * var(--space-4));
+  padding: 14px var(--space-4) calc(14px + env(safe-area-inset-bottom));
+  background: var(--canvas);
+  border-top: 1px solid var(--line);
+}

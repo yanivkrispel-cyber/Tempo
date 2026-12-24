@@ -9,6 +9,7 @@ import { useAuth } from "../../auth/AuthProvider";
 import { SignInButtons } from "../../auth/SignInButtons";
 import { Banner, Button, ButtonLink, Skeleton, useToast } from "../../shared/design-system";
 import { InvalidLink } from "../../shared/InvalidLink";
+import { TermsGate } from "../legal/TermsGate";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
 
@@ -33,7 +34,11 @@ export function InvitePage() {
     );
   }
 
-  return <Invitation token={secret} onUsed={clear} />;
+  return (
+    <TermsGate>
+      <Invitation token={secret} onUsed={clear} />
+    </TermsGate>
+  );
 }
 
 function Invitation({ token, onUsed }: { token: string; onUsed: () => void }) {

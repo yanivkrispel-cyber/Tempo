@@ -181,6 +181,7 @@ function account(role: "owner" | "client", timeZone: string, permissions: string
     displayName: role === "owner" ? "Dana Owner" : "Noa Member",
     locale: "he-IL",
     status: "active",
+    terms: { currentVersion: "2026-12-draft-1", accepted: true, acceptedAt: "2026-12-24T18:00:00Z" },
     memberships: [
       {
         membershipId: mockedMembershipId,

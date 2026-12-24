@@ -1,3 +1,4 @@
+import { termsVersion } from "@tempo/legal/version";
 import { vi } from "vitest";
 import type { Me } from "../account/account";
 
@@ -8,6 +9,7 @@ export const sampleMe: Me = {
   displayName: "נגה רוזן",
   locale: "he-IL",
   status: "active",
+  terms: { currentVersion: termsVersion, accepted: true, acceptedAt: "2026-10-14T08:00:00Z" },
   memberships: [
     {
       membershipId: "0199e5a1-0000-7000-8000-000000000002",
