@@ -115,6 +115,13 @@ export default defineConfig({
       testDir: "./specs/pilot-n24",
     },
     {
+      // Pilot rehearsal N26 (board #708, L2): pilot-n24's owner and member with the terms screen, the studio contact,
+      // the full health notice, attendance and the operator export (E2E_OPERATOR_TOKEN, else skipped). One screen per
+      // run, as pilot-n24: E2E_REHEARSAL=computer (1280) or phone (390).
+      name: "pilot-n26",
+      testDir: "./specs/pilot-n26",
+    },
+    {
       // The console build on a made-up origin with every API answer mocked (support/mocked-console.ts): no dev, no
       // sign-in, no Vite server. E2E_NO_SERVERS=1 skips the two dev servers below when only this project runs.
       name: "mocked",
