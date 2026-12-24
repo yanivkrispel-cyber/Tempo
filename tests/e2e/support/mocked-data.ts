@@ -159,6 +159,8 @@ export function mockedData(now: number) {
   return {
     "/sessions": () => ({ items: sessions }),
     "/instructors": () => ({ items: [] }),
+    "/push/vapid-public-key": () => ({ publicKey: "e2e" }),
+    "/me/push-subscriptions": () => ({ items: [] }),
     "/me/milestones": () => ({
       attended: 12,
       reached: [10],
