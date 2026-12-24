@@ -63,36 +63,46 @@ for (const [name, path] of [
   ["home", "/"],
   ["class", `/classes/${bookable.id}`],
 ] as const)
-  for (const width of [390, 1280])
-    test(`member ${name}: the hero's text is readable on a white photo (${width})`, async ({ browser }) => {
-      const data = mockedData(now);
-      const covered = <T>(answer: T): T =>
-        JSON.parse(
-          JSON.stringify(answer, (key, value: unknown) =>
-            key === "classType" ? { ...(value as object), coverUrl: white } : value,
-          ),
-        ) as T;
-      const context = await browser.newContext({
-        viewport: { width, height: 844 },
-        locale: "he-IL",
-        timezoneId: "Asia/Jerusalem",
-      });
-      await serveApp(context, "client-web", async (route, url) => {
-        if (url === "/api/v1/session") return route.fulfill({ json: memberAccount() });
-        if (url.endsWith(`/sessions/${bookable.id}`)) return route.fulfill({ json: covered(bookable) });
-        const key = url.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "") as MockedPath;
-        await route.fulfill({ json: covered(key in data ? data[key]() : { items: [] }) });
-      });
-      const page = await context.newPage();
-      await page.goto(`${origins["client-web"]}${path}`);
-      await expect(page.locator(".tp-hero__photo")).toBeVisible();
-      if (process.env.E2E_SCREENSHOTS) {
-        await page.waitForTimeout(600);
-        await page.locator(".tp-hero").screenshot({
-          path: join(e2eRoot, "test-results", "screens", `hero-${name}-${width}.png`),
+  for (const [title, className] of [
+    ["a short name", null],
+    ["a name of three lines", "פילאטיס מכשירים למתחילות ולמתקדמות אחרי לידה"],
+  ] as const)
+    for (const width of [390, 1280])
+      test(`member ${name}: the hero's text is readable on a white photo, ${title} (${width})`, async ({ browser }) => {
+        const data = mockedData(now);
+        const covered = <T>(answer: T): T =>
+          JSON.parse(
+            JSON.stringify(answer, (key, value: unknown) =>
+              key === "classType"
+                ? { ...(value as object), coverUrl: white, ...(className && { name: className }) }
+                : value,
+            ),
+          ) as T;
+        const context = await browser.newContext({
+          viewport: { width, height: 844 },
+          locale: "he-IL",
+          timezoneId: "Asia/Jerusalem",
         });
-      }
-      const faint = await faintTexts(page, ".tp-card--base");
-      expect(faint, "every text is readable on what is really behind it").toEqual([]);
-      await context.close();
-    });
+        await serveApp(context, "client-web", async (route, url) => {
+          if (url === "/api/v1/session") return route.fulfill({ json: memberAccount() });
+          if (url.endsWith(`/sessions/${bookable.id}`)) return route.fulfill({ json: covered(bookable) });
+          const key = url.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "") as MockedPath;
+          await route.fulfill({ json: covered(key in data ? data[key]() : { items: [] }) });
+        });
+        const page = await context.newPage();
+        await page.goto(`${origins["client-web"]}${path}`);
+        await expect(page.locator(".tp-hero__photo")).toBeVisible();
+        if (process.env.E2E_SCREENSHOTS) {
+          await page.waitForTimeout(600);
+          await page.locator(".tp-hero").screenshot({
+            path: join(e2eRoot, "test-results", "screens", `hero-${name}-${className ? "long" : "short"}-${width}.png`),
+          });
+        }
+        const [chips, text] = await Promise.all(
+          [".tp-hero__top", ".tp-hero__text"].map((part) => page.locator(part).first().boundingBox()),
+        );
+        expect(text!.y, "the text stays below the chips at the top").toBeGreaterThanOrEqual(chips!.y + chips!.height);
+        const faint = await faintTexts(page, ".tp-card--base");
+        expect(faint, "every text is readable on what is really behind it").toEqual([]);
+        await context.close();
+      });

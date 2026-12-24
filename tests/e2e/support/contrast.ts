@@ -52,8 +52,17 @@ export async function faintTexts(page: Page, accepted?: string): Promise<FaintTe
       if (style.visibility === "hidden") continue;
       const range = document.createRange();
       range.selectNodeContents(node);
-      const box = [...range.getClientRects()].find((rect) => rect.width >= 3 && rect.height >= 6);
-      if (!box) continue;
+      const line = [...range.getClientRects()].find((rect) => rect.width >= 3 && rect.height >= 6);
+      if (!line) continue;
+      // Only the part on screen: a line cut with "…" goes on, unseen, under whatever stands beside it.
+      let [left, right] = [line.left, line.right];
+      for (let at: Element | null = element; at; at = at.parentElement) {
+        if (getComputedStyle(at).overflowX === "visible") continue;
+        const edge = at.getBoundingClientRect();
+        [left, right] = [Math.max(left, edge.left), Math.min(right, edge.right)];
+      }
+      if (right - left < 3) continue;
+      const box = new DOMRect(left, line.y, right - left, line.height);
       const top = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
       if (!top || !(element.contains(top) || top.contains(element))) continue;
       let alpha = 1;

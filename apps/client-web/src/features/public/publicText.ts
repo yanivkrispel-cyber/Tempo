@@ -151,7 +151,9 @@ const countWords = ["", "", "שני", "שלושה", "ארבעה", "חמישה", 
 
 /** What a product includes, for the offer page: the owner's blurb, or "שלושה שיעורים לבחירה מכל המערכת". */
 export function includedText(product: PublicProduct): string {
-  if (product.blurb) return product.blurb;
+  // The page goes on after it (", תוך 30 יום"), so a full stop the studio typed at the end would read ".,".
+  const blurb = product.blurb?.replace(/[\s.,]+$/, "").trim();
+  if (blurb) return blurb;
   if (product.kind === "membership") return "כניסה לכל השיעורים במערכת";
   const entries = product.entries ?? 0;
   if (entries === 1) return "שיעור אחד לבחירה מכל המערכת";
