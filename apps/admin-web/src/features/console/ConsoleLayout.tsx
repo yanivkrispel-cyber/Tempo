@@ -221,7 +221,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
         </div>
       </aside>
 
-      <div className={styles.content} inert={open}>
+      <main className={styles.content} inert={open}>
         <ConsoleNotices />
         <IncomingTransferBanner />
         <CommandPaletteProvider value={openPalette}>
@@ -229,7 +229,7 @@ function ConsoleFrame({ studio, switchable }: { studio: Studio; switchable: bool
             <Outlet />
           </Suspense>
         </CommandPaletteProvider>
-      </div>
+      </main>
 
       {palette.open && <CommandPalette sections={visible} onClose={() => palette.setOpen(false)} />}
 

@@ -9,6 +9,7 @@ import {
   Button,
   ButtonLink,
   Chip,
+  cx,
   DateInput,
   Dialog,
   Field,
@@ -24,6 +25,7 @@ import { useDebounced } from "../../shared/useDebounced";
 import { useStudio } from "../console/studio";
 import { TagChips, useTags } from "../tags/tags";
 import { personStatus, sourceLabel } from "./labels";
+import styles from "./people.module.css";
 
 type Person = Schemas["Person"];
 
@@ -128,9 +130,13 @@ export function PeoplePage() {
                 <th scope="col">שם</th>
                 <th scope="col">טלפון</th>
                 <th scope="col">מייל</th>
-                <th scope="col">מקור</th>
+                <th scope="col" className={styles.source}>
+                  מקור
+                </th>
                 <th scope="col">תגיות</th>
-                <th scope="col">מצב</th>
+                <th scope="col" className={styles.status}>
+                  מצב
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -164,17 +170,25 @@ function PersonRow({ person }: { person: Person }) {
         {/* Its own line: beside the name, the link sat in running text and needed more than color (axe, #537 O3). */}
         {person.hasLogin && <div className="tp-caption tp-muted">יש חשבון</div>}
       </td>
-      <td data-label="טלפון" data-empty={!person.primaryPhone || undefined}>
+      <td data-label="טלפון" data-empty={!person.primaryPhone || undefined} className="tp-cell-nowrap">
         {person.primaryPhone ? <bdi className="tp-ltr tp-num">{displayPhone(person.primaryPhone)}</bdi> : "—"}
       </td>
       <td data-label="מייל" data-empty={!person.primaryEmail || undefined}>
-        {person.primaryEmail ? <bdi className="tp-ltr">{person.primaryEmail}</bdi> : "—"}
+        {person.primaryEmail ? (
+          <bdi className={cx("tp-ltr", styles.email)} title={person.primaryEmail}>
+            {person.primaryEmail}
+          </bdi>
+        ) : (
+          "—"
+        )}
       </td>
-      <td data-label="מקור" className="tp-cell-nowrap">{sourceLabel[person.source]}</td>
+      <td data-label="מקור" className={cx("tp-cell-nowrap", styles.source)}>
+        {sourceLabel[person.source]}
+      </td>
       <td data-label="תגיות" data-empty={!person.tags?.length || undefined}>
         <TagChips tags={person.tags} />
       </td>
-      <td className="tp-table__end">
+      <td className={cx("tp-table__end", styles.status)}>
         <Chip tone={status.tone}>{status.text}</Chip>
       </td>
     </tr>

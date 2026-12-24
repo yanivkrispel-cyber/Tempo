@@ -481,7 +481,8 @@
   }
   .section {
     display: block;
-    scroll-margin-top: 88px;
+    /* Under the index, which takes two rows here. */
+    scroll-margin-top: 132px;
   }
   .index {
     display: block;
@@ -498,7 +499,8 @@
   }
   .index ul {
     display: flex;
-    gap: 4px;
+    flex-wrap: wrap;
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -507,7 +509,7 @@
     display: flex;
     align-items: center;
     min-height: 44px;
-    padding: 10px 14px;
+    padding: 10px;
     border-radius: var(--radius-md);
     font-size: 14px;
     font-weight: 600;
@@ -527,6 +529,12 @@
     background: var(--surface);
     color: var(--ink);
     box-shadow: var(--shadow-raise-sm);
+  }
+}
+/* One row, in a laptop's width. */
+@media (min-width: 1280px) {
+  .section {
+    scroll-margin-top: 88px;
   }
 }
 @media (min-width: 1440px) {
@@ -549,6 +557,7 @@
     gap: 2px;
   }
   .index a {
+    padding-inline: 14px;
     white-space: normal;
   }
 }

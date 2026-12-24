@@ -116,7 +116,14 @@ function PersonCard({ person }: { person: PersonDetail }) {
   return (
     <>
       <header className="tp-stack" style={{ gap: 6 }}>
-        <ButtonLink to=".." relative="path" variant="ghost" size="sm" icon="chevron-right">
+        <ButtonLink
+          to=".."
+          relative="path"
+          variant="ghost"
+          size="sm"
+          icon="chevron-right"
+          style={{ alignSelf: "flex-start" }}
+        >
           אנשים
         </ButtonLink>
         <div className="tp-row">
