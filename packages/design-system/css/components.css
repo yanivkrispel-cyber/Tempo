@@ -3203,6 +3203,16 @@ h1,
   flex-direction: column;
   gap: 14px;
 }
+/* A shade that starts above the text and moves with it: the photo's own scrim is a fixed share of the hero, and on a
+   bright photo it was still light where a tall text begins (#722's review). */
+.tp-hero__body::before {
+  content: "";
+  position: absolute;
+  inset: -72px -12px -12px;
+  z-index: -1;
+  /* Darkest at the text's first line and gone by the bottom, where the scrim is enough: the photo stays a photo. */
+  background: linear-gradient(180deg, #18130f00 0, #18130f33 36px, #18130f80 74px, #18130f33 150px, #18130f00 100%);
+}
 .tp-hero__text {
   display: flex;
   flex-direction: column;
@@ -3226,6 +3236,8 @@ h1,
   color: #ffffff;
 }
 .tp-hero .tp-chip.tp-glass-dark {
+  /* Darker than --glass-dark: here the glass lies on a photo, and a photo can be white. */
+  background: #1c161385;
   height: 32px;
 }
 
