@@ -1,8 +1,9 @@
+import { focusManager } from "@tanstack/react-query";
 import { termsVersion } from "@tempo/legal/version";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { App } from "../../app/App";
 import { routes } from "../../app/routes";
 import { apiStub, problem, sampleMe, signedInRoutes } from "../../test/api";
@@ -27,8 +28,9 @@ function renderAt(url: string, override: Record<string, unknown> = {}, terms: un
     ...override,
   });
   const router = createMemoryRouter(routes, { initialEntries: [url] });
-  render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} />);
-  return { api, router };
+  const auth = signedInAuth();
+  render(<App router={router} auth={auth} apiUrl="https://api.test" fetch={api.fetch} />);
+  return { api, router, auth };
 }
 
 const paths = (api: ReturnType<typeof apiStub>) =>
@@ -93,6 +95,42 @@ describe("the terms before the app (docs/43 section 2, N-1 to N-3)", () => {
     renderAt("/", { "POST /api/v1/session": { ...sampleMe, terms: undefined } });
     expect(await screen.findByRole("heading", { name: gate })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: accept })).not.toBeInTheDocument();
+  });
+
+  it("asks the next person who signs in on the same page, whose account is not the last one's", async () => {
+    let sessions = 0;
+    const { auth, router } = renderAt("/profile", {
+      "POST /api/v1/session": () => Response.json({ ...sampleMe, terms: sessions++ ? notAccepted : sampleMe.terms }),
+    });
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 })[0]).not.toHaveTextContent(gate));
+    // The session ends inside the page (a refused refresh or a 401), with no page load to drop what was read.
+    act(() => auth.forget());
+    await waitFor(() => expect(router.state.location.pathname).toBe("/login"));
+    act(() => auth.adopt({ accessToken: "next", refreshToken: "next", expiresIn: 3600 }));
+    await act(() => router.navigate("/profile"));
+
+    expect(await screen.findByRole("heading", { level: 1, name: gate })).toBeInTheDocument();
+    expect(sessions).toBe(2);
+  });
+
+  it("asks again in an app left open since before the terms changed, when it is looked at again", async () => {
+    let sessions = 0;
+    renderAt("/profile", {
+      "POST /api/v1/session": () => Response.json({ ...sampleMe, terms: sessions++ ? notAccepted : sampleMe.terms }),
+    });
+    await waitFor(() => expect(screen.getAllByRole("heading", { level: 1 })[0]).not.toHaveTextContent(gate));
+    const later = Date.now() + 13 * 3_600_000;
+    const clock = vi.spyOn(Date, "now").mockImplementation(() => later);
+    try {
+      act(() => {
+        focusManager.setFocused(false);
+        focusManager.setFocused(true);
+      });
+      expect(await screen.findByRole("heading", { level: 1, name: gate })).toBeInTheDocument();
+    } finally {
+      clock.mockRestore();
+      focusManager.setFocused(undefined);
+    }
   });
 
   it("lets whoever does not agree sign out", async () => {

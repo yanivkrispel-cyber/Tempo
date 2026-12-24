@@ -111,8 +111,9 @@ export function ReserveSheet({
 
   /**
    * In after the code: the account (`POST /session` makes it), the terms agreed to in the sheet, the name typed there
-   * and the studio, all with the new token before the app adopts it. The account then already lists the studio, so the page goes straight to
-   * the booking instead of loading the account again in between. An offer is taken in the same call.
+   * and the studio, all with the new token before the app adopts it. The account then already lists the studio, so the
+   * page goes straight to the booking instead of loading the account again in between. An offer is taken in the same
+   * call.
    */
   const signedUp = async (tokens: CognitoTokens, name: string) => {
     const headers = { Authorization: `Bearer ${tokens.accessToken}` };
