@@ -7,9 +7,10 @@ import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
 import { ClockProvider } from "../features/member/clock";
 import { ToastProvider } from "../shared/design-system";
+import { CrashBoundary } from "./CrashBoundary";
 import { ScreenSkeleton } from "./lazyScreen";
 import { StudioLook } from "./studioLook";
-import { StudioPathProvider } from "./studioPath";
+import { studioBasename, StudioPathProvider } from "./studioPath";
 
 type Router = ReturnType<typeof createBrowserRouter>;
 
@@ -30,7 +31,15 @@ export interface AppProps {
   api?: TempoClient;
 }
 
-export function App({ router, auth, apiUrl = "", fetch, now, studioSlug = null, ...made }: AppProps) {
+export function App(props: AppProps) {
+  return (
+    <CrashBoundary home={props.studioSlug ? `${studioBasename(props.studioSlug)}/` : "/"}>
+      <Providers {...props} />
+    </CrashBoundary>
+  );
+}
+
+function Providers({ router, auth, apiUrl = "", fetch, now, studioSlug = null, ...made }: AppProps) {
   const [queryClient] = useState(() => made.queryClient ?? createQueryClient());
   // A session can end with no page load (a refused refresh, a 401), and someone else can sign in on the same page: what
   // was read for the last login, its accepted terms included, must not answer for the next one.

@@ -4,9 +4,9 @@ import { Button, ButtonLink, cx, Icon } from "../shared/design-system";
 /**
  * What a screen's script error shows in place of React Router's own English page with the error's stack. As a route's
  * `errorElement` it goes away when the address changes, so the frame's tabs lead out of it. The error itself is
- * already in the browser's console.
+ * already in the browser's console. Above the router there is no `Link`: `home` is then the address to load.
  */
-export function CrashPage({ inFrame = false }: { inFrame?: boolean }) {
+export function CrashPage({ inFrame = false, home }: { inFrame?: boolean; home?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   return (
@@ -18,9 +18,15 @@ export function CrashPage({ inFrame = false }: { inFrame?: boolean }) {
         </h1>
         <p>המסך הזה לא נפתח כמו שצריך. אם נרשמתם או שמרתם משהו ממש עכשיו, כדאי לבדוק שהוא נקלט.</p>
         <Button onClick={() => window.location.reload()}>טעינה מחדש</Button>
-        <ButtonLink to="/" variant="ghost">
-          לדף הבית
-        </ButtonLink>
+        {home ? (
+          <a className="tp-btn tp-btn--ghost" href={home}>
+            לדף הבית
+          </a>
+        ) : (
+          <ButtonLink to="/" variant="ghost">
+            לדף הבית
+          </ButtonLink>
+        )}
       </div>
     </main>
   );

@@ -44,3 +44,17 @@ describe("a page that crashes", () => {
     expect(screen.queryByText(/Unexpected Application Error|TypeError/)).not.toBeInTheDocument();
   });
 });
+
+describe("a crash above the screens", () => {
+  it("says so in Hebrew too, not an empty page, with a way home that needs no router", async () => {
+    const auth = signedInAuth();
+    vi.spyOn(auth, "subscribe").mockImplementation(() => {
+      throw new TypeError("broken");
+    });
+    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    render(<App router={router} auth={auth} apiUrl="https://api.test" fetch={apiStub({}).fetch} />);
+    expect(await crashed()).toHaveFocus();
+    expect(screen.getByRole("button", { name: "טעינה מחדש" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "לדף הבית" })).toHaveAttribute("href", "/");
+  });
+});
