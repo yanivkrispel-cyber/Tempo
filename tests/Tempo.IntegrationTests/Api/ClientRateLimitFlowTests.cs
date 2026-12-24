@@ -19,6 +19,7 @@ using Microsoft.IdentityModel.Tokens;
 using Tempo.Api.DependencyInjection;
 using Tempo.IntegrationTests.DatabaseMigrator;
 using Tempo.Platform.BuildingBlocks.Persistence;
+using Tempo.Platform.BuildingBlocks.RateLimits;
 using Tempo.Platform.Modules.Identity.Application;
 using Tempo.Platform.Modules.Media;
 using Xunit;
@@ -158,8 +159,21 @@ public sealed class ClientRateLimitFlowTests(PostgresFixture postgres) : IClassF
                 services.AddSingleton<ICognitoUserReader, FakeCognito>();
                 services.AddSingleton<IMediaStore>(new InMemoryMediaStore());
                 services.AddSingleton<IStartupFilter, TestClientAddress>();
+
+                // The counters are per clock hour: a test that crosses a full hour starts over half way (#708). The limiter's
+                // clock stands still in the middle of the current hour; the tokens keep the real clock.
+                services.AddSingleton<IClientRateLimiter>(sp =>
+                    new ClientRateLimiter(sp.GetRequiredService<IDataSourceProvider>(), new MidHourClock(TimeProvider.System.GetUtcNow())));
             });
         });
+    }
+
+    /// <summary>The middle of the hour that <paramref name="now"/> is in, for every call.</summary>
+    private sealed class MidHourClock(DateTimeOffset now) : TimeProvider
+    {
+        private readonly DateTimeOffset middle = new(now.UtcTicks - (now.UtcTicks % TimeSpan.TicksPerHour) + (TimeSpan.TicksPerHour / 2), TimeSpan.Zero);
+
+        public override DateTimeOffset GetUtcNow() => middle;
     }
 
     /// <summary>The test server has no client address; a test header plays API Gateway's source IP.</summary>
