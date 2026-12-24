@@ -38,6 +38,7 @@ export function useSetMonthlyGoal(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "progress.goal"],
     mutationFn: (monthlyGoal: number | null) =>
       unwrap(
         api.PUT("/api/v1/organizations/{organizationId}/me/progress/goal", {

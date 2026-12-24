@@ -138,7 +138,7 @@ try {
     await shot("back-from-login");
     const join = page.getByRole("dialog").getByRole("button", { name: /הצטרפות לסטודיו|לקחת את המבצע ולשריין/ });
     const agree = page.getByRole("dialog").getByRole("checkbox", { name: /קראתי/ });
-    if (await agree.count()) await agree.check();
+    await agree.check({ timeout: 15000 }); // a new login always has the terms to accept (docs/43 section 2)
     if (await join.count()) await join.click();
     await page.waitForTimeout(2500);
     if (await page.getByText("לא הצלחנו לצרף אותך").count()) {

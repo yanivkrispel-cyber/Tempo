@@ -52,6 +52,13 @@ function StudioBook({ studio }: { studio: Studio }) {
   useEffect(() => {
     if (focusId) list.current?.querySelector<HTMLAnchorElement>(`a[href="/classes/${focusId}"]`)?.focus();
   }, [focusId]);
+  // The button of a day without classes goes away with that day: focus moves to what it opened, once it is there.
+  const emptyDay = useRef<HTMLDivElement>(null);
+  const jumped = useRef(false);
+  const jump = (to: IsoDate) => {
+    jumped.current = true;
+    setDay(to);
+  };
   const pick = (sessionId: string | null) => {
     flow.reset();
     setPickedId(sessionId);
@@ -62,6 +69,13 @@ function StudioBook({ studio }: { studio: Studio }) {
   const days = Array.from({ length: 7 }, (_, offset) => addDays(from, offset));
   const sessions = useSessions(studio.id, from, addDays(from, 6));
 
+  const loaded = !sessions.isPending;
+  useEffect(() => {
+    if (!jumped.current || !loaded) return;
+    jumped.current = false;
+    (list.current ?? emptyDay.current)?.focus();
+  }, [day, loaded]);
+
   const all = sessions.data ?? [];
   const categories = [...new Set(all.map((session) => session.classType.category))];
   const filters = [
@@ -71,6 +85,12 @@ function StudioBook({ studio }: { studio: Studio }) {
   const rows = all
     .filter((session) => session.localDate === day && !hasStarted(session.endsAt, now))
     .filter((session) => category === "all" || session.classType.category === category);
+  // A day without classes leads to the next one that has any, in this week or by the next week's strip.
+  const nextDay = all
+    .filter((session) => session.localDate > day && session.status !== "cancelled")
+    .filter((session) => category === "all" || session.classType.category === category)
+    .map((session) => session.localDate)
+    .sort()[0];
   const picked = all.find((session) => session.id === pickedId) ?? null;
 
   function action(session: Session) {
@@ -165,9 +185,27 @@ function StudioBook({ studio }: { studio: Studio }) {
           לא הצלחנו לטעון את מערכת השיעורים
         </LoadError>
       ) : rows.length === 0 ? (
-        <EmptyState icon="calendar" title={day === today ? "אין עוד שיעורים היום" : "אין שיעורים ביום הזה"} />
+        <div ref={emptyDay} tabIndex={-1}>
+          <EmptyState
+            icon="calendar"
+            title={day === today ? "אין עוד שיעורים היום" : "אין שיעורים ביום הזה"}
+            action={
+              nextDay ? (
+                <Button variant="secondary" onClick={() => jump(nextDay)}>
+                  לשיעורים של {relativeDay(nextDay, today)}
+                </Button>
+              ) : week < weeks - 1 ? (
+                <Button variant="secondary" onClick={() => jump(addDays(from, 7))}>
+                  לשבוע הבא
+                </Button>
+              ) : undefined
+            }
+          >
+            {all.length === 0 && week === weeks - 1 && "כשהסטודיו יפתח שיעורים, הם יופיעו כאן."}
+          </EmptyState>
+        </div>
       ) : (
-        <ul ref={list} className={styles.list} aria-label={`שיעורים, ${relativeDay(day, today)}`}>
+        <ul ref={list} tabIndex={-1} className={styles.list} aria-label={`שיעורים, ${relativeDay(day, today)}`}>
           {rows.map((session) => (
             <ClassRow
               key={session.id}

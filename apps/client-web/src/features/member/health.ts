@@ -58,6 +58,7 @@ export function useSignHealthDeclaration(organizationId: string) {
   const api = useApi();
   const queryClient = useQueryClient();
   return useMutation({
+    mutationKey: [organizationId, "health.sign"],
     mutationFn: (input: SignInput) =>
       unwrap(
         api.POST("/api/v1/organizations/{organizationId}/me/health-declaration", {
