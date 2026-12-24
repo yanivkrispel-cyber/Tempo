@@ -20,6 +20,7 @@ import {
 } from "../../shared/design-system";
 import { formatDate } from "../../shared/utilities/dates";
 import { LegalDialog } from "../legal/LegalDialog";
+import { LegalLink } from "../legal/LegalLink";
 import {
   useMyHealthDeclaration,
   useSignHealthDeclaration,
@@ -259,11 +260,7 @@ function SignForm({
 /** Consent 1, in full, above the questions. */
 function HealthNotice({ studioName }: { studioName: string }) {
   const [privacyOpen, setPrivacyOpen] = useState(false);
-  const privacy = (
-    <button type="button" className={styles.textLink} onClick={() => setPrivacyOpen(true)}>
-      מדיניות הפרטיות
-    </button>
-  );
+  const privacy = <LegalLink document="privacy" onOpen={() => setPrivacyOpen(true)} />;
   return (
     <Card as="section" small aria-labelledby="health-notice" className={styles.healthNotice}>
       <h3 id="health-notice" className="tp-label">

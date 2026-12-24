@@ -50,6 +50,9 @@ importers:
       '@tempo/design-system':
         specifier: workspace:*
         version: link:../../packages/design-system
+      '@tempo/legal':
+        specifier: workspace:*
+        version: link:../../packages/legal
       jsqr:
         specifier: 1.4.0
         version: 1.4.0

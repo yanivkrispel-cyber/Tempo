@@ -1,10 +1,12 @@
-import { useState } from "react";
+import type { LegalDocumentId } from "@tempo/legal";
+import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import { Avatar, Button, Card, HealthStatusChip, Icon, IconButton, useToast } from "../../shared/design-system";
 import { activeMemberships, membershipRoleName, nameOf, useAccount } from "../../account/account";
 import { hasCode } from "../../api/errors";
 import { useSignOut } from "../../account/signOut";
 import { useStudioProfile } from "../../account/studioProfile";
+import { LegalDialog } from "../legal/LegalDialog";
 import { ConsentRows } from "./ConsentRows";
 import { DeleteAccountDialog } from "./DeleteAccountDialog";
 import { EditNameDialog } from "./EditNameDialog";
@@ -31,6 +33,7 @@ export function ProfileScreen() {
   const [details, setDetails] = useState(false);
   const [goalOpen, setGoalOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [reading, setReading] = useState<LegalDocumentId | null>(null);
   const soon = () => toast.show({ message: "האפשרות הזו תגיע בקרוב" });
   const studios = activeMemberships(me);
   const studio = studios[0];
@@ -199,6 +202,15 @@ export function ProfileScreen() {
               <span className="tp-muted">עברית</span>
             </div>
             <hr className="tp-divider" />
+            {(["terms", "privacy"] as const).map((id) => (
+              <Fragment key={id}>
+                <button type="button" className="tp-setting" onClick={() => setReading(id)}>
+                  <span>{id === "terms" ? "תנאי השימוש" : "מדיניות הפרטיות"}</span>
+                  <Icon name="chevron-left" />
+                </button>
+                <hr className="tp-divider" />
+              </Fragment>
+            ))}
             <button type="button" className="tp-setting" onClick={() => setDeleting(true)}>
               <span className={styles.settingText}>
                 <span>מחיקת החשבון</span>
@@ -230,6 +242,7 @@ export function ProfileScreen() {
           onClose={() => setGoalOpen(false)}
         />
       )}
+      {reading && <LegalDialog document={reading} onClose={() => setReading(null)} />}
       {deleting && <DeleteAccountDialog onClose={() => setDeleting(false)} />}
       {details && studio && studioProfile.data && (
         <MyDetailsDialog

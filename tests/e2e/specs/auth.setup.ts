@@ -1,5 +1,6 @@
 import { mkdirSync, rmSync } from "node:fs";
 import { expect, test as setup, type Page } from "@playwright/test";
+import { acceptTerms } from "../support/accounts";
 import { Api } from "../support/api";
 import { expectNoSeriousA11yViolations } from "../support/axe";
 import { smokeUser, type SmokeUser } from "../support/credentials";
@@ -42,6 +43,8 @@ setup(
       { timeout: 30_000 },
     );
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Once per terms version: the acceptance is the login's, so it covers client-web and every later run.
+    await acceptTerms(page);
 
     // client-web: same user pool, its own app client. The Hosted UI session cookie usually signs it straight in.
     await page.goto(`${clientUrl}/login`);

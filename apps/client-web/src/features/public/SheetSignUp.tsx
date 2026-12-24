@@ -1,8 +1,10 @@
 import { CognitoSignInError, type CognitoTokens, type SignInStep } from "@tempo/api-client/auth";
+import type { LegalDocumentId } from "@tempo/legal";
 import { useState, type FormEvent } from "react";
 import { CodeField, EmailField, LinkButton, ResendButton, type SignInApi } from "../../auth/branded/BrandedSignIn";
 import { PASSWORD_POLICY, signInErrorText } from "../../auth/branded/messages";
 import { Banner, Button, Field, Input } from "../../shared/design-system";
+import { TermsAgreement } from "../legal/TermsAgreement";
 import styles from "./public.module.css";
 
 export type SheetSignUpApi = Pick<
@@ -19,17 +21,21 @@ export function SheetSignUp({
   cognito,
   onSignedIn,
   onSignIn,
+  onRead,
 }: {
   cognito: SheetSignUpApi;
   /** The tokens and the name typed here; the sheet adopts them, saves the name and joins the studio. */
   onSignedIn: (tokens: CognitoTokens, name: string) => Promise<void>;
   /** "כבר מתאמנים כאן? כניסה": the usual sign-in, back to the sheet afterwards. */
   onSignIn: () => void;
+  /** Opens the terms or the privacy policy over the sheet. */
+  onRead: (id: LegalDocumentId) => void;
 }) {
   const [step, setStep] = useState<{ name: "form" } | { name: "code"; session: string | null }>({ name: "form" });
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [agreed, setAgreed] = useState(false);
   const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ tone: "danger" | "info"; text: string } | null>(null);
@@ -109,8 +115,15 @@ export function SheetSignUp({
               dir="ltr"
             />
           </Field>
+          <TermsAgreement checked={agreed} onChange={setAgreed} onRead={onRead} />
           {notice && <Banner tone={notice.tone}>{notice.text}</Banner>}
-          <Button type="submit" size="lg" block loading={busy} disabled={!name.trim() || !email.trim() || !password}>
+          <Button
+            type="submit"
+            size="lg"
+            block
+            loading={busy}
+            disabled={!name.trim() || !email.trim() || !password || !agreed}
+          >
             שלחו קוד ושריינו
           </Button>
           <LinkButton onClick={onSignIn}>כבר מתאמנים כאן? כניסה</LinkButton>

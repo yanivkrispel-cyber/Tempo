@@ -19,7 +19,8 @@ if (typeof HTMLElement !== "undefined") {
 // file's `vi.mock` is already in place.
 beforeAll(async () => {
   const { routes } = await import("../app/routes");
-  const loads: Promise<unknown>[] = [];
+  // The terms screen loads the same way.
+  const loads: Promise<unknown>[] = [import("../features/legal/TermsScreen")];
   const visit = (list: RouteObject[]) => {
     for (const route of list) {
       const preload = (route.handle as { preload?: () => Promise<unknown> } | undefined)?.preload;

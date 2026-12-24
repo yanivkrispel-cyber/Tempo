@@ -41,6 +41,8 @@ export function startFirstReads({ queryClient, api, pathname, search, studioSlug
 }
 
 function readScreen({ queryClient, api, pathname, search, studioSlug, now }: FirstReads, me: Me): void {
+  // The terms come before every screen (docs/43 section 2), so there is nothing to read yet.
+  if (!me.terms?.accepted) return;
   const memberships = activeMemberships(me);
   const studio = pickStudio(memberships, studioSlug, studioSlug ? null : readChosenStudio());
   if (!studio) return;

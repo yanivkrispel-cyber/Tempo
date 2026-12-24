@@ -10,6 +10,7 @@ import { SignInButtons } from "../../auth/SignInButtons";
 import { Banner, Button, ButtonLink, Skeleton, useToast } from "../../shared/design-system";
 import { InvalidLink } from "../../shared/InvalidLink";
 import { NameField, nameMissing, needsName } from "../../shared/NameField";
+import { TermsGate } from "../legal/TermsGate";
 import { chooseStudio } from "../member/studioChoice";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
 
@@ -36,7 +37,11 @@ export function JoinPage() {
     );
   }
 
-  return <Join code={secret} onUsed={clear} />;
+  return (
+    <TermsGate>
+      <Join code={secret} onUsed={clear} />
+    </TermsGate>
+  );
 }
 
 function Join({ code, onUsed }: { code: string; onUsed: () => void }) {

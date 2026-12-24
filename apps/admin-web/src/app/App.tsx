@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { AuthClient } from "@tempo/api-client/auth";
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
@@ -23,6 +23,9 @@ export interface AppProps {
 
 export function App({ router, auth, apiUrl = "", fetch, queryClient: given }: AppProps) {
   const [queryClient] = useState(() => given ?? new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
+  // A session can end with no page load (a refused refresh, a 401), and someone else can sign in on the same page: what
+  // was read for the last login, its accepted terms included, must not answer for the next one.
+  useEffect(() => auth?.subscribe(() => !auth.isSignedIn && queryClient.clear()), [auth, queryClient]);
 
   return (
     <AuthProvider client={auth}>

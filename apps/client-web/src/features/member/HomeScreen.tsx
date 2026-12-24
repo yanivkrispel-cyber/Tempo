@@ -36,7 +36,7 @@ import {
   type Session,
   type Studio,
 } from "./studio";
-import { knownNotices } from "./InboxScreen";
+import { knownNotices } from "./noticeKinds";
 import { ListSkeleton, LoadError } from "./StudioGate";
 import { useNow } from "./clock";
 import { clockTime, defaultTimeZone, hasStarted, minutesBetween, studioToday } from "./studioTime";

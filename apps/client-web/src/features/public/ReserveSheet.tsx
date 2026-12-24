@@ -2,15 +2,20 @@ import { TempoApiError } from "@tempo/api-client";
 import { useQueryClient } from "@tanstack/react-query";
 import { unwrap } from "@tempo/api-client";
 import { CognitoSignIn, cognitoRegion, type CognitoTokens } from "@tempo/api-client/auth";
+import type { LegalDocumentId } from "@tempo/legal";
+import { termsVersion } from "@tempo/legal/version";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { meKey } from "../../account/account";
+import { meKey, useMe } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { brandedLoginEnabled } from "../../auth/config";
 import { SignInButtons } from "../../auth/SignInButtons";
 import { Banner, Button, ButtonLink, Dialog } from "../../shared/design-system";
+import { LegalDialog } from "../legal/LegalDialog";
+import { TermsAgreement } from "../legal/TermsAgreement";
+import { useAcceptTerms } from "../legal/useAcceptTerms";
 import { OpenInBrowserCard } from "../member/OpenInBrowserCard";
 import { chooseStudio } from "../member/studioChoice";
 import {
@@ -86,8 +91,16 @@ export function ReserveSheet({
   // The answer of an offer taken by the sheet's own sign-up; the signed-in button keeps its answer in `join`.
   const [signedUpDone, setSignedUpDone] = useState<PublicJoinResponse | null>(null);
   const choice = taking && { productId: taking.productId, sessionId: taking.sessionId };
+  // Joining and booking from here never pass the app's terms screen, so the sheet asks (docs/43 section 2).
+  const me = useMe();
+  const accept = useAcceptTerms();
+  const mustAgree = isSignedIn && !me.data?.terms?.accepted;
+  const [agreed, setAgreed] = useState(false);
+  const [reading, setReading] = useState<LegalDocumentId | null>(null);
 
-  const joinAndContinue = () =>
+  const joinAndContinue = () => (mustAgree ? accept.mutate(undefined, { onSuccess: joinNow }) : joinNow());
+
+  const joinNow = () =>
     join.mutate(choice, {
       // The account lists the studio once it is read again; the page then moves to the member's booking.
       onSuccess: async ({ organizationId }) => {
@@ -97,14 +110,16 @@ export function ReserveSheet({
     });
 
   /**
-   * In after the code: the account (`POST /session` makes it), the name typed in the sheet and the studio, all with
-   * the new token before the app adopts it. The account then already lists the studio, so the page goes straight to
-   * the booking instead of loading the account again in between. An offer is taken in the same call.
+   * In after the code: the account (`POST /session` makes it), the terms agreed to in the sheet, the name typed there
+   * and the studio, all with the new token before the app adopts it. The account then already lists the studio, so the
+   * page goes straight to the booking instead of loading the account again in between. An offer is taken in the same
+   * call.
    */
   const signedUp = async (tokens: CognitoTokens, name: string) => {
     const headers = { Authorization: `Bearer ${tokens.accessToken}` };
     try {
       await unwrap(api.POST("/api/v1/session", { headers }));
+      await unwrap(api.POST("/api/v1/me/terms/accept", { body: { version: termsVersion }, headers }));
       if (name) await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name }, headers })).catch(() => undefined);
       const response = await joinStudio(api, studio.slug, headers, choice ?? undefined);
       chooseStudio(response.organizationId);
@@ -128,6 +143,7 @@ export function ReserveSheet({
       <SheetSignUp
         cognito={cognito}
         onSignedIn={signedUp}
+        onRead={setReading}
         onSignIn={() => void navigate(`/login?${new URLSearchParams({ returnTo: back }).toString()}`)}
       />
     ) : !isSignedIn ? (
@@ -148,13 +164,25 @@ export function ReserveSheet({
             </>
           )}
         </p>
+        {mustAgree && <TermsAgreement checked={agreed} onChange={setAgreed} onRead={setReading} />}
+        {accept.isError && (
+          <Banner tone="danger" icon="info">
+            {errorMessage(accept.error, "האישור לא נשמר. נסו שוב.")}
+          </Banner>
+        )}
         {join.isError && (
           <Banner tone="danger" icon="info">
             {(join.error instanceof TempoApiError && taking && offerMessages[join.error.code]) ||
               errorMessage(join.error, "לא הצלחנו לצרף אותך. נסו שוב.")}
           </Banner>
         )}
-        <Button size="lg" block loading={join.isPending} onClick={joinAndContinue}>
+        <Button
+          size="lg"
+          block
+          loading={accept.isPending || join.isPending}
+          disabled={mustAgree && !agreed}
+          onClick={joinAndContinue}
+        >
           {taking ? "לקחת את המבצע ולשריין" : "הצטרפות לסטודיו והמשך"}
         </Button>
         {taking && <p className="tp-caption">{taking.payText}</p>}
@@ -162,17 +190,21 @@ export function ReserveSheet({
     );
 
   return (
-    <Dialog
-      open={open}
-      onClose={() => {
-        join.reset();
-        onClose();
-      }}
-      title={done && taking ? "המבצע שלכם" : title}
-      description={offer ? offerText(offer) : undefined}
-    >
-      <div className={styles.sheetBody}>{body}</div>
-    </Dialog>
+    <>
+      <Dialog
+        open={open}
+        onClose={() => {
+          join.reset();
+          accept.reset();
+          onClose();
+        }}
+        title={done && taking ? "המבצע שלכם" : title}
+        description={offer ? offerText(offer) : undefined}
+      >
+        <div className={styles.sheetBody}>{body}</div>
+      </Dialog>
+      {open && reading && <LegalDialog document={reading} onClose={() => setReading(null)} />}
+    </>
   );
 }
 
