@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./auth": "./src/auth/index.ts"
+    "./auth": "./src/auth/index.ts",
+    "./errors": "./src/clientErrors.ts"
   },
   "scripts": {
     "generate": "node scripts/generate.mjs",

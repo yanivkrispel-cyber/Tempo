@@ -16,6 +16,8 @@ export interface AppProps {
   auth: AuthClient | null;
   /** API origin; `""` for the same origin. */
   apiUrl?: string;
+  /** Hears every error that a crash screen covers; main.tsx reports it to the API (#746 K3). */
+  onError?: (error: unknown) => void;
   /** Tests pass a stub for the API. */
   fetch?: typeof globalThis.fetch;
   /** Tests pass one to look into the cache. */
@@ -24,13 +26,13 @@ export interface AppProps {
 
 export function App(props: AppProps) {
   return (
-    <CrashBoundary home={"/"}>
+    <CrashBoundary home={"/"} onError={props.onError}>
       <Providers {...props} />
     </CrashBoundary>
   );
 }
 
-function Providers({ router, auth, apiUrl = "", fetch, queryClient: given }: AppProps) {
+function Providers({ router, auth, apiUrl = "", fetch, onError, queryClient: given }: AppProps) {
   const [queryClient] = useState(() => given ?? new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
   // A session can end with no page load (a refused refresh, a 401), and someone else can sign in on the same page: what
   // was read for the last login, its accepted terms included, must not answer for the next one.
@@ -43,7 +45,7 @@ function Providers({ router, auth, apiUrl = "", fetch, queryClient: given }: App
           <ToastProvider>
             {/* The pages outside the console (sign-in, invitation, studio choice) load as chunks too. */}
             <Suspense fallback={<ScreenSkeleton />}>
-              <RouterProvider router={router} />
+              <RouterProvider router={router} onError={onError} />
             </Suspense>
           </ToastProvider>
         </QueryClientProvider>

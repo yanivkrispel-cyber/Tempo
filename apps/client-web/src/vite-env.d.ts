@@ -7,6 +7,9 @@ interface ImportMetaEnv {
   readonly VITE_BRANDED_LOGIN?: string;
 }
 
+/** The commit this build is from, or `dev` (vite.config.ts). */
+declare const __APP_VERSION__: string;
+
 interface ImportMeta {
   readonly env: ImportMetaEnv;
 }

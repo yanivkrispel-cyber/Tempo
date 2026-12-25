@@ -9,6 +9,8 @@ export default defineConfig({
   // For the first page's budget (tools/scripts/bundle-budget.mjs), which deletes it after reading.
   // Fonts stay files (board #686 W-2): a font inlined as data: would need `font-src data:` in the CSP.
   build: { manifest: true, assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined) },
+  // For error reports (#746 K3): GitHub sets it in the deploy.
+  define: { __APP_VERSION__: JSON.stringify(process.env.GITHUB_SHA?.slice(0, 12) || "dev") },
   server: { port: 5173, strictPort: true },
   preview: { port: 5173, strictPort: true },
   test: {
