@@ -17,10 +17,10 @@ export async function expectDialogReads(
   dialog: Locator,
   accepted?: string,
 ) {
-  await settle(page);
   for (const width of [390, 1280]) {
     const where = `${name} at ${width}`;
     await page.setViewportSize({ width, height: 844 });
+    await settle(page);
     if (process.env.E2E_SCREENSHOTS) {
       await page.waitForTimeout(400);
       const file = `dialog-${name.replaceAll(" ", "-")}-${width}.png`;

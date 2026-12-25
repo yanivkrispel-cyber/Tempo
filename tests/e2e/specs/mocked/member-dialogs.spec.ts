@@ -1,12 +1,13 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 import { expectDialogReads } from "../../support/dialogs";
-import { memberAccount, origins, serveApp } from "../../support/mocked-console";
+import { memberAccount, mockedSlug, origins, serveApp } from "../../support/mocked-console";
 import { mockedData, type MockedPath } from "../../support/mocked-data";
 import { settle } from "../../support/screens";
 
 // The member app's dialogs; member-axe.spec.ts opens the screens behind them (board #708).
 
-const now = Date.now();
+/** Ten in the morning in Israel: "היום" and "מחר" are the same at any hour the check runs. */
+const now = Date.parse("2026-12-24T08:00:00Z");
 const data = mockedData(now);
 const pass = data["/me/passes"]().items[0]!;
 const passPreview = {
@@ -22,7 +23,9 @@ const booked = sessions.find((session) => session.myBooking)!;
 
 const phone = { locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce", hasTouch: true } as const;
 
-async function serveMember(context: BrowserContext) {
+/** Opens the page as the member; `problems` lists its script errors and the calls with no made-up answer. */
+async function openAsMember(context: BrowserContext, path: string) {
+  const problems: string[] = [];
   await serveApp(context, "client-web", async (route, url, method) => {
     if (url === "/api/v1/session") return route.fulfill({ json: memberAccount() });
     if (url.endsWith(".webmanifest"))
@@ -37,6 +40,11 @@ async function serveMember(context: BrowserContext) {
       };
       return route.fulfill({ status: 201, json: booking });
     }
+    if (key === "/me/share-link")
+      return route.fulfill({ json: { ...data["/me/share-link"]().link, channel: "member_card", showName: true } });
+    // The story picture's class, as a visitor sees it.
+    if (url === `/api/v1/public/studios/${mockedSlug}/sessions/${bookable.id}`)
+      return route.fulfill({ json: { ...bookable, minutes: 55, roomName: "חדר גדול", coverUrl: null } });
     if (key === "/me/checkin-code")
       return route.fulfill({
         json: {
@@ -48,17 +56,22 @@ async function serveMember(context: BrowserContext) {
       });
     const session = sessions.find(({ id }) => key === `/sessions/${id}`);
     if (session) return route.fulfill({ json: session });
-    await route.fulfill({ json: key in data ? data[key as MockedPath]() : { items: [] } });
+    const answer = method === "GET" && key in data ? data[key as MockedPath]() : undefined;
+    if (answer === undefined || answer === null) problems.push(`no answer for ${method} ${key}`);
+    await route.fulfill({ json: answer ?? { items: [] } });
   });
+  await context.clock.setFixedTime(now);
+  const page = await context.newPage();
+  page.on("pageerror", (error) => problems.push(error.message));
+  await page.goto(`${origins["client-web"]}${path}`);
+  await settle(page);
+  return { page, problems };
 }
 
 test("member profile: every dialog reads, fits and can be tapped (390, 1280)", async ({ browser }, testInfo) => {
   test.setTimeout(90_000);
   const context = await browser.newContext(phone);
-  await serveMember(context);
-  const page = await context.newPage();
-  await page.goto(`${origins["client-web"]}/profile`);
-  await settle(page);
+  const { page, problems } = await openAsMember(context, "/profile");
   for (const [title, button] of [
     ["עריכת פרטים", "עריכת פרטים"],
     ["הפרטים שלי", /^הפרטים שלי/],
@@ -72,6 +85,7 @@ test("member profile: every dialog reads, fits and can be tapped (390, 1280)", a
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
   }
+  expect(problems).toEqual([]);
   await context.close();
 });
 
@@ -80,10 +94,7 @@ test("member booking: the sheet, its confirmation, the entry pass and the cancel
 }, testInfo) => {
   test.setTimeout(90_000);
   const context = await browser.newContext(phone);
-  await serveMember(context);
-  const page = await context.newPage();
-  await page.goto(`${origins["client-web"]}/classes/${bookable.id}`);
-  await settle(page);
+  const { page, problems } = await openAsMember(context, `/classes/${bookable.id}`);
   await page
     .getByRole("main")
     .getByRole("button", { name: /הרשמה לשיעור|שריון/ })
@@ -110,5 +121,6 @@ test("member booking: the sheet, its confirmation, the entry pass and the cancel
   const cancel = page.getByRole("dialog", { name: "לבטל את ההרשמה?" });
   await expect(cancel).toBeVisible();
   await expectDialogReads(page, testInfo, "client-web cancel", cancel);
+  expect(problems).toEqual([]);
   await context.close();
 });
