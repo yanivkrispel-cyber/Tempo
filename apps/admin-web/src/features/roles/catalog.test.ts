@@ -21,6 +21,7 @@ it.each([
   ["marketing.publish", "סטורי"],
   ["marketing.publish.own", "סטורי"],
   ["schedule.manage", "כללי ההרשמה"],
+  ["roles.manage", "מתן כל תפקיד חוץ מבעלים"],
 ])("%s names all it allows", (key, words) => {
   expect(permissionLabel(key)).toContain(words);
 });

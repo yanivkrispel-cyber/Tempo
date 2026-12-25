@@ -140,7 +140,8 @@
   gap: 18px;
   padding: 12px 16px 14px;
   border-radius: 26px;
-  background: linear-gradient(165deg, #7f9486 0%, #a9a08f 52%, #d6c3ae 100%);
+  /* Dark enough for the white names on it, as a phone's own home screen keeps them readable. */
+  background: linear-gradient(165deg, #5f564d 0%, #746a5c 52%, #a3907a 100%);
 }
 .statusBar {
   display: flex;
@@ -209,8 +210,10 @@
   color: rgb(255 255 255 / 0.9);
   backdrop-filter: blur(6px);
 }
+/* As on a phone, a name may be a little wider than its icon. */
 .appName {
-  max-width: 100%;
+  max-width: calc(100% + 16px);
+  margin-inline: -8px;
   overflow: hidden;
   color: #fff;
   font-size: 11px;
@@ -363,9 +366,6 @@
   background: linear-gradient(180deg, #9c9083 0%, #6e645b 55%, #362f2a 100%);
   color: #fff;
 }
-.siteHero small {
-  opacity: 0.85;
-}
 .siteHero strong {
   font-size: 17px;
   font-weight: 500;
@@ -461,6 +461,11 @@
 .sections,
 .section {
   display: contents;
+}
+/* A card is as wide as the page: its explanations stop at a length the eye can follow back. */
+.sections p,
+.sections :global(.tp-field__help) {
+  max-width: 68ch;
 }
 .index {
   display: none;

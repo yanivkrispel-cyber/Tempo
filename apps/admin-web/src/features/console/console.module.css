@@ -12,6 +12,14 @@
 .side {
   min-width: 0;
 }
+/* Links of the same column as the sections above: their icons stand in one line. */
+.sideFoot {
+  gap: 4px;
+}
+.sideFoot > * {
+  justify-content: flex-start;
+  padding-inline: 14px;
+}
 .sideHead {
   display: flex;
   align-items: center;
