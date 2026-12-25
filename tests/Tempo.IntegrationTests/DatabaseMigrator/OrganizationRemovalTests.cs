@@ -129,6 +129,7 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 class_type uuid := gen_random_uuid();
                 template uuid := gen_random_uuid();
                 session uuid := gen_random_uuid();
+                closure uuid := gen_random_uuid();
                 product uuid := gen_random_uuid();
                 pass uuid := gen_random_uuid();
                 booking uuid := gen_random_uuid();
@@ -172,6 +173,10 @@ public sealed class OrganizationRemovalTests(PostgresFixture postgres) : IClassF
                 INSERT INTO scheduling.pass_products (organization_id, id, kind, name, entries, valid_days, status, created_at, updated_at) VALUES (org, product, 'punch_card', 'כרטיסייה', 10, 90, 'active', now(), now());
                 INSERT INTO scheduling.passes (organization_id, id, person_id, product_id, starts_on, ends_on, entries, status, granted_by, created_at, updated_at) VALUES (org, pass, person, product, current_date, current_date + 90, 10, 'active', owner_membership, now(), now());
                 INSERT INTO scheduling.pass_freezes (organization_id, id, pass_id, starts_on, ends_on, created_by, created_at) VALUES (org, gen_random_uuid(), pass, current_date + 10, current_date + 20, owner_membership, now());
+                INSERT INTO scheduling.closures (organization_id, id, starts_on, ends_on, title, extend_passes, status, sessions, booked, waitlisted, created_by, created_at) VALUES (org, closure, current_date + 5, current_date + 6, 'חג', true, 'active', 1, 0, 0, owner_membership, now());
+                INSERT INTO scheduling.closure_pass_extensions (organization_id, closure_id, pass_id, days) VALUES (org, closure, pass, 2);
+                INSERT INTO scheduling.sessions (organization_id, id, local_date, class_type_id, starts_at, ends_at, capacity, status, closure_id, created_at, updated_at)
+                    VALUES (org, gen_random_uuid(), current_date + 5, class_type, now() + interval '5 days', now() + interval '5 days 50 minutes', 10, 'cancelled', closure, now(), now());
                 INSERT INTO scheduling.bookings (organization_id, id, session_id, person_id, status, booked_by, created_at, updated_at) VALUES (org, booking, session, person, 'booked', owner_membership, now(), now());
                 INSERT INTO scheduling.pass_uses (organization_id, id, pass_id, booking_id, status, created_at, updated_at) VALUES (org, gen_random_uuid(), pass, booking, 'held', now(), now());
                 INSERT INTO scheduling.member_goals (organization_id, person_id, monthly_goal, updated_at) VALUES (org, person, 8, now());

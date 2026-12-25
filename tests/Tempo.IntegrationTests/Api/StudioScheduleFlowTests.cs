@@ -129,6 +129,60 @@ public sealed class StudioScheduleFlowTests(PostgresFixture postgres) : IClassFi
         string.Join(' ', audit.GetProperty("items").EnumerateArray().Select(e => e.GetProperty("data").GetRawText())).Should().NotContain("שולם");
     }
 
+    [Fact]
+    public async Task TheOwner_ClosesTheStudio_MembersSeeWhy_AndAPausedStudioMayOnlyLook()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db);
+        var client = factory.CreateClient();
+        static string Day(int days) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("Asia/Jerusalem")).DateTime).AddDays(days).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        await SendAsync(client, HttpMethod.Post, "/api/v1/session", Customer("owner"));
+        var studio = await SendAsync(client, HttpMethod.Post, "/api/v1/organizations", Customer("owner"), new { displayName = "סטודיו חוף", slug = "studio-hof" }, HttpStatusCode.Created);
+        var studioId = studio.GetProperty("id").GetGuid();
+        var studioPath = $"/api/v1/organizations/{studioId}";
+        await JoinByInvitationAsync(client, studioPath, "noga", "client");
+        await JoinByInvitationAsync(client, studioPath, "dana", "staff");
+        var classType = await SendAsync(client, HttpMethod.Post, $"{studioPath}/class-types", Customer("owner"), new { name = "יוגה", category = "yoga", color = "sage", defaultMinutes = 60 }, HttpStatusCode.Created);
+        await SendAsync(client, HttpMethod.Post, $"{studioPath}/sessions", Customer("owner"), new { classTypeId = classType.GetProperty("id").GetGuid(), localDate = Day(5), localStart = "18:00", capacity = 5 }, HttpStatusCode.Created);
+        var dates = new { startsOn = Day(4), endsOn = Day(6) };
+        var close = new { startsOn = Day(4), endsOn = Day(6), title = "חופשת חג", extendPasses = true, announcement = new { subject = "סגורים בחג", body = "נתראה אחרי החג" } };
+
+        // 1. Only `schedule.manage`: not a member, not an instructor.
+        foreach (var someone in new[] { "noga", "dana" })
+        {
+            (await RawAsync(client, HttpMethod.Post, $"{studioPath}/closures/preview", Customer(someone), dates)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await RawAsync(client, HttpMethod.Post, $"{studioPath}/closures", Customer(someone), close)).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+            (await RawAsync(client, HttpMethod.Post, $"{studioPath}/closures/{Guid.NewGuid()}/undo", Customer(someone))).StatusCode.Should().Be(HttpStatusCode.Forbidden);
+        }
+
+        // 2. A paused studio may look, not close.
+        await db.AsMasterAsync("UPDATE billing.subscriptions SET state = 'restricted' WHERE organization_id = $1", studioId);
+        var preview = await SendAsync(client, HttpMethod.Post, $"{studioPath}/closures/preview", Customer("owner"), dates);
+        preview.GetProperty("totals").GetProperty("sessions").GetInt32().Should().Be(1);
+        preview.GetProperty("sessions")[0].GetProperty("classTypeName").GetString().Should().Be("יוגה");
+        preview.GetProperty("scheduledThrough").GetString().Should().Be(Day(56));
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/closures", Customer("owner"), close)).StatusCode.Should().Be(HttpStatusCode.PaymentRequired);
+        await db.AsMasterAsync("UPDATE billing.subscriptions SET state = 'trialing' WHERE organization_id = $1", studioId);
+
+        // 3. Closed: staff see what it did, a member sees the dates, the reason and the message.
+        var closed = await SendAsync(client, HttpMethod.Post, $"{studioPath}/closures", Customer("owner"), close, HttpStatusCode.Created);
+        closed.GetProperty("summary").GetProperty("canUndo").GetBoolean().Should().BeTrue();
+        (await RawAsync(client, HttpMethod.Post, $"{studioPath}/closures", Customer("owner"), close)).StatusCode.Should().Be(HttpStatusCode.Conflict);
+        var seen = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/closures?from={Day(6)}&to={Day(20)}", Customer("noga"))).GetProperty("items").EnumerateArray().Single();
+        seen.GetProperty("startsOn").GetString().Should().Be(Day(4));
+        seen.GetProperty("title").GetString().Should().Be("חופשת חג");
+        seen.GetProperty("summary").ValueKind.Should().Be(JsonValueKind.Null);
+        var item = (await SendAsync(client, HttpMethod.Get, $"{studioPath}/me/notifications", Customer("noga"))).GetProperty("items").EnumerateArray().Single();
+        item.GetProperty("title").GetString().Should().Be("סגורים בחג");
+        (await SendAsync(client, HttpMethod.Get, $"{studioPath}/closures?from={Day(7)}&to={Day(20)}", Customer("noga"))).GetProperty("items").GetArrayLength().Should().Be(0);
+        (await RawAsync(client, HttpMethod.Get, $"{studioPath}/closures?from={Day(7)}", Customer("noga"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+        (await RawAsync(client, HttpMethod.Get, $"{studioPath}/closures?from={Day(0)}&to={Day(401)}", Customer("noga"))).StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        // 4. Taken back without a body.
+        var undone = await SendAsync(client, HttpMethod.Post, $"{studioPath}/closures/{closed.GetProperty("id").GetGuid()}/undo", Customer("owner"));
+        undone.GetProperty("sessionsReopened").GetInt32().Should().Be(1);
+    }
+
     private async Task<Guid> JoinByInvitationAsync(HttpClient client, string studioPath, string subject, string role)
     {
         var invitation = await SendAsync(client, HttpMethod.Post, $"{studioPath}/invitations", Customer("owner"), new { email = $"{subject}@example.com", role }, HttpStatusCode.Created);

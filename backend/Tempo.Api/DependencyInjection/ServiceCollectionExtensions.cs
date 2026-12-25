@@ -63,6 +63,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IPassImportService, PassImportService>();
         services.AddSingleton<IPeopleTagsAndNotesService, PeopleTagsAndNotesService>();
         services.AddSingleton<ITimetableService, TimetableService>();
+        services.AddSingleton<IClosureService, ClosureService>();
         services.AddSingleton<IPassService, PassService>();
         services.AddSingleton<IBillingService, BillingService>();
         services.AddSingleton<BookingService>();

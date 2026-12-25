@@ -153,6 +153,13 @@ How the API is put together since the Phase 1 building blocks (docs/26 sections 
 - CI does not pass `--sign-in` yet: the GitHub deployment role would need `cognito-idp:AdminInitiateAuth` and
   `ssm:GetParameter` on `/tempo/dev/smoke-test/*`, an IAM change that waits for Kris.
 
+## Studio closures (docs/44, board #746 K8)
+
+- Whatever creates weekly classes takes `ClosureService.HoldClosuresAsync` first, before it locks a template, and then
+  `TimetableService.MaterializeAsync` creates the classes of closed days already cancelled. Without the lock a class
+  slips open into a closure made at the same moment. One-off classes on closed days are allowed (HC-8).
+- `sessions.closure_id` is set only on classes that a closure cancelled; undo reopens exactly those.
+
 ## Whole-studio export (board #708 K3, docs/43 section 4)
 
 - `POST /platform/organizations/{id}/export` authorises the operator on the platform group (step-up), then reads as

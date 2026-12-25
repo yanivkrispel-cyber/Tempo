@@ -60,6 +60,7 @@ public sealed class SchedulingDailyJob(IDataSourceProvider dataSources, TimeProv
             }
 
             var today = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(), zone).DateTime);
+            await ClosureService.HoldClosuresAsync(unitOfWork, organizationId, cancellationToken);
             // Lock the template at the version read, so an edit cannot commit between this check and the inserts.
             // An edit waiting on the lock then rebuilds the unbooked sessions itself (review on #117).
             await using (var hold = unitOfWork.Command(
