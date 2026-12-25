@@ -94,3 +94,68 @@
     gap: 8px;
   }
 }
+
+/* A closure that touches the week (docs/44): one strip over the days, with undo until it starts. */
+.closure {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  border-inline-start: 4px solid var(--warning);
+  background: var(--surface);
+}
+.closure p {
+  margin: 2px 0 0;
+}
+
+/* The mark on a closed day, in the week's column or over the day's list. */
+.closedDay {
+  margin: 0 0 6px;
+  padding: 6px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--warning-soft);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--warning-ink);
+  overflow-wrap: anywhere;
+}
+
+/* The closure dialog: what it would cancel, and the one message to the studio. */
+.preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-hover);
+}
+.preview p {
+  margin: 0;
+}
+.previewList {
+  margin: 0;
+  padding-inline-start: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+}
+.message {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+.message > legend {
+  padding: 0;
+  margin-bottom: 4px;
+  font-weight: 600;
+}

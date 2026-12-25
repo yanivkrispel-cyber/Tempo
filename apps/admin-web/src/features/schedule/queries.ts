@@ -15,6 +15,7 @@ export type ScheduleTemplate = Schemas["ScheduleTemplate"];
 export type Session = Schemas["Session"];
 export type BookingPolicy = Schemas["BookingPolicy"];
 export type Member = Schemas["Member"];
+export type Closure = Schemas["Closure"];
 
 /** Every scheduling query key starts with the studio, so switching studios never shows another studio's data. */
 export const scheduleKeys = {
@@ -30,6 +31,10 @@ export const scheduleKeys = {
       : (["studio", organizationId, "schedule", "sessions", { from, to }] as const),
   policy: (organizationId: string) => ["studio", organizationId, "schedule", "policy"] as const,
   instructors: (organizationId: string) => ["studio", organizationId, "schedule", "instructors"] as const,
+  closures: (organizationId: string, from?: string, to?: string) =>
+    from === undefined
+      ? (["studio", organizationId, "schedule", "closures"] as const)
+      : (["studio", organizationId, "schedule", "closures", { from, to }] as const),
 };
 
 export function useRooms() {
@@ -69,6 +74,30 @@ export function useSessions(from: string, to: string) {
         }),
       ).then((list) => list.items),
   });
+}
+
+/**
+ * The studio's closures that touch `from` to `to` (docs/44), earliest first. The timetable still shows without them:
+ * an API that does not know closures yet, or a failed read, leaves the days as they are.
+ */
+export function useClosures(from: string, to: string) {
+  const api = useApi();
+  const { organizationId } = useStudio();
+  return useQuery({
+    queryKey: scheduleKeys.closures(organizationId, from, to),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/organizations/{organizationId}/closures", {
+          params: { path: { organizationId }, query: { from, to } },
+        }),
+      ).then((list) => list.items),
+    retry: false,
+  });
+}
+
+/** The closure that covers `day`, if any. */
+export function closureOn(closures: readonly Closure[] | undefined, day: string): Closure | undefined {
+  return closures?.find((closure) => closure.startsOn <= day && day <= closure.endsOn);
 }
 
 export function useSession(sessionId: string) {

@@ -18,7 +18,16 @@ import { relativeDay } from "./format";
 import styles from "./member.module.css";
 import { PassStrip } from "./Passes";
 import { metaLine } from "./passText";
-import { useBookingPolicy, useSessions, useStudio, useStudioClock, type Session, type Studio } from "./studio";
+import {
+  useBookingPolicy,
+  useClosures,
+  useSessions,
+  useStudio,
+  useStudioClock,
+  type Closure,
+  type Session,
+  type Studio,
+} from "./studio";
 import { ListSkeleton, LoadError, NoStudio } from "./StudioGate";
 import { clockTime, hasStarted, minutesBetween } from "./studioTime";
 import { StudioNotices, useBookingPaused } from "./StudioNotices";
@@ -68,6 +77,9 @@ function StudioBook({ studio }: { studio: Studio }) {
   const from = addDays(today, week * 7);
   const days = Array.from({ length: 7 }, (_, offset) => addDays(from, offset));
   const sessions = useSessions(studio.id, from, addDays(from, 6));
+  const closures = useClosures(studio.id, from, addDays(from, 6));
+  // A closed day shows the closure in place of its cancelled classes (docs/44); a workshop added on it still shows.
+  const closure = closures.data?.find((item) => item.startsOn <= day && day <= item.endsOn);
 
   const loaded = !sessions.isPending;
   useEffect(() => {
@@ -84,6 +96,7 @@ function StudioBook({ studio }: { studio: Studio }) {
   ];
   const rows = all
     .filter((session) => session.localDate === day && !hasStarted(session.endsAt, now))
+    .filter((session) => !closure || session.status !== "cancelled")
     .filter((session) => category === "all" || session.classType.category === category);
   // A day without classes leads to the next one that has any, in this week or by the next week's strip.
   const nextDay = all
@@ -188,7 +201,17 @@ function StudioBook({ studio }: { studio: Studio }) {
         <div ref={emptyDay} tabIndex={-1}>
           <EmptyState
             icon="calendar"
-            title={day === today ? "אין עוד שיעורים היום" : "אין שיעורים ביום הזה"}
+            title={
+              closure ? (
+                <>
+                  הסטודיו סגור · <bdi>{closure.title}</bdi>
+                </>
+              ) : day === today ? (
+                "אין עוד שיעורים היום"
+              ) : (
+                "אין שיעורים ביום הזה"
+              )
+            }
             action={
               nextDay ? (
                 <Button variant="secondary" onClick={() => jump(nextDay)}>
@@ -201,30 +224,39 @@ function StudioBook({ studio }: { studio: Studio }) {
               ) : undefined
             }
           >
-            {all.length === 0 && week === weeks - 1 && "כשהסטודיו יפתח שיעורים, הם יופיעו כאן."}
+            {closure
+              ? closedDates(closure)
+              : all.length === 0 && week === weeks - 1 && "כשהסטודיו יפתח שיעורים, הם יופיעו כאן."}
           </EmptyState>
         </div>
       ) : (
-        <ul ref={list} tabIndex={-1} className={styles.list} aria-label={`שיעורים, ${relativeDay(day, today)}`}>
-          {rows.map((session) => (
-            <ClassRow
-              key={session.id}
-              as="li"
-              to={`/classes/${session.id}`}
-              slot={
-                <TimeSlot time={clockTime(session.startsAt, timeZone)}>
-                  {minutesBetween(session.startsAt, session.endsAt)} דק׳
-                </TimeSlot>
-              }
-              title={session.classType.name}
-              meta={metaLine([
-                session.instructor?.displayName,
-                session.status === "cancelled" ? null : spotsText(session),
-              ])}
-              actions={action(session)}
-            />
-          ))}
-        </ul>
+        <>
+          {closure && (
+            <p className={styles.closedNote} role="note">
+              הסטודיו סגור · <bdi>{closure.title}</bdi>. {closedDates(closure)}
+            </p>
+          )}
+          <ul ref={list} tabIndex={-1} className={styles.list} aria-label={`שיעורים, ${relativeDay(day, today)}`}>
+            {rows.map((session) => (
+              <ClassRow
+                key={session.id}
+                as="li"
+                to={`/classes/${session.id}`}
+                slot={
+                  <TimeSlot time={clockTime(session.startsAt, timeZone)}>
+                    {minutesBetween(session.startsAt, session.endsAt)} דק׳
+                  </TimeSlot>
+                }
+                title={session.classType.name}
+                meta={metaLine([
+                  session.instructor?.displayName,
+                  session.status === "cancelled" ? null : spotsText(session),
+                ])}
+                actions={action(session)}
+              />
+            ))}
+          </ul>
+        </>
       )}
 
       <BookingSheet
@@ -245,4 +277,11 @@ function StudioBook({ studio }: { studio: Studio }) {
       />
     </main>
   );
+}
+
+/** "מ־21.04 עד 28.04, כולל." for a range, "רק ביום 21.04." for one day: the line under "הסטודיו סגור". */
+function closedDates(closure: Closure): string {
+  return closure.startsOn === closure.endsOn
+    ? `רק ביום ${shortDate(closure.startsOn)}.`
+    : `מ־${shortDate(closure.startsOn)} עד ${shortDate(closure.endsOn)}, כולל.`;
 }
