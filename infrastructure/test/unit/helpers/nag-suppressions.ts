@@ -29,7 +29,7 @@ export const NAG_ACKNOWLEDGMENTS: NagAcknowledgment[] = [
   {
     id: "AwsSolutions-APIG4",
     reason:
-      "Only the anonymous routes (the health check and /api/v1/public/*) have no gateway authorizer; every other route has " +
+      "Only the anonymous routes (the health check, /api/v1/public/* and /api/v1/client-errors) have no gateway authorizer; every other route has " +
       "its pool's JWT authorizer (#560). ArchitectureTests require every endpoint to declare authorization or be on the public list.",
     paths: ["Api/HttpApi"]
   },

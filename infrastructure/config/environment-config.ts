@@ -192,6 +192,8 @@ export interface TempoEnvironmentConfig {
   readonly publicThrottle: {
     readonly reads: RouteThrottle;
     readonly join: RouteThrottle;
+    /** The apps' error reports (board #746 K3): a report that is refused is lost, never retried. */
+    readonly clientErrors: RouteThrottle;
   };
 
   /** Exact, non-wildcard Cognito callback URLs, per app client. */
@@ -240,17 +242,17 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
     errors.push(`passkeyRelyingPartyId must be the host of a members app callback (${clientHosts.join(", ")}), got "${config.passkeyRelyingPartyId}"`);
   }
 
-  const { reads, join } = config.publicThrottle;
-  for (const [name, throttle] of [["reads", reads], ["join", join]] as const) {
+  for (const [name, throttle] of Object.entries(config.publicThrottle)) {
     if (!(throttle.rateLimit >= 1 && throttle.rateLimit <= throttle.burstLimit)) {
       errors.push(`publicThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
     }
   }
   // Anonymous bursts must leave executions for everyone else: the API answers 503 once its reserved concurrency is
   // used up (board #404, S-A).
-  if (reads.burstLimit + join.burstLimit >= config.lambda.apiReservedConcurrency) {
+  const publicBursts = Object.values(config.publicThrottle).reduce((sum, throttle) => sum + throttle.burstLimit, 0);
+  if (publicBursts >= config.lambda.apiReservedConcurrency) {
     errors.push(
-      `publicThrottle: the two bursts (${reads.burstLimit + join.burstLimit}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
+      `publicThrottle: the bursts (${publicBursts}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
     );
   }
 
