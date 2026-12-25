@@ -20,8 +20,15 @@ const git = (...command) => execFileSync("git", command, { encoding: "utf8" }).t
 
 const root = git("rev-parse", "--show-toplevel");
 const folder = "backend/Tempo.DatabaseMigrator/Migrations/Scripts";
-const added = git("-C", root, "diff", "--name-only", "--diff-filter=A", `${args.base}...HEAD`, "--", folder);
-const files = added.split("\n").filter((name) => name.endsWith(".sql"));
+try {
+  git("-C", root, "rev-parse", "--verify", "--quiet", `${args.base}^{commit}`);
+} catch {
+  console.error(`${args.base} is not here to compare with; run \`git fetch origin\`, or pass --base`);
+  process.exit(2);
+}
+// Changed and renamed ones too: neither should happen to a script that ran, but the check must not miss one.
+const changed = git("-C", root, "diff", "--name-only", "--diff-filter=AMR", `${args.base}...HEAD`, "--", folder);
+const files = changed.split("\n").filter((name) => name.endsWith(".sql"));
 
 let failed = 0;
 for (const file of files) {
@@ -30,7 +37,7 @@ for (const file of files) {
     console.log(`${reason ? "·" : "✗"} ${file}:${line} ${rule}${reason ? ` (${reason})` : ""}`);
   }
 }
-console.log(`${files.length} new migration(s) since ${args.base}, ${failed} change(s) without a reason`);
+console.log(`${files.length} new or changed migration(s) since ${args.base}, ${failed} change(s) without a reason`);
 if (failed) {
   console.log("Make the change in two releases, or write `-- compat: <reason>` above the statement (docs/runbooks/rollback.md).");
   process.exitCode = 1;

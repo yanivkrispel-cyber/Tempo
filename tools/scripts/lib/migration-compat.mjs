@@ -1,13 +1,16 @@
 /**
  * Finds what makes a migration unsafe to roll back over (board #746 K4, docs/runbooks/rollback.md). Migrations only go
  * forward, so after a revert the old code runs on the new schema: it must find every table and column it reads, and
- * its inserts must still pass. A reading of the text, not of the database: it does not see a tighter CHECK, a REVOKE
- * or a dropped function.
+ * its inserts must still pass. A reading of the text, not of the database: the runbook lists what it does not see.
  */
 
-/** Comments and quoted strings as spaces, so positions and lines stay. */
+/**
+ * Comments, quoted strings and function bodies (`AS $$ ... $$`) as spaces, so positions and lines stay. A `DO` block's
+ * body stays, because it runs with the migration. `$app_role$` is a variable of ours, not a quote.
+ */
 function blank(sql) {
-  return sql.replace(/--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'/g, (text) => text.replace(/[^\n]/g, " "));
+  const hidden = /--[^\n]*|\/\*[\s\S]*?\*\/|'(?:[^']|'')*'|\bAS\s+\$(\w*)\$[\s\S]*?\$\1\$/gi;
+  return sql.replace(hidden, (text) => text.replace(/[^\n]/g, " "));
 }
 
 /** The pieces between top-level commas, each with its offset. */
@@ -36,8 +39,10 @@ function ruleOf(action) {
   const text = outsideBrackets(action);
   if (/^\s*RENAME\b/i.test(text)) return "RENAME";
   if (/^\s*DROP\s+(?!CONSTRAINT\b)/i.test(text)) return "DROP COLUMN";
-  if (/^\s*ALTER\s.*\sTYPE\b/is.test(text)) return "ALTER TYPE";
-  if (/^\s*ALTER\s.*\sSET\s+NOT\s+NULL\b/is.test(text)) return "SET NOT NULL";
+  // The column's name comes first, and it may be `type`.
+  const altered = /^\s*ALTER\s+(?:COLUMN\s+)?(?!COLUMN\s)\S+\s+(.*)/is.exec(text)?.[1] ?? "";
+  if (/^(SET\s+DATA\s+)?TYPE\b/i.test(altered)) return "ALTER TYPE";
+  if (/^SET\s+NOT\s+NULL\b/i.test(altered)) return "SET NOT NULL";
   if (/^\s*ADD\s+(?!CONSTRAINT\b|CHECK\b|FOREIGN\b|UNIQUE\b|PRIMARY\b|EXCLUDE\b)/i.test(text)) {
     const required = /\b(NOT\s+NULL|PRIMARY\s+KEY)\b/i.test(text);
     if (required && !/\b(DEFAULT|GENERATED)\b/i.test(text)) return "NOT NULL without a default";
@@ -45,17 +50,25 @@ function ruleOf(action) {
   return null;
 }
 
-/** Every finding of a script: its rule, its line, and the `-- compat: <reason>` written above its statement, if any. */
+/** The `-- compat: <reason>` on a line of its own above the statement that starts after `start`; null when none. */
+function reasonAbove(source, start, statement) {
+  const above = source.slice(start, start + Math.max(statement.search(/\S/), 0));
+  // What follows a `;` on the same line belongs to the statement before it.
+  const lines = above.split("\n").slice(start === 0 ? 0 : 1);
+  return lines.map((line) => /^\s*--\s*compat:\s*(\S.{9,})$/i.exec(line)?.[1].trim()).find(Boolean) ?? null;
+}
+
+/** Every finding of a script: its rule, its line, and the reason written above its statement, if any. */
 export function compatFindings(sql) {
   const source = sql.replace(/\r\n/g, "\n");
   const code = blank(source);
   const findings = [];
   let start = 0;
   for (const statement of code.split(";")) {
-    const reason = /--[ \t]*compat:[ \t]*(\S[^\n]{9,})/i.exec(source.slice(start, start + statement.length))?.[1].trim();
+    const reason = reasonAbove(source, start, statement);
     const add = (rule, offset, text) => {
       const at = start + offset + text.search(/\S/);
-      findings.push({ rule, line: source.slice(0, at).split("\n").length, reason: reason ?? null });
+      findings.push({ rule, line: source.slice(0, at).split("\n").length, reason });
     };
     const dropped = /\bDROP\s+TABLE\b/i.exec(statement);
     if (dropped) add("DROP TABLE", dropped.index, dropped[0]);

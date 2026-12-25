@@ -43,9 +43,28 @@ test("additions the old code never notices pass", () => {
     "-- DROP TABLE a.b;\nSELECT 'DROP TABLE a.b; RENAME';",
     "/* ALTER TABLE a.b DROP COLUMN x; */ SELECT 1;",
     "DROP INDEX a.ix_b; DROP POLICY p ON a.b;",
+    "ALTER TABLE a.b ALTER COLUMN type SET DEFAULT 'x', ALTER type DROP DEFAULT;",
+    "CREATE FUNCTION a.f() RETURNS void LANGUAGE plpgsql AS $$ BEGIN DROP TABLE a.b; END $$;",
+    "CREATE FUNCTION a.f() RETURNS void LANGUAGE plpgsql AS $body$ BEGIN DROP TABLE a.b; END $body$;",
   ]) {
     assert.deepEqual(rules(sql), [], sql);
   }
+});
+
+test("what a DO block does runs with the migration, so it counts; so does a change between two role variables", () => {
+  assert.deepEqual(rules("DO $$ BEGIN ALTER TABLE a.b DROP COLUMN x; END $$;"), ["DROP COLUMN"]);
+  assert.deepEqual(rules("GRANT SELECT ON a.b TO $app_role$; DROP TABLE a.c; GRANT SELECT ON a.d TO $app_role$;"), ["DROP TABLE"]);
+  const after = "CREATE FUNCTION a.f() RETURNS int LANGUAGE sql AS $$ SELECT 1; $$;\nDROP TABLE a.b;";
+  assert.deepEqual(compatFindings(after).map((f) => [f.rule, f.line]), [["DROP TABLE", 2]]);
+});
+
+test("a reason counts only on its own line, above the statement", () => {
+  const reason = "-- compat: nothing reads this since #373";
+  assert.equal(unjustified(`${reason}\n\nDROP TABLE a.c;`).length, 0);
+  assert.equal(unjustified(`SELECT 1; ${reason}\nDROP TABLE a.c;`).length, 1, "it trails the statement before");
+  assert.equal(unjustified(`DROP TABLE a.c; ${reason}`).length, 1, "it comes after");
+  assert.equal(unjustified(`ALTER TABLE a.b\n  ${reason}\n  DROP COLUMN x;`).length, 1, "it is inside");
+  assert.equal(unjustified(`${reason}\nALTER TABLE a.b DROP COLUMN x, DROP COLUMN y;`).length, 0, "it covers the whole statement");
 });
 
 test("a reason above the statement justifies that statement only", () => {

@@ -10,7 +10,7 @@ merged and reverted on dev. Damaged data is another matter: `restore.md`. An inc
 | Only an app (the API answers) | Cloudflare Pages: the project's Deployments list, "Rollback" on the last good one; seconds | Revert on `main` |
 | The API or the worker | Revert on `main` (below) | Watch the deploy's smoke test |
 | Data was written wrong | Stop the writes, `restore.md` step 1 | `restore.md`, "A real restore" |
-| The migration itself failed | Nothing to undo: the scripts of one deploy run in one transaction, so none was applied. The new code is live on the old schema, though | Revert, or a fixed migration, at once |
+| The migration itself failed | Nothing to undo: the scripts of one deploy run in one transaction, so none was applied. But the new API is live on the old schema, and the web apps were not published, so they are still the old ones | Revert, or a fixed migration, at once |
 
 If a small fix is ready and understood, a fix forward goes through the same gate and takes as long as a revert.
 
@@ -19,7 +19,7 @@ If a small fix is ready and understood, a fix forward goes through the same gate
 1. On an up-to-date `main`: `git switch -c revert/<name>`, then `git revert <the squash commit>`. If the merge added a
    migration, **put its script back** (`git checkout HEAD~1 -- <the .sql file>`, commit): see "Migrations".
 2. Push and open the PR. The gate runs as for any PR.
-3. Merge when it is green. A merge to `main` deploys, unless it changed only `docs/**` and `*.md`.
+3. Merge when it is green. A merge to `main` deploys, unless it changed only `docs/**`, `*.md` and `.claude/**`.
 4. Check that the deploy's smoke tests passed, then look at the thing that was broken.
 
 How long, from the runs of the days before (2026-12-24 and 25):
@@ -62,7 +62,9 @@ ALTER TABLE people.people DROP COLUMN checkin_secret;
 - CI runs the same check in the tool tests, for every script after 0046, **but only on a PR that touches `tools/` or
   `infrastructure/`**. A PR with only a migration does not get it, until the workflow's filter includes the migrations
   folder.
-- It reads text. It does not see a tighter CHECK, a `REVOKE`, a changed row-level security policy or a dropped function.
+- The reason goes on a line of its own above the statement, and covers that statement only.
+- It reads text. It does not see `DROP VIEW`, `DROP SCHEMA`, `DROP TYPE`, `DROP FUNCTION`, `SET SCHEMA`, a tighter CHECK or
+  a new constraint, a `REVOKE`, a changed row-level security policy, or SQL built as a string in a `DO` block.
 
 ## When to merge
 
