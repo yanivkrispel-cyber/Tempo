@@ -43,8 +43,9 @@ aws cognito-idp admin-set-user-mfa-preference --user-pool-id $pool --username <U
   --software-token-mfa-settings Enabled=false,PreferredMfa=false --profile tempo --region eu-central-1
 ```
 
-MFA is optional in the pool (`identity-stack.ts`), so the person can now sign in with the password alone. Their
-console session asks them to set up two-step sign-in again on the new phone.
+MFA is optional in the pool (`identity-stack.ts`), so the person can now sign in with the password alone. Nothing
+asks them to enrol again while `TEMPO_REQUIRE_OWNER_MFA` is off: tell them to open the console's
+`/account/security` page and set up two-step sign-in on the new phone, and check with them that it is done.
 
 If `TEMPO_REQUIRE_OWNER_MFA` is on (#303), the API refuses owner and admin routes until the new enrolment, which is
 what we want: the person is let in only to enrol again.
