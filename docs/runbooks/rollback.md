@@ -1,7 +1,8 @@
 # Runbook: going back after a bad deploy
 
-Written on 2026-12-25 (board #746, K4). **Not rehearsed yet**: the table at the end waits for a harmless change to be
-merged and reverted on dev. Damaged data is another matter: `restore.md`. An incident's other steps: `incidents.md`.
+Written on 2026-12-25 (board #746, K4). Rehearsed on dev the same day: 15 minutes from pushing the
+revert to a healthy dev, see the table at the end. Damaged data is another matter: `restore.md`. An incident's other
+steps: `incidents.md`.
 
 ## Which way back
 
@@ -77,5 +78,15 @@ ALTER TABLE people.people DROP COLUMN checkin_secret;
 
 | | Merged | Deploy done | Time |
 |---|---|---|---|
-| The harmless change | | | |
-| Its revert | | | |
+| The harmless change (#759) | 22:22:52 | 22:29:45 | 6 min 53 s |
+| Its revert (#770) | 22:39:00 | 22:45:01 | 6 min 1 s |
+
+2026-12-25, UTC. "Deploy done" is the last step, the web apps; the API's smoke test passed about a minute earlier.
+
+- **From pushing the revert (22:30:04) to the end of its deploy: 15 minutes.** The checks took 8 of them, the wait for
+  the merge 1, the deploy 6.
+- **A real one takes longer.** The revert was written while the first deploy ran, so finding the fault and the commit
+  is not in these numbers. It changed only the API, so CI skipped the tests of the apps and the infrastructure; a change
+  there waits for more checks.
+- After the revert, the code was identical to the code before the change (`git diff` was empty) and the smoke tests
+  passed.

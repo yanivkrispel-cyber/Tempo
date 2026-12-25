@@ -631,3 +631,228 @@ describe("a studio announcement", () => {
     expect(screen.queryByRole("button", { name: "הודעה לכל הסטודיו" })).not.toBeInTheDocument();
   });
 });
+
+describe("closing the studio (docs/44)", () => {
+  const closure = (overrides: Record<string, unknown> = {}) => ({
+    id: id(50),
+    startsOn: "2026-10-15",
+    endsOn: "2026-10-16",
+    title: "חופשת הסתיו",
+    summary: {
+      sessions: 3,
+      booked: 9,
+      waitlisted: 1,
+      passesExtended: 4,
+      extendPasses: true,
+      canUndo: true,
+      createdAt: "2026-10-10T08:00:00Z",
+    },
+    ...overrides,
+  });
+  const preview = (overrides: Record<string, unknown> = {}) => ({
+    sessions: [
+      {
+        sessionId: id(60),
+        startsAt: "2026-10-21T14:30:00Z",
+        localDate: "2026-10-21",
+        classTypeName: reformer.name,
+        instructorName: "דנה אלון",
+        booked: 5,
+        waitlisted: 1,
+      },
+      {
+        sessionId: id(61),
+        startsAt: "2026-10-22T04:00:00Z",
+        localDate: "2026-10-22",
+        classTypeName: reformer.name,
+        instructorName: null,
+        booked: 2,
+        waitlisted: 0,
+      },
+    ],
+    totals: { sessions: 2, booked: 7, waitlisted: 1, people: 7, withoutLogin: 2, passes: 5 },
+    scheduledThrough: "2026-12-09",
+    recipients: 42,
+    maxRecipients: 500,
+    ...overrides,
+  });
+  const open = async () => {
+    await userEvent.click(await screen.findByRole("button", { name: "סגירת הסטודיו" }));
+    return screen.findByRole("dialog", { name: "סגירת הסטודיו" });
+  };
+  const pickDates = async (dialog: HTMLElement, from: string, to?: string) => {
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /מיום/ }), `${from}{Tab}`);
+    if (to) await userEvent.type(within(dialog).getByRole("textbox", { name: /עד יום/ }), `${to}{Tab}`);
+  };
+
+  it("marks the closed days in the week and offers to take the closure back", async () => {
+    renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [session({ localDate: "2026-10-15", status: "cancelled" })] },
+      [`GET ${base}/closures`]: { items: [closure()] },
+    });
+    const strip = await screen.findByRole("note", { name: "הסטודיו סגור: חופשת הסתיו" });
+    expect(strip).toHaveTextContent("הסטודיו סגור מ־15.10 עד 16.10.2026 · חופשת הסתיו");
+    expect(strip).toHaveTextContent("3 שיעורים בוטלו, 10 הרשמות · 4 כרטיסיות הוארכו");
+    expect(within(strip).getByRole("button", { name: "ביטול הסגירה" })).toBeInTheDocument();
+    expect(screen.getAllByText("חופשת הסתיו", { selector: "bdi" }).length).toBeGreaterThan(1);
+  });
+
+  it("shows what a closure would cancel, drafts the message and closes in one request", async () => {
+    const api = renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`POST ${base}/closures/preview`]: preview(),
+      [`POST ${base}/closures`]: json(closure({ startsOn: "2026-10-21", endsOn: "2026-10-22", title: "חג" }), 201),
+    });
+    const dialog = await open();
+    await pickDates(dialog, "21.10.2026", "22.10.2026");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /שם הסגירה/ }), "חג");
+
+    const shown = await within(dialog).findByTestId("closure-preview");
+    expect(api.bodies[lastIndex(api, "POST", "/closures/preview")]).toEqual({
+      startsOn: "2026-10-21",
+      endsOn: "2026-10-22",
+    });
+    expect(shown).toHaveTextContent("2 שיעורים יתבטלו, עם 7 מקומות שמורים ו־1 בהמתנה, של 7 אנשים.");
+    expect(shown).toHaveTextContent("ל־2 מהם אין חשבון באפליקציה");
+    expect(within(dialog).getByTestId("closure-recipients")).toHaveTextContent("ההודעה תגיע ל־42 אנשים");
+    // Places are cancelled, so the message is required and offered as a draft.
+    expect(within(dialog).queryByRole("checkbox", { name: "לשלוח הודעה לכל הסטודיו" })).not.toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "להאריך את הכרטיסיות והמנויים בימים הסגורים" }));
+    expect(within(dialog).getByRole("textbox", { name: /ההודעה/ })).toHaveValue(
+      "הסטודיו סגור מ־21.10 עד 22.10.2026 (חג). השיעורים בימים האלה בוטלו. מי שנרשם עם כרטיסייה קיבל את הכניסה בחזרה. הכרטיסיות והמנויים הוארכו בימים הסגורים.",
+    );
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "סגירה וביטול 2 שיעורים" }));
+    expect(await screen.findByText("הסטודיו סגור מ־21.10 עד 22.10.2026. 3 שיעורים בוטלו.")).toBeInTheDocument();
+    expect(api.bodies[lastIndex(api, "POST", "/closures")]).toEqual({
+      startsOn: "2026-10-21",
+      endsOn: "2026-10-22",
+      title: "חג",
+      extendPasses: true,
+      announcement: {
+        subject: "חג",
+        body: "הסטודיו סגור מ־21.10 עד 22.10.2026 (חג). השיעורים בימים האלה בוטלו. מי שנרשם עם כרטיסייה קיבל את הכניסה בחזרה. הכרטיסיות והמנויים הוארכו בימים הסגורים.",
+      },
+    });
+  });
+
+  it("closes one day with no classes, and may leave the message out", async () => {
+    const api = renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`POST ${base}/closures/preview`]: preview({
+        sessions: [],
+        totals: { sessions: 0, booked: 0, waitlisted: 0, people: 0, withoutLogin: 0, passes: 0 },
+      }),
+      [`POST ${base}/closures`]: json(closure({ startsOn: "2026-10-20", endsOn: "2026-10-20", summary: null }), 201),
+    });
+    const dialog = await open();
+    await pickDates(dialog, "20.10.2026");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /שם הסגירה/ }), "יום עיון");
+    expect(await within(dialog).findByText("אין שיעורים בימים האלה, ולכן שום הרשמה לא תתבטל.")).toBeInTheDocument();
+    await userEvent.click(within(dialog).getByRole("checkbox", { name: "לשלוח הודעה לכל הסטודיו" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "סגירת הסטודיו" }));
+    expect(await screen.findByText("הסטודיו סגור ב־20.10.2026.")).toBeInTheDocument();
+    expect(api.bodies[lastIndex(api, "POST", "/closures")]).toEqual({
+      startsOn: "2026-10-20",
+      endsOn: "2026-10-20",
+      title: "יום עיון",
+      extendPasses: false,
+      announcement: null,
+    });
+  });
+
+  it("says when the dates touch another closure, and does not offer to close", async () => {
+    const api = renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`POST ${base}/closures/preview`]: problem(409, "closure.overlap"),
+    });
+    const dialog = await open();
+    await pickDates(dialog, "15.10.2026");
+    expect(await within(dialog).findByText(/יש כבר סגירה שנוגעת בימים האלה/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "סגירת הסטודיו" })).toBeDisabled();
+    expect(api.requests.some((request) => request.method === "POST" && request.url.endsWith("/closures"))).toBe(false);
+  });
+
+  it("takes a closure back with a message that says to book again", async () => {
+    const api = renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`GET ${base}/closures`]: { items: [closure()] },
+      [`POST ${base}/closures/${id(50)}/undo`]: { sessionsReopened: 3, passesShortened: 3, passesKept: 1 },
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "ביטול הסגירה" }));
+    const dialog = await screen.findByRole("dialog", { name: "ביטול הסגירה" });
+    expect(dialog).toHaveTextContent("ההרשמות שבוטלו לא חוזרות מעצמן");
+    await userEvent.click(within(dialog).getByRole("button", { name: "ביטול הסגירה" }));
+    expect(
+      await screen.findByText(
+        "הסגירה בוטלה. 3 שיעורים חזרו ללוח. כרטיסייה אחת שומרת את ההארכה, כי כבר נרשמו בה לימים האלה.",
+      ),
+    ).toBeInTheDocument();
+    expect(api.bodies[lastIndex(api, "POST", "/undo")]).toEqual({
+      announcement: {
+        subject: "הסטודיו פתוח",
+        body: "הסטודיו יהיה פתוח בכל זאת מ־15.10 עד 16.10.2026. השיעורים חזרו ללוח, ומי שהיה רשום צריך להירשם אליהם שוב.",
+      },
+    });
+  });
+
+  it("words a closure with only waiting places, and keeps the form when closing fails", async () => {
+    let calls = 0;
+    renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`POST ${base}/closures/preview`]: preview({
+        totals: { sessions: 2, booked: 0, waitlisted: 3, people: 3, withoutLogin: 0, passes: 0 },
+      }),
+      [`POST ${base}/closures`]: () => (++calls === 1 ? problem(409, "closure.overlap") : json(closure(), 201)),
+    });
+    const dialog = await open();
+    await pickDates(dialog, "21.10.2026", "22.10.2026");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /שם הסגירה/ }), "חג");
+    const shown = await within(dialog).findByTestId("closure-preview");
+    expect(shown).toHaveTextContent("2 שיעורים יתבטלו, עם 3 בהמתנה, של 3 אנשים.");
+    expect(shown).not.toHaveTextContent("0 מקומות");
+
+    await userEvent.click(within(dialog).getByRole("button", { name: "סגירה וביטול 2 שיעורים" }));
+    expect(
+      await within(dialog).findByText("יש כבר סגירה שנוגעת בימים האלה, ולכן הסטודיו לא נסגר."),
+    ).toBeInTheDocument();
+    expect(within(dialog).getByRole("textbox", { name: /שם הסגירה/ })).toHaveValue("חג");
+    expect(within(dialog).getByRole("textbox", { name: /מיום/ })).toHaveValue("21.10.2026");
+  });
+
+  it("does not offer to close when the message cannot reach everyone", async () => {
+    const api = renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`POST ${base}/closures/preview`]: preview({ recipients: 640 }),
+    });
+    const dialog = await open();
+    await pickDates(dialog, "21.10.2026");
+    await userEvent.type(within(dialog).getByRole("textbox", { name: /שם הסגירה/ }), "חג");
+    expect(await within(dialog).findByText(/בסטודיו 640 חברים פעילים/)).toBeInTheDocument();
+    expect(within(dialog).getByRole("button", { name: "סגירה וביטול 2 שיעורים" })).toBeDisabled();
+    expect(api.requests.some((request) => request.method === "POST" && request.url.endsWith("/closures"))).toBe(false);
+  });
+
+  it("does not offer undo once the closure has started", async () => {
+    renderAt("/o/neshima/schedule", {
+      [`GET ${base}/sessions`]: { items: [] },
+      [`GET ${base}/closures`]: { items: [closure({ summary: { ...closure().summary, canUndo: false } })] },
+    });
+    expect(await screen.findByRole("note", { name: "הסטודיו סגור: חופשת הסתיו" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "ביטול הסגירה" })).not.toBeInTheDocument();
+  });
+
+  it("shows staff the closure without the means to close or undo", async () => {
+    renderAt(
+      "/o/neshima/schedule",
+      {
+        [`GET ${base}/sessions`]: { items: [] },
+        [`GET ${base}/closures`]: { items: [closure({ summary: null })] },
+      },
+      "staff",
+    );
+    expect(await screen.findByRole("note", { name: "הסטודיו סגור: חופשת הסתיו" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "סגירת הסטודיו" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "ביטול הסגירה" })).not.toBeInTheDocument();
+  });
+});

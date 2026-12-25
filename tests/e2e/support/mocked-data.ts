@@ -166,6 +166,8 @@ export function mockedData(now: number) {
     // GET /organizations/{id} itself: nothing after the studio.
     "": () => organization,
     "/sessions": () => ({ items: sessions }),
+    // Days the studio is closed (docs/44): none, unless a spec answers otherwise.
+    "/closures": () => ({ items: [] as unknown[] }),
     "/instructors": () => ({ items: [] }),
     "/push/vapid-public-key": () => ({ publicKey: "e2e" }),
     "/me/push-subscriptions": () => ({ items: [] }),

@@ -733,3 +733,15 @@
   color: var(--brand-ink);
   font-weight: 600;
 }
+
+/* A closed day that still has a class on it, such as a holiday workshop (docs/44 HC-8). */
+.closedNote {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
