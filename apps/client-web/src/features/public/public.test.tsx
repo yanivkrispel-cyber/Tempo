@@ -431,9 +431,9 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
   }
 
   /** From the class page to the code typed in the sheet. */
-  async function signUpInSheet() {
-    await userEvent.click(await screen.findByRole("button", { name: "שריינו לי מקום" }));
-    const sheet = screen.getByRole("dialog", { name: "שריינו לי מקום" });
+  async function signUpInSheet(title = "שריינו לי מקום") {
+    await userEvent.click(await screen.findByRole("button", { name: title }));
+    const sheet = await screen.findByRole("dialog", { name: title });
     await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
     await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
     await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
@@ -536,6 +536,48 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     expect(within(sheet).getByRole("button", { name: "הצטרפות לסטודיו והמשך" })).toBeEnabled();
   });
 
+  it("goes on to the booking when only reading the account again failed after the join", async () => {
+    vi.stubEnv("VITE_BRANDED_LOGIN", "true");
+    cognitoStub();
+    let joins = 0;
+    let readsAfterJoin = 0;
+    const { router } = renderStudioApp(`/c/${prenatal.id}`, {
+      routes: {
+        "POST /api/v1/session": () => {
+          if (joins === 0) return json(notMember);
+          readsAfterJoin += 1;
+          return readsAfterJoin === 1 ? problem(503, "http.503") : json(sampleMe);
+        },
+        "PATCH /api/v1/me": notMember,
+        "POST /api/v1/me/terms/accept": sampleMe.terms,
+        [`POST ${api}/join`]: () => {
+          joins += 1;
+          return json({ organizationId, membershipId: sampleMe.memberships[0]!.membershipId, created: true });
+        },
+      },
+    });
+    await signUpInSheet();
+    await waitFor(() => expect(router.state.location.pathname).toBe(`/s/neshima/classes/${prenatal.id}`));
+    expect(screen.queryByText(/לא הצלחנו לצרף/)).not.toBeInTheDocument();
+    expect(joins).toBe(1);
+  });
+
+  it("says the agreement was not saved when that is what failed", async () => {
+    vi.stubEnv("VITE_BRANDED_LOGIN", "true");
+    cognitoStub();
+    renderStudioApp(`/c/${prenatal.id}`, {
+      routes: {
+        "POST /api/v1/session": {
+          ...notMember,
+          terms: { currentVersion: termsVersion, accepted: false, acceptedAt: null },
+        },
+        "POST /api/v1/me/terms/accept": problem(400, "some.unmapped_code"),
+      },
+    });
+    const sheet = await signUpInSheet();
+    expect(await within(sheet).findByText("האישור לא נשמר. נסו שוב.")).toBeInTheDocument();
+  });
+
   it("reads a taken email like a new one, and keeps the usual sign-in one tap away", async () => {
     vi.stubEnv("VITE_BRANDED_LOGIN", "true");
     cognitoStub({ taken: true });
@@ -554,31 +596,31 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     expect(new URLSearchParams(router.state.location.search).get("returnTo")).toBe(`/c/${prenatal.id}?reserve=1`);
   });
 
-  it("takes an offer with the sign-up: the join carries the product and the chosen class", async () => {
+  it.each([
+    ["the account lists the studio", false],
+    // The offer is taken: a second join would be refused as no longer a newcomer's.
+    ["the account cannot be read again", true],
+  ])("takes an offer with the sign-up, once, when %s", async (_, failsAfterJoin) => {
     vi.stubEnv("VITE_BRANDED_LOGIN", "true");
     cognitoStub();
+    let joined = false;
     const { stub } = renderStudioApp(`/o/${offerId}`, {
       routes: {
         ...offerRoutes,
-        "POST /api/v1/session": notMember,
+        "POST /api/v1/session": () => (joined && failsAfterJoin ? problem(503, "http.503") : json(notMember)),
         "PATCH /api/v1/me": notMember,
         "POST /api/v1/me/terms/accept": sampleMe.terms,
-        [`POST ${api}/join`]: () => json(joinResponse()),
+        [`POST ${api}/join`]: () => {
+          joined = true;
+          return json(joinResponse());
+        },
       },
     });
-    await userEvent.click(await screen.findByRole("button", { name: "לקחת את המבצע ולשריין" }));
-    const sheet = await screen.findByRole("dialog", { name: "לקחת את המבצע ולשריין" });
-    await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
-    await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
-    await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
-    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
-    await userEvent.click(within(sheet).getByRole("button", { name: "שלחו קוד ושריינו" }));
-    await userEvent.type(await within(sheet).findByLabelText("קוד בן שש ספרות"), "123456");
-    await userEvent.click(within(sheet).getByRole("button", { name: "אישור ושריון" }));
+    const sheet = await signUpInSheet("לקחת את המבצע ולשריין");
 
     expect(await within(sheet).findByRole("link", { name: "לפרטי השיעור" })).toBeInTheDocument();
-    const call = stub.requests.findIndex((request) => request.url.endsWith("/join"));
-    expect(stub.bodies[call]).toMatchObject({ productId: offerId, sessionId: prenatal.id });
+    const calls = stub.requests.flatMap((request, n) => (request.url.endsWith("/join") ? [stub.bodies[n]] : []));
+    expect(calls).toEqual([expect.objectContaining({ productId: offerId, sessionId: prenatal.id })]);
   });
 });
 

@@ -37,5 +37,5 @@ export function CrashPage({ inConsole = false, home }: { inConsole?: boolean; ho
  * for as long as the page lives, and a move inside the router would only meet it again.
  */
 export function OuterCrashPage() {
-  return <CrashPage home={useHref("/")} />;
+  return <CrashPage home={useHref("/").replace(/\/?$/, "/")} />;
 }
