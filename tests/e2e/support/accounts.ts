@@ -123,12 +123,16 @@ export async function hostedUi(page: Page, user: User, app: string, options: Sig
   const shown = form.waitFor({ timeout: 30_000 });
   const returned = page.waitForURL(back, { timeout: 30_000 });
   // The published member app has its own sign-in page (WL5); its "usual way" link leads to the Hosted UI.
+  // Waited for, and clicked only when it came first: a click left waiting could fire on a later sign-in page.
   const usualWay = page.getByRole("button", { name: "כניסה בדרך הרגילה" }).first();
-  const branded = usualWay.click({ timeout: 30_000 }).then(() => Promise.race([shown, returned]));
+  const branded = usualWay.waitFor({ timeout: 30_000 }).then(() => "branded" as const);
   shown.catch(() => undefined);
   returned.catch(() => undefined);
   branded.catch(() => undefined);
-  await Promise.race([shown, returned, branded]);
+  if ((await Promise.race([shown, returned, branded])) === "branded") {
+    await usualWay.click();
+    await Promise.race([shown, returned]);
+  }
   if (await form.isVisible()) {
     const shownForm = page
       .locator("form")

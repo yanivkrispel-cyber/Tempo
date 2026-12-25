@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createMemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -38,6 +38,8 @@ describe("a screen that crashes", () => {
     // No tab bar here, so no room left for one.
     expect(screen.getByRole("main")).not.toHaveClass("tp-page--tabbar");
     expect(screen.queryByText(/Unexpected Application Error|TypeError/)).not.toBeInTheDocument();
+    // Home is a page load here: a chunk that failed (the terms screen's) stays failed for the router (#708).
+    expect(fireEvent.click(screen.getByRole("link", { name: "לדף הבית" })), "left to the browser").toBe(true);
   });
 });
 

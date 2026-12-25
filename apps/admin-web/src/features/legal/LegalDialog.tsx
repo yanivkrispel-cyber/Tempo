@@ -51,7 +51,9 @@ export function LegalDialog({ document, onClose, load = loadLegal }: LegalDialog
         ) : failed ? (
           <div className="tp-stack">
             <Banner tone="danger" icon="info">
-              לא הצלחנו לטעון את הטקסט. בדקו את החיבור ונסו שוב.
+              {attempt === 0
+                ? "לא הצלחנו לטעון את הטקסט. בדקו את החיבור ונסו שוב."
+                : "הטקסט עדיין לא נטען. אם החיבור תקין, כנראה עלתה גרסה חדשה וצריך לרענן את העמוד. מה שמילאתם ולא נשמר יימחק."}
             </Banner>
             <Button
               variant="secondary"
@@ -62,6 +64,11 @@ export function LegalDialog({ document, onClose, load = loadLegal }: LegalDialog
             >
               ניסיון נוסף
             </Button>
+            {attempt > 0 && (
+              <Button variant="ghost" onClick={() => window.location.reload()}>
+                רענון העמוד
+              </Button>
+            )}
           </div>
         ) : (
           <Skeleton height={320} />

@@ -430,6 +430,20 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     return calls;
   }
 
+  /** From the class page to the code typed in the sheet. */
+  async function signUpInSheet() {
+    await userEvent.click(await screen.findByRole("button", { name: "שריינו לי מקום" }));
+    const sheet = screen.getByRole("dialog", { name: "שריינו לי מקום" });
+    await userEvent.type(within(sheet).getByLabelText("שם מלא"), "נגה כהן");
+    await userEvent.type(within(sheet).getByLabelText("אימייל"), "noga@example.com");
+    await userEvent.type(within(sheet).getByLabelText("סיסמה"), password);
+    await userEvent.click(within(sheet).getByRole("checkbox", { name: agreement }));
+    await userEvent.click(within(sheet).getByRole("button", { name: "שלחו קוד ושריינו" }));
+    await userEvent.type(await within(sheet).findByLabelText("קוד בן שש ספרות"), "123456");
+    await userEvent.click(within(sheet).getByRole("button", { name: "אישור ושריון" }));
+    return sheet;
+  }
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -481,6 +495,45 @@ describe("signing up inside the sheet (board ב, branded_login)", () => {
     expect(stub.bodies[accepted]).toEqual({ version: termsVersion });
     expect(accepted).toBeLessThan(order.indexOf(`POST ${api}/join`));
     expect(await screen.findByRole("dialog", { name: /הרשמה לשיעור/ })).toBeInTheDocument();
+  });
+
+  it("says why when the terms are refused after the code, and does not join", async () => {
+    vi.stubEnv("VITE_BRANDED_LOGIN", "true");
+    cognitoStub();
+    const { stub } = renderStudioApp(`/c/${prenatal.id}`, {
+      routes: {
+        "POST /api/v1/session": {
+          ...notMember,
+          terms: { currentVersion: "2099-01-01", accepted: false, acceptedAt: null },
+        },
+        "POST /api/v1/me/terms/accept": problem(409, "terms.version_mismatch"),
+      },
+    });
+    const sheet = await signUpInSheet();
+
+    expect(await within(sheet).findByText(/הנוסח של תנאי השימוש התעדכן/)).toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "הצטרפות לסטודיו והמשך" })).toBeInTheDocument();
+    expect(stub.requests.some((request) => request.url.endsWith("/join"))).toBe(false);
+  });
+
+  it("says why when the join fails after the code, and does not ask for the terms again", async () => {
+    vi.stubEnv("VITE_BRANDED_LOGIN", "true");
+    cognitoStub();
+    renderStudioApp(`/c/${prenatal.id}`, {
+      routes: {
+        "POST /api/v1/session": {
+          ...notMember,
+          terms: { currentVersion: termsVersion, accepted: false, acceptedAt: null },
+        },
+        "PATCH /api/v1/me": notMember,
+        "POST /api/v1/me/terms/accept": sampleMe.terms,
+        [`POST ${api}/join`]: problem(403, "join.closed"),
+      },
+    });
+    const sheet = await signUpInSheet();
+    expect(await within(sheet).findByText(/מצרף מתאמנים בהזמנה בלבד/)).toBeInTheDocument();
+    expect(within(sheet).queryByRole("checkbox", { name: agreement })).not.toBeInTheDocument();
+    expect(within(sheet).getByRole("button", { name: "הצטרפות לסטודיו והמשך" })).toBeEnabled();
   });
 
   it("reads a taken email like a new one, and keeps the usual sign-in one tap away", async () => {

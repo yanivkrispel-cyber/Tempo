@@ -1,6 +1,6 @@
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { confirmSignUp, deleteUser, newUser, ok, signIn, userExists, userPoolId } from "../../support/accounts";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { adminUrl, clientUrl, e2eRoot } from "../../support/env";
@@ -87,8 +87,10 @@ async function shot(page: Page, name: string, fullPage = true) {
 }
 
 /** The terms screen that stands before either app (docs/43 section 2): both texts, no menu, axe, then the accept. */
-async function acceptOnTermsScreen(page: Page, label: string) {
+async function acceptOnTermsScreen(page: Page, label: string, behind: Locator) {
   await expect(page.getByRole("heading", { level: 1, name: termsHeading })).toBeVisible({ timeout: 30_000 });
+  // Only now does its absence say anything: before the screen is drawn nothing is there.
+  await expect(behind, "nothing of the app behind the terms").toHaveCount(0);
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(["תנאי השימוש", "מדיניות הפרטיות"]);
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await settle(page);
@@ -120,8 +122,7 @@ test("1a. the owner signs up, accepts the terms on their screen and opens a stud
   confirmSignUp(poolId, owner);
   await signIn(ownerPage, adminUrl, owner, { terms: "leave" });
   // Nothing of the console before the terms: not even the list of studios.
-  await expect(ownerPage.getByRole("heading", { level: 1, name: "הסטודיואים שלך" })).toHaveCount(0);
-  await acceptOnTermsScreen(ownerPage, "owner");
+  await acceptOnTermsScreen(ownerPage, "owner", ownerPage.getByRole("heading", { level: 1, name: "הסטודיואים שלך" }));
 
   await expect(ownerPage.getByRole("heading", { level: 1, name: "הסטודיואים שלך" })).toBeVisible();
   await settle(ownerPage);
@@ -223,8 +224,7 @@ test("2a. the member: the join link, the sign-up, the terms on their screen, joi
   await brandedSignIn(memberPage, member);
   if (!memberPage.url().includes("/join")) await memberPage.goto(`${clientUrl}/join#${code}`);
   // The join form waits behind the terms.
-  await expect(memberPage.getByRole("textbox", { name: /איך קוראים לך/ })).toHaveCount(0);
-  await acceptOnTermsScreen(memberPage, "member");
+  await acceptOnTermsScreen(memberPage, "member", memberPage.getByRole("textbox", { name: /איך קוראים לך/ }));
 
   await settle(memberPage);
   await memberPage.getByRole("textbox", { name: /איך קוראים לך/ }).fill(memberName);
