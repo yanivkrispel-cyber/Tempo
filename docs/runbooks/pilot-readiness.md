@@ -34,6 +34,35 @@ Speed held against 2026-12-24: first-load LCP from 2.46 to 3.72 s across the 10 
 
 A new rehearsal, `pilot-n26`, walks the owner and the member through all of it on dev. What stops a real studio is still the lawyer (P-2, P-4, now with questions 40 to 42) and Kris's short steps below. The texts in `packages/legal` are drafts (`2026-12-draft-1`) until the lawyer answers.
 
+## The pilot bar (board #746)
+
+Once a real studio is in, the pilot's environment holds real people's names, contacts and health declarations.
+That makes part of `production-readiness.md` a pilot item, not a "before the first paying studio" item. The
+**pilot bar** is that part: less than production, far more than a development environment. Board #746 builds what
+does not wait for Kris; the rest waits for his answers there (Q-1 to Q-7).
+
+| Gap | Task on #746 | State |
+|---|---|---|
+| The user pool can be deleted with its stack (deletion protection off, `RemovalPolicy.DESTROY` outside prod) | K1 | open |
+| The only backup is Neon's 6-hour window | K2 (a daily encrypted dump and a rehearsed restore); the destination is Kris's (Q-3) | open |
+| The health key has no offline copy, so a lost key makes the answers unreadable, even from a backup | Kris, #308 | open |
+| No alarms on dev; the canary's email unconfirmed | K5 (alarms behind a flag); the channel is Kris's (Q-4, #302) | open |
+| Errors on a member's screen never reach the team | K3 (the API), O1-1 (both apps) | open |
+| Sign-in mail goes through Cognito's built-in sender, with a daily cap | K7 (the finding and both plans); the domain is Kris's (Q-2, #304) | open |
+| No rehearsed way back from a bad merge; every merge deploys where the studio lives | K4 (`rollback.md`, the migration check, the merge window) | open |
+| A holiday closure is one cancelled class at a time | K8 (the note, the API), O1-3 (the screen) | open |
+| The summer-time switch (2027-03-26) has a unit test only | K6 | open |
+| Real-world import files (encodings, phone formats) | O2-1 | open |
+| No accessibility statement | O1-2; who owes it is a question for the lawyer | open |
+| A written security procedure and database definitions | L2 (drafts for the lawyer) | open |
+| Incident and breach notification | `incidents.md` exists (#545, proposed); it now applies from the first real member, and its tabletop is still to do | waits for Kris |
+| An owner who lost their authenticator | `lost-authenticator.md`; the pilot offer asks for two admins per studio | done (L3) |
+| Real phones (push, install) | `docs/pilot/phone-checklist.md`; a person runs it (#305) | checklist done (L4) |
+| How the pilot's success is judged | `docs/pilot/scorecard.md`, targets for Kris to set | done (L4) |
+
+**Where the pilot runs** (Q-1) decides how much of this is built on dev: on dev hardened (A), or on a separate
+environment that becomes production (B), which also keeps the tests away from real data and allows a security scan.
+
 **Board #584 (2026-11-03):** the P3 dry run (owner and member, phone and computer, against dev) found **no blocker
 and no API error**: 1,199 API requests, none failed. What stops a real studio is still not code, and each piece is
 now a short step for Kris in `docs/runbooks/kris-pilot-steps.md` (#596): the lawyer session with the drafts in
