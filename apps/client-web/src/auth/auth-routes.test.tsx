@@ -27,7 +27,7 @@ describe("the accessibility statement (#746 O1-2)", () => {
 
     const router = renderAt("/accessibility", signedOutAuth());
     expect(await screen.findByRole("heading", { level: 1, name: "הצהרת נגישות" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { level: 2, name: "3. מה נבדק בכל שינוי" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "3. מה אנחנו בודקים" })).toBeInTheDocument();
     expect(screen.getByText(/טיוטה שעוד לא אושרה משפטית/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/accessibility");
   });

@@ -38,7 +38,7 @@ describe("the accessibility statement the apps show (board #746, O1-2)", () => {
     expect(document.sections.map((section) => section.title)).toEqual([
       "1. על מה ההצהרה חלה",
       "2. לפי מה אנחנו בודקים",
-      "3. מה נבדק בכל שינוי",
+      "3. מה אנחנו בודקים",
       "4. מה עוד לא נבדק, ומה ידוע לנו",
       "5. נתקלת בבעיה?",
       "6. עדכון",
