@@ -30,7 +30,7 @@ The final checks ran on main `da1cc41` (T3, 2026-12-25 00:08Z to 00:46Z), all gr
 | pilot-p3, sync6 on local servers | 6/6 each |
 | premium and health live checks | all passed |
 
-Speed held against 2026-12-24: first-load LCP from 2.46 to 3.72 s across the 10 screens, the member app's JavaScript 6.6 KB larger (the legal text), and the worst layout shift 0.024. A cross-PR review of the night's 23 merges found nothing important; its nits went into #736 to #739.
+Speed held against 2026-12-24: first-load LCP from 2.46 to 3.72 s across the 10 screens, the member app's JavaScript 6.6 KB larger (the legal text), and the worst layout shift 0.024. A cross-PR review of the night's 23 merges found nothing important; its nits went into #736 to #739. After T3, eleven more fixes landed (#734 to #745: the crash page above the router, failed terms steps, the sign-in contrast, axe on every dialog, a tablet turned mid-form, a tap outside a dialog); every one deployed green, and the live checks on the last main (`ac9dae3`) passed.
 
 A new rehearsal, `pilot-n26`, walks the owner and the member through all of it on dev. What stops a real studio is still the lawyer (P-2, P-4, now with questions 40 to 42) and Kris's short steps below. The texts in `packages/legal` are drafts (`2026-12-draft-1`) until the lawyer answers.
 
