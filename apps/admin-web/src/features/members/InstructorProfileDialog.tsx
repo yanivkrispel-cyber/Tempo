@@ -32,7 +32,13 @@ export function InstructorProfileDialog({
   const profiles = useInstructorProfiles();
   const own = profiles.data?.get(membershipId);
   return (
-    <Dialog open onClose={onClose} title={`פרופיל מדריך · ${name}`} description="כך המתאמנים יראו אותך בדף השיעור.">
+    <Dialog
+      open
+      keepsTyped
+      onClose={onClose}
+      title={`פרופיל מדריך · ${name}`}
+      description="כך המתאמנים יראו אותך בדף השיעור."
+    >
       {profiles.isError ? (
         <Banner tone="danger" icon="info">
           {errorMessage(profiles.error, "לא הצלחנו לטעון את הפרופיל. נסו שוב.")}
