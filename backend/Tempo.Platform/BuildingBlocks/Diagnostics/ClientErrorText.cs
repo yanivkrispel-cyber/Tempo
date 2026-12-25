@@ -36,7 +36,8 @@ public static partial class ClientErrorText
             text = Email().Replace(text, "[email]");
             text = Id().Replace(text, "[id]");
             text = OpaqueToken().Replace(text, "[token]");
-            return Number().Replace(text, "[number]");
+            text = Number().Replace(text, "[number]");
+            return Address().Replace(text, "[address]");
         }
         catch (RegexMatchTimeoutException)
         {
@@ -70,8 +71,12 @@ public static partial class ClientErrorText
     [GeneratedRegex(@"(?<![\w-])(?=[\w-]*[0-9])(?=[\w-]*[A-Z])(?=[\w-]*[a-z])(?>[\w-]{32,})(?!\.m?js)", RegexOptions.None, TimeoutMilliseconds)]
     private static partial Regex OpaqueToken();
 
-    // Phones: with a country code, or Israeli local with separators. Any other run of nine digits is an identity number,
+    // Phones: with a country code, or Israeli local with separators, a mobile also without its 0. Any other run of nine digits is an identity number,
     // a phone or a card just as well. A browser's version (`143.0.6778.135`) stays.
-    [GeneratedRegex(@"\+(?:[-. ()]{0,2}[0-9]){8,15}|(?<![0-9.])0(?:[-. ]?[0-9]){8,9}(?![0-9])|[0-9]{9,}", RegexOptions.None, TimeoutMilliseconds)]
+    [GeneratedRegex(@"\+(?:[-. ()]{0,2}[0-9]){8,15}|(?<![0-9.])0(?:[-. ]?[0-9]){8,9}(?![0-9])|(?<![0-9.:])5[0-9][- ][0-9]{3}[- ]?[0-9]{4}(?![0-9])|[0-9]{9,}", RegexOptions.None, TimeoutMilliseconds)]
     private static partial Regex Number();
+
+    // An IPv4 address; a browser's version follows a slash and stays.
+    [GeneratedRegex(@"(?<![0-9./])(?:[0-9]{1,3}\.){3}[0-9]{1,3}(?![0-9.])", RegexOptions.None, TimeoutMilliseconds)]
+    private static partial Regex Address();
 }

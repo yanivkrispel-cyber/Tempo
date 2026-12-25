@@ -16,6 +16,8 @@ public sealed class ClientErrorTextTests
     [InlineData("call 050-1234567 or 03 123 4567", "call [number] or [number]")]
     [InlineData("call +972 50-123-4567", "call [number]")]
     [InlineData("call 972501234567", "call [number]")]
+    [InlineData("call 50-123-4567 or 52 1234567", "call [number] or [number]")]
+    [InlineData("blocked for 203.0.113.9, try later", "blocked for [address], try later")]
     [InlineData("id 123456782 is taken", "id [number] is taken")]
     [InlineData("Authorization: Bearer abc.def-123", "Authorization: Bearer [token]")]
     [InlineData("password=Correct-Horse-9 was refused", "password=[removed] was refused")]

@@ -109,6 +109,19 @@ public sealed class ClientErrorEndpointTests
     }
 
     [Theory]
+    [InlineData("?next=/members")]
+    [InlineData("#top")]
+    [InlineData(" ?x")]
+    public async Task ARouteThatIsOnlyAQuery_IsUnknown(string route)
+    {
+        using var host = new Host();
+
+        await host.PostAsync(Report(route: route));
+
+        host.Lines.Single().GetProperty("Route").GetString().Should().Be("unknown");
+    }
+
+    [Theory]
     [InlineData("")]
     [InlineData("not json")]
     [InlineData("[]")]
@@ -121,7 +134,7 @@ public sealed class ClientErrorEndpointTests
     [InlineData("""{"app":"client-web","version":"dev","route":"/","message":7}""")]
     [InlineData("""{"app":"client-web","version":"dev","route":"/","message":"\ud800"}""")]
     [InlineData("""{"app":"client-web","version":"dev","route":"/","message":"boom","stack":{}}""")]
-    public async Task ABodyThatIsNotAReport_Is400_AndIsNotLoggedOrCounted(string body)
+    public async Task ABodyThatIsNotAReport_Is400_CountedButNotLogged(string body)
     {
         using var host = new Host();
 
@@ -130,7 +143,7 @@ public sealed class ClientErrorEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
         (await CodeAsync(response)).Should().Be("client_error.invalid");
         host.Written.Should().BeEmpty();
-        host.Limiter.ReceivedCalls().Should().BeEmpty();
+        host.Limiter.ReceivedCalls().Should().ContainSingle("bad bodies spend the address's hour too");
     }
 
     [Theory]
@@ -145,6 +158,7 @@ public sealed class ClientErrorEndpointTests
         response.StatusCode.Should().Be(HttpStatusCode.RequestEntityTooLarge);
         (await CodeAsync(response)).Should().Be("client_error.too_large");
         host.Written.Should().BeEmpty();
+        host.Limiter.ReceivedCalls().Should().ContainSingle();
     }
 
     [Fact]

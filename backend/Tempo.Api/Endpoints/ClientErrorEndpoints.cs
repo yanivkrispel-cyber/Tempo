@@ -30,8 +30,9 @@ public static partial class ClientErrorEndpoints
 
     private static async Task<IResult> ReportAsync(HttpContext httpContext, IClientRateLimiter limiter, ClientRateLimits limits, Serilog.ILogger log)
     {
-        var report = Report.Parse(await ReadBodyAsync(httpContext.Request, httpContext.RequestAborted));
+        // Before the body is read, so that bad reports use up the address's hour too.
         await CountAsync(httpContext, limiter, limits, log);
+        var report = Report.Parse(await ReadBodyAsync(httpContext.Request, httpContext.RequestAborted));
 
         log.ForContext("Version", report.Version)
             .ForContext("Stack", report.Stack)
@@ -93,10 +94,11 @@ public static partial class ClientErrorEndpoints
 
                 var app = Required(root, "app");
                 var version = Required(root, "version");
+                var route = Required(root, "route").Split(QueryOrFragment)[0];
                 return new Report(
                     app is "admin-web" or "client-web" ? app : throw Invalid("app"),
                     Commit().IsMatch(version) ? version : ClientErrorText.ScrubAndCut(version, 64),
-                    ClientErrorText.ScrubAndCut(Required(root, "route").Split(QueryOrFragment)[0], 200),
+                    string.IsNullOrWhiteSpace(route) ? "unknown" : ClientErrorText.ScrubAndCut(route, 200),
                     ClientErrorText.ScrubAndCut(Required(root, "message"), 500),
                     Cut(Optional(root, "stack"), 4_000),
                     Cut(Optional(root, "userAgent"), 300));

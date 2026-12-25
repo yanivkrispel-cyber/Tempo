@@ -157,7 +157,7 @@ paths:
         **Limits.** The body is at most 8 KB (413 `client_error.too_large`), so an app cuts its texts to the lengths
         below before it sends; the API cuts whatever is still longer and does not refuse it. A field that is not listed
         here is dropped and never logged. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
-        source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
+        source address and hour, refused reports included (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
         never retries a refused report and never shows its failure.
       security: []
       requestBody:
@@ -175,6 +175,7 @@ paths:
             application/problem+json:
               schema: { $ref: "#/components/schemas/Problem" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
+        "500": { $ref: "#/components/responses/Problem" }
 
   /api/v1/public/studios/{slug}:
     parameters:
