@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-25, night (board #708: terms acceptance, the studio contact, the whole-studio export, see "Board #708"), after 2026-12-10, day (board #686, DAY-PLAN-25: the load test, #560 on dev, the layout shifts and their guard, the fonts served with the apps, see "Board #686"), after board #667 (2026-12-09 evening, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
+Updated 2026-12-25, evening (board #746, PLAN-27: the pilot bar, see "Board #746"), after 2026-12-25, night (board #708: terms acceptance, the studio contact, the whole-studio export, see "Board #708"), after 2026-12-10, day (board #686, DAY-PLAN-25: the load test, #560 on dev, the layout shifts and their guard, the fonts served with the apps, see "Board #686"), after board #667 (2026-12-09 evening, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
 and its fixes, SLOs and the incident runbook, the same-origin note), after board #530 (2026-10-27, DAY-PLAN-17: the member app's time zone from the session, the tab prefetch,
 the profile in two rounds), after board #523 (2026-10-26 day, DAY-PLAN-16: the speed queue landed, the session carries
 the studio's time zone, the console's today and reports in one round), after board #511 (2026-10-25/26, DAY-PLAN-15, the speed night:
@@ -487,6 +487,36 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   `contact.<field>.invalid` shows at that field. The member's card is in the profile, from the studio record `/me/home`
   leaves in the cache. In the mocked e2e data, `GET /organizations/{id}` is the key `""`.
 
+## Board #746 (2026-12-25, PLAN-27: the pilot bar)
+
+The gaps between "works on dev" and "a real studio may use it" (the table in `docs/runbooks/pilot-readiness.md`,
+section "The pilot bar"). Built and reviewed by day, merged after Kris's GO (18:54Z).
+
+- **Data safety:** the Cognito user pools have deletion protection, and a test fails if it is removed (#751).
+  `tools/scripts/db-backup.mjs` writes an encrypted daily dump, and its drill restored it to a new Neon branch:
+  15 s dump, 30 s restore (#752, `docs/runbooks/restore.md`). Where the dump goes is Kris's Q-3: a local file until then.
+- **Seeing faults:** `POST /client-errors` (#748, #757; read them with `tools/scripts/client-errors-report.mjs`) takes error reports from both apps (#764): production builds only,
+  at most 5 per page load, scrubbed of names, emails, phones, ids and tokens; the route is the pattern, never the path.
+  Four pilot alarms are on dev behind a flag that is off (#754): the channel is Kris's Q-4.
+- **Changing a live system:** `tools/scripts/migration-compat-check.mjs` fails a new migration that the code before it cannot run on (drops, renames, type changes, NOT NULL) unless it carries a `-- compat:` reason, and
+  `docs/runbooks/rollback.md` says how to go back a version (#753). The deploy runs the new code before the migrator,
+  so new code must run on the old schema, or its migration goes in an earlier deploy (as #762 before #758). A migration must also work with the code before it, or a revert breaks. Rehearsed with #759 and its revert #770: 15 minutes from pushing a revert to a healthy dev (the table in `rollback.md`).
+- **Closing the studio for a day or a range (docs/44, #749 #750 #762 #758 #761 #766):** migration 0047, one action
+  cancels the classes, gives entries back, sends one message and can extend passes; undo until the first closed day.
+  Known limits are in docs/44 (the daily job holds the lock per studio until it commits; a moved weekly class).
+- **Summer time:** five tests around 2027-03-26, all green (#755).
+- **Sign-in emails:** Cognito's own sender sends 50 emails a day for the whole AWS account and AWS does not raise it.
+  The app no longer says a code went when Cognito refused it, and says sending opens again at 12:00 Israel time
+  (#756, #763). The way out is #304 (a domain and SES).
+- **Import of real files (#768):** UTF-16 ("Unicode Text") files, "שם משפחה" as the family name, hidden marks in
+  pasted emails, every phone shape. An Israeli mobile is `05` and eight digits, whatever libphonenumber's ranges say.
+- **Accessibility statement (#767):** `docs/legal/accessibility-statement.md`, a draft, at `/accessibility` before
+  sign-in (also `/s/<slug>/accessibility`), from the console's help and the member's profile.
+- **Papers (#747, #760):** the lost-authenticator runbook and the new-Cognito-pool section of `restore.md`, the phone checklist, the pilot scorecard,
+  drafts of the security procedure and the database definitions for the lawyer, questions 43 to 45.
+- **Tests:** axe waits for a screen at rest (#765), which removed a flake that could fail any app PR.
+- **The member app's first screen is at about 139.8 KiB of its 140 KiB budget** after #764 and #767 ([K]'s build of the whole queue). The next change that adds to it fails the build, and so the deploy: move something out of the first screen first, or raise the budget on purpose.
+
 ## Apps
 
 `apps/client-web` and `apps/admin-web` run on the real API for Phases 1 to 3 and the scheduling skeleton (sign-in
@@ -530,6 +560,8 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | A second load-test run (W-3) | Public reads only, now that #687 turns the public page on; needs Kris's go and the `e2e-load-` studios removed first |
 | `docs/41` whole-studio export (#632); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other is a product question. F8 is option A (EV-3, #658) |
 | Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). `session_messages` are never deleted, and the 7-year retention is not built. The drafts mention email, which is not built |
+| Board #746 Q-1 to Q-7 (defaults hold until Kris answers) | Q-1 the pilot on hardened dev or a separate environment; Q-2 a domain (also ends the 50-emails-a-day cap, #304); Q-3 where the daily dump goes; Q-4 the alarms' channel; Q-5 deletion protection (yes); Q-6 no operator step; Q-7 `workflow OK` for #717 and for the migrations path in `pull-request.yml`'s Infrastructure filter |
+| The lawyer: questions 40 to 45 and the drafts in `docs/legal/` | The security procedure, the database definitions, the accessibility statement |
 
 ## Who works on what
 

@@ -50,7 +50,7 @@ does not wait for Kris; the rest waits for his answers there (Q-1 to Q-7).
 | Errors on a member's screen never reach the team | K3 (the API), O1-1 (both apps) | done (#757, #764) |
 | Sign-in mail goes through Cognito's built-in sender, with a daily cap | K7 (the finding and both plans); the domain is Kris's (Q-2, #304) | the app says it plainly (#756, #763); the domain waits for Kris |
 | No rehearsed way back from a bad merge; every merge deploys where the studio lives | K4 (`rollback.md`, the migration check, the merge window) | done (#753), rehearsed: 15 minutes from pushing the revert |
-| A holiday closure is one cancelled class at a time | K8 (the note, the API), O1-3 (the screen) | the API is on dev (#758); the screen is #766 |
+| A holiday closure is one cancelled class at a time | K8 (the note, the API), O1-3 (the screen) | done (#758, #766) |
 | The summer-time switch (2027-03-26) has a unit test only | K6 | done (#755) |
 | Real-world import files (encodings, phone formats) | O2-1 | done (#768) |
 | No accessibility statement | O1-2; who owes it is a question for the lawyer | in both apps (#767); the text is a draft for the lawyer |
