@@ -79,6 +79,27 @@ describe("Dialog", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  // A tap that misses the sheet on a phone must not throw away a message being written (board #708).
+  it.each([
+    ["with a buttons row, a backdrop click keeps what was typed", { actions: <Button>ביטול</Button> }, 0],
+    ["with `keepsTyped`, so does a dialog with its own cancel button", { keepsTyped: true }, 0],
+    ["with no button that closes it, a backdrop click still closes", {}, 1],
+  ])("%s", async (_, props, closed) => {
+    const onClose = vi.fn();
+    render(
+      <Dialog open onClose={onClose} title="הודעה לרשומים" {...props}>
+        <input aria-label="ההודעה" />
+      </Dialog>,
+    );
+    await userEvent.type(screen.getByRole("textbox"), "השיעור עובר לאולם הגדול");
+    await userEvent.click(screen.getByRole("dialog").parentElement!);
+    expect(onClose).toHaveBeenCalledTimes(closed);
+    if (closed) return;
+    expect(screen.getByRole("textbox"), "the focus stays").toHaveFocus();
+    await userEvent.keyboard("{Escape}");
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("ignores Escape and the backdrop when it must be answered", async () => {
     const onClose = vi.fn();
     render(<CancelBooking dismissible={false} onClose={onClose} />);
