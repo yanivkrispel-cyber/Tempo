@@ -82,7 +82,8 @@ Per row, in this order (the first failure wins):
 1. **Name.** `displayName`, or `givenName` and `familyName` joined with a space. Empty: `invalid`,
    `display_name` / `required`. Over 100 characters: `too_long`.
 2. **Phone.** `ContactValues.Phone` (E.164, Israel by default, as `createPerson`). Unreadable: `phone` /
-   `phone.invalid`. A dropped leading zero (`502345678`) reads; a number that Excel shortened (`9.72502E+11`) has lost
+   `phone.invalid`. An Israeli mobile is judged by its shape (05 and eight more digits), not by the ranges the library
+   knows, which leave out real prefixes. A dropped leading zero (`502345678`) reads; a number that Excel shortened (`9.72502E+11`) has lost
    its digits, so it is refused and the console says how to save the file again.
 3. **Email.** `ContactValues.Email` (lower case, without hidden direction marks). Unreadable: `email` / `email.invalid`.
 4. **Contact.** Neither phone nor email: `contact` / `contact.required` (P-6).
