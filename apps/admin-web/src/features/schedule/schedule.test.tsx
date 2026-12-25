@@ -429,6 +429,17 @@ describe("one class", () => {
     expect(await screen.findByText("השיעור לא נמצא.", {}, { timeout: 4000 })).toBeInTheDocument();
   });
 
+  it.each([
+    [1, 0, "רשומים: 1. תישלח הודעה, וכניסות מכרטיסייה יוחזרו."],
+    [12, 3, "רשומים: 12, ממתינים: 3. תישלח הודעה, וכניסות מכרטיסייה יוחזרו."],
+  ])("says who a cancelled class concerns: %i booked, %i waiting", async (bookedCount, waitlistCount, text) => {
+    renderAt(`/o/neshima/schedule/sessions/${id(10)}`, {
+      [`GET ${base}/sessions/${id(10)}`]: () => json(session({ bookedCount, waitlistCount })),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "ביטול השיעור" }));
+    expect(screen.getByRole("dialog", { name: "לבטל את השיעור?" })).toHaveTextContent(text);
+  });
+
   it("cancels the class after saying who will be told", async () => {
     let current = session();
     const api = renderAt(`/o/neshima/schedule/sessions/${id(10)}`, {
@@ -438,7 +449,7 @@ describe("one class", () => {
     });
     await userEvent.click(await screen.findByRole("button", { name: "ביטול השיעור" }));
     const dialog = screen.getByRole("dialog", { name: "לבטל את השיעור?" });
-    expect(dialog).toHaveTextContent("5 הרשומים ו־0 הממתינים יקבלו הודעה");
+    expect(dialog).toHaveTextContent("רשומים: 5. תישלח הודעה");
     await userEvent.click(within(dialog).getByRole("button", { name: "ביטול השיעור" }));
     expect(await screen.findByText("השיעור בוטל והמתאמנים קיבלו הודעה")).toBeInTheDocument();
     expect(api.requests.some((request) => request.method === "POST" && request.url.endsWith("/cancel"))).toBe(true);
