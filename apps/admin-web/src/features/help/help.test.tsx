@@ -104,4 +104,12 @@ describe("the help page", () => {
     const dialog = await screen.findByRole("dialog", { name: title });
     expect((await within(dialog).findAllByRole("heading", { level: 3 })).length).toBeGreaterThan(10);
   });
+
+  it("opens the accessibility statement, marked as a draft (#746 O1-2)", async () => {
+    renderHelp({ contact: null, kind: null });
+    await userEvent.click(await screen.findByRole("button", { name: "הצהרת נגישות" }));
+    const dialog = await screen.findByRole("dialog", { name: "הצהרת נגישות" });
+    expect(await within(dialog).findByRole("heading", { level: 3, name: "5. נתקלת בבעיה?" })).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("טיוטה שעוד לא אושרה משפטית");
+  });
 });

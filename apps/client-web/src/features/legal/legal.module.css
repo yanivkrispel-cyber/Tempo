@@ -7,3 +7,20 @@
   text-decoration: underline;
   text-underline-offset: 3px;
 }
+
+/* `/accessibility`: the statement on its own page, at a reading width. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 720px;
+  margin-inline: auto;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  min-height: 44px;
+  color: var(--brand-ink);
+  text-underline-offset: 3px;
+}

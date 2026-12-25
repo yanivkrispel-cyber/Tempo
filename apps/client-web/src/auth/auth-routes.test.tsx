@@ -20,6 +20,19 @@ function renderAt(
   return router;
 }
 
+describe("the accessibility statement (#746 O1-2)", () => {
+  it("opens before signing in, linked from the sign-in page", async () => {
+    renderAt("/login", signedOutAuth());
+    expect(await screen.findByRole("link", { name: "הצהרת נגישות" })).toHaveAttribute("href", "/accessibility");
+
+    const router = renderAt("/accessibility", signedOutAuth());
+    expect(await screen.findByRole("heading", { level: 1, name: "הצהרת נגישות" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "3. מה נבדק בכל שינוי" })).toBeInTheDocument();
+    expect(screen.getByText(/טיוטה שעוד לא אושרה משפטית/)).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/accessibility");
+  });
+});
+
 describe("protected routes", () => {
   it("sends a signed-out visitor to /login and remembers the page", async () => {
     const router = renderAt("/bookings", signedOutAuth());

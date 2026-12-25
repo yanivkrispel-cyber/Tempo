@@ -600,6 +600,9 @@ export function BrandedSignIn({
         {view.name !== "offer" && (
           <footer className={styles.footer}>
             <LinkButton onClick={onHostedUi}>כניסה בדרך הרגילה</LinkButton>
+            <a href="/accessibility" className={styles.link}>
+              הצהרת נגישות
+            </a>
             <span className={styles.built}>נבנה עם Tempo</span>
           </footer>
         )}

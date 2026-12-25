@@ -1282,6 +1282,13 @@ describe("bring a friend (MO5)", () => {
 });
 
 describe("profile", () => {
+  it("opens the accessibility statement from the settings (#746 O1-2)", async () => {
+    renderAt("/profile");
+    await userEvent.click(await screen.findByRole("button", { name: "הצהרת נגישות" }));
+    const dialog = await screen.findByRole("dialog", { name: "הצהרת נגישות" });
+    expect(await within(dialog).findByRole("heading", { level: 3, name: "5. נתקלת בבעיה?" })).toBeInTheDocument();
+  });
+
   it("shows the member, the plan and the settings", async () => {
     renderAt("/profile");
     expect(await screen.findByRole("heading", { level: 1, name: "נגה רוזן" })).toBeInTheDocument();

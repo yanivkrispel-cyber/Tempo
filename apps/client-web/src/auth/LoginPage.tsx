@@ -43,6 +43,9 @@ export function LoginPage() {
         <h1>ברוכים הבאים ל־Tempo</h1>
         <p className="tp-muted">התחברו כדי לראות את השיעורים וההזמנות שלכם.</p>
         <SignInButtons returnTo={returnTo} />
+        <a href="/accessibility" className="tp-caption">
+          הצהרת נגישות
+        </a>
       </div>
     </main>
   );
