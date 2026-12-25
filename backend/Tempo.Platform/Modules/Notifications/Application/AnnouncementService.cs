@@ -9,6 +9,9 @@ public sealed record AnnouncementAllowanceView(int Recipients, int MaxRecipients
 
 public sealed record AnnouncementView(Guid Id, int Recipients, DateTimeOffset SentAt, int SentToday, int DailyLimit);
 
+/// <summary>A checked subject and body, ready to be written.</summary>
+internal sealed record AnnouncementText(string Subject, string Body);
+
 /// <summary>
 /// A studio announcement to every active member (docs/30 section 13 step 7): one `studio.announcement` inbox item
 /// each, through the members' preferences and quiet hours. At most <see cref="DailyLimit"/> a day in the studio's
@@ -41,26 +44,13 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
     {
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         var (dayStarts, _) = await TodayAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
-        await using var command = unitOfWork.Command($"SELECT count(*)::int {ActiveMembers}", tenant.OrganizationId);
-        var recipients = (int)(await command.ExecuteScalarAsync(cancellationToken))!;
+        var recipients = await CountRecipientsAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         return new(recipients, MaxRecipients, await SentSinceAsync(unitOfWork, tenant.OrganizationId, dayStarts, cancellationToken), DailyLimit);
     }
 
     public async Task<AnnouncementView> SendAsync(TenantContext tenant, string? subject, string? body, CancellationToken cancellationToken)
     {
-        var title = subject?.Trim() ?? string.Empty;
-        var text = body?.Trim() ?? string.Empty;
-        // One line: no \n, no bare \r, and no other control character (#208).
-        if (title.Length is 0 or > SubjectMax || title.Any(char.IsControl))
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, "announcement.invalid", $"Write one line of 1 to {SubjectMax} characters.", "subject");
-        }
-
-        if (text.Length is 0 or > BodyMax)
-        {
-            throw new DomainRuleViolationException(ViolationKind.Validation, "announcement.invalid", $"Write 1 to {BodyMax} characters.", "body");
-        }
-
+        var message = Text(subject, body);
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
         // Two sends at once wait for each other, so both cannot pass the daily count below.
         await using (var lockCommand = unitOfWork.Command("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", $"notifications.announcements:{tenant.OrganizationId}"))
@@ -80,6 +70,43 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
             };
         }
 
+        var (id, recipients) = await WriteAsync(unitOfWork, tenant, message, now, _ => Kind, cancellationToken);
+        await unitOfWork.CommitAsync(cancellationToken);
+        return new(id, recipients, now, sentToday + 1, DailyLimit);
+    }
+
+    /// <summary>The checked text of an announcement: one line of subject and a body, both trimmed.</summary>
+    internal static AnnouncementText Text(string? subject, string? body)
+    {
+        var title = subject?.Trim() ?? string.Empty;
+        var text = body?.Trim() ?? string.Empty;
+        // One line: no \n, no bare \r, and no other control character (#208).
+        if (title.Length is 0 or > SubjectMax || title.Any(char.IsControl))
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "announcement.invalid", $"Write one line of 1 to {SubjectMax} characters.", "subject");
+        }
+
+        if (text.Length is 0 or > BodyMax)
+        {
+            throw new DomainRuleViolationException(ViolationKind.Validation, "announcement.invalid", $"Write 1 to {BodyMax} characters.", "body");
+        }
+
+        return new(title, text);
+    }
+
+    internal static async Task<int> CountRecipientsAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
+    {
+        await using var command = unitOfWork.Command($"SELECT count(*)::int {ActiveMembers}", organizationId);
+        return (int)(await command.ExecuteScalarAsync(cancellationToken))!;
+    }
+
+    /// <summary>
+    /// Writes the announcement and one inbox item for each active member, in the caller's transaction; the daily limit is
+    /// the caller's to check. <paramref name="kindOf"/> picks the kind for a person: a closure tells those who lost a
+    /// place under a kind of its own (docs/44 section 3).
+    /// </summary>
+    internal static async Task<(Guid Id, int Recipients)> WriteAsync(UnitOfWork unitOfWork, TenantContext tenant, AnnouncementText message, DateTimeOffset now, Func<Guid, string> kindOf, CancellationToken cancellationToken)
+    {
         var recipients = new List<Guid>();
         await using (var list = unitOfWork.Command($"SELECT pe.id {ActiveMembers} ORDER BY pe.id LIMIT {MaxRecipients + 1}", tenant.OrganizationId))
         await using (var reader = await list.ExecuteReaderAsync(cancellationToken))
@@ -92,17 +119,16 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
 
         if (recipients.Count > MaxRecipients)
         {
-            await using var count = unitOfWork.Command($"SELECT count(*)::int {ActiveMembers}", tenant.OrganizationId);
             throw new DomainRuleViolationException(ViolationKind.Conflict, "announcement.too_many_recipients", $"An announcement reaches at most {MaxRecipients} members.")
             {
-                Extensions = new Dictionary<string, object?> { ["recipients"] = (int)(await count.ExecuteScalarAsync(cancellationToken))!, ["maxRecipients"] = MaxRecipients }
+                Extensions = new Dictionary<string, object?> { ["recipients"] = await CountRecipientsAsync(unitOfWork, tenant.OrganizationId, cancellationToken), ["maxRecipients"] = MaxRecipients }
             };
         }
 
         var id = Guid.CreateVersion7();
         await using (var insert = unitOfWork.Command(
             "INSERT INTO notifications.announcements (organization_id, id, sent_by, subject, body, recipients, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7)",
-            tenant.OrganizationId, id, tenant.MembershipId, title, text, recipients.Count, now))
+            tenant.OrganizationId, id, tenant.MembershipId, message.Subject, message.Body, recipients.Count, now))
         {
             await insert.ExecuteNonQueryAsync(cancellationToken);
         }
@@ -111,7 +137,7 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
         {
             await NotificationRequests.WriteAsync(
                 unitOfWork,
-                new NotificationRequest(tenant.OrganizationId, personId, Kind, "announcement", id, new Dictionary<string, Guid> { ["announcementId"] = id }, "announcement"),
+                new NotificationRequest(tenant.OrganizationId, personId, kindOf(personId), "announcement", id, new Dictionary<string, Guid> { ["announcementId"] = id }, "announcement"),
                 cancellationToken);
         }
 
@@ -119,8 +145,7 @@ public sealed class AnnouncementService(IDataSourceProvider dataSources, TimePro
             unitOfWork,
             new AuditEvent(tenant.OrganizationId, "user", tenant.UserAccountId, "announcement.sent", "announcement", id, tenant.CorrelationId, new { recipients = recipients.Count }),
             cancellationToken);
-        await unitOfWork.CommitAsync(cancellationToken);
-        return new(id, recipients.Count, now, sentToday + 1, DailyLimit);
+        return (id, recipients.Count);
     }
 
     /// <summary>When the studio's day began and when the next one begins, as instants.</summary>

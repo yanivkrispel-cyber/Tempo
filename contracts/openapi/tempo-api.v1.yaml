@@ -2927,7 +2927,6 @@ paths:
     get:
       tags: [Schedule]
       operationId: listClosures
-      x-tempo-planned: true
       summary: "The studio's closures in a date range (`schedule.view`)"
       description: |
         docs/44. Active closures that touch the range, earliest first; one that was undone is left out. Members see
@@ -2958,7 +2957,6 @@ paths:
     post:
       tags: [Schedule]
       operationId: createClosure
-      x-tempo-planned: true
       summary: "Close the studio for a day or a range (`schedule.manage`)"
       description: |
         docs/44. In one transaction: cancels every class in the range that has not started, cancels its booked and
@@ -2997,7 +2995,6 @@ paths:
     post:
       tags: [Schedule]
       operationId: previewClosure
-      x-tempo-planned: true
       summary: "What closing these dates would cancel; writes nothing (`schedule.manage`)"
       description: |
         docs/44. The classes with their places, the people and passes it touches and who the message would reach. It
@@ -3030,7 +3027,6 @@ paths:
     post:
       tags: [Schedule]
       operationId: undoClosure
-      x-tempo-planned: true
       summary: "Take a closure back before its first day (`schedule.manage`)"
       description: |
         docs/44 section 5. The classes it cancelled open again, empty: cancelled places are not restored. Days given to

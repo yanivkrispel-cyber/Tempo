@@ -114,6 +114,7 @@ try
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapScheduleEndpoints();
+    app.MapClosureEndpoints();
     app.MapPassEndpoints();
     app.MapBookingEndpoints();
     app.MapSpotEndpoints();
