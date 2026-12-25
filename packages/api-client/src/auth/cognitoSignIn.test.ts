@@ -206,16 +206,11 @@ describe("CognitoSignIn errors (docs/36 section 4.1)", () => {
     });
   });
 
-  it("the account's daily emails running out is refused with the same exception", async () => {
+  it("the account's daily emails running out has a code of its own", async () => {
     expect(await limited("Exceeded daily email limit for the operation or the account.")).toMatchObject({
+      code: "daily_email_limit",
       type: "LimitExceededException",
     });
-  });
-
-  // Known fault, for the apps lane: a wait of up to a day needs its own code. Once fixed, make this a plain `it`.
-  it.fails("the account's daily emails running out has a code of its own", async () => {
-    const error = await limited("Exceeded daily email limit for the operation or the account.");
-    expect((error as CognitoSignInError).code).not.toBe("too_many_attempts");
   });
 
   it("reports a network error as failed", async () => {

@@ -2,6 +2,7 @@ import { CognitoSignIn } from "@tempo/api-client/auth";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
+import { SheetSignUp } from "../../features/public/SheetSignUp";
 import { memoryStorage } from "../../test/auth";
 import { BrandedSignIn } from "./BrandedSignIn";
 
@@ -17,6 +18,8 @@ const capReached = {
     message: "Exceeded daily email limit for the operation or the account.",
   },
 };
+const noMoreEmails =
+  "כרגע אי אפשר לשלוח עוד מיילים. השליחה נפתחת מחדש כל יום ב־12:00 בצהריים. נסו שוב אז, או פנו לסטודיו.";
 const expiredCode = { status: 400, body: { __type: "ExpiredCodeException", message: "Invalid code provided." } };
 
 interface Answer {
@@ -28,8 +31,8 @@ const choosePassword: Answer = {
   body: { ChallengeName: "SELECT_CHALLENGE", Session: "s", AvailableChallenges: ["PASSWORD"] },
 };
 
-/** One answer per Cognito action, or a list to answer from in turn. */
-function setup(answers: Record<string, Answer | Answer[]>, initialView: "email" | "signup") {
+/** The real client on a fake Cognito: one answer per action, or a list to answer from in turn. */
+function fakeCognito(answers: Record<string, Answer | Answer[]>) {
   const calls: string[] = [];
   const fetch = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
     const action = new Headers(init?.headers).get("X-Amz-Target")?.split(".").pop() ?? "";
@@ -39,11 +42,16 @@ function setup(answers: Record<string, Answer | Answer[]>, initialView: "email" 
     if (!answer) throw new Error(`unexpected ${action}`);
     return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
   });
+  return { cognito: new CognitoSignIn({ region: "eu-central-1", clientId: "client", fetch }), calls };
+}
+
+function setup(answers: Record<string, Answer | Answer[]>, initialView: "email" | "signup") {
+  const { cognito, calls } = fakeCognito(answers);
   const user = userEvent.setup();
   render(
     <BrandedSignIn
       brand={{ name: "סטודיו נשימה", accent: "terracotta" }}
-      cognito={new CognitoSignIn({ region: "eu-central-1", clientId: "client", fetch })}
+      cognito={cognito}
       initialView={initialView}
       onSignedIn={vi.fn()}
       onHostedUi={vi.fn()}
@@ -71,9 +79,7 @@ describe("the day's emails ran out", () => {
     const { user, calls } = setup({ SignUp: capReached }, "signup");
     await signUp(user);
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).not.toHaveTextContent("משהו השתבש");
-    expect(alert).toHaveTextContent("יותר מדי ניסיונות.");
+    expect((await screen.findByRole("alert")).textContent).toBe(noMoreEmails);
     expect(screen.queryByLabelText("קוד בן שש ספרות")).not.toBeInTheDocument();
     expect(calls).toEqual(["SignUp"]);
   });
@@ -82,20 +88,16 @@ describe("the day's emails ran out", () => {
     const { user } = setup({ InitiateAuth: choosePassword, ForgotPassword: capReached }, "email");
     await askForReset(user);
 
-    const alert = await screen.findByRole("alert");
-    expect(alert).not.toHaveTextContent("משהו השתבש");
-    expect(alert).toHaveTextContent("יותר מדי ניסיונות.");
+    expect((await screen.findByRole("alert")).textContent).toBe(noMoreEmails);
     expect(screen.queryByLabelText("קוד בן שש ספרות")).not.toBeInTheDocument();
   });
 
-  // Three known faults, filed on board #746 for the apps lane. Each flow runs twice: a plain test proves that it reaches
-  // the fault, and an expected failure holds what the text should be. Once fixed, that one turns red: make it a plain `it`.
-  async function expiredSignUpCode() {
+  async function expiredSignUpCode(resend: Answer = capReached) {
     const { user, calls } = setup(
       {
         SignUp: { status: 200, body: { Session: "s" } },
         ConfirmSignUp: expiredCode,
-        ResendConfirmationCode: capReached,
+        ResendConfirmationCode: resend,
       },
       "signup",
     );
@@ -105,11 +107,11 @@ describe("the day's emails ran out", () => {
     return { alert: await screen.findByRole("alert"), calls };
   }
 
-  async function expiredResetCode() {
+  async function expiredResetCode(resend: Answer = capReached) {
     const { user, calls } = setup(
       {
         InitiateAuth: choosePassword,
-        ForgotPassword: [{ status: 200, body: {} }, capReached],
+        ForgotPassword: [{ status: 200, body: {} }, resend],
         ConfirmForgotPassword: expiredCode,
       },
       "email",
@@ -121,36 +123,57 @@ describe("the day's emails ran out", () => {
     return { alert: await screen.findByRole("alert"), calls };
   }
 
-  async function refusedSignUp() {
-    const { user, calls } = setup({ SignUp: capReached }, "signup");
-    await signUp(user);
+  /** The same sign-up inside "שריינו לי מקום". */
+  async function expiredSheetCode(resend: Answer = capReached) {
+    const { cognito, calls } = fakeCognito({
+      SignUp: { status: 200, body: { Session: "s" } },
+      ConfirmSignUp: expiredCode,
+      ResendConfirmationCode: resend,
+    });
+    const user = userEvent.setup();
+    render(<SheetSignUp cognito={cognito} onSignedIn={vi.fn()} onSignIn={vi.fn()} onRead={vi.fn()} />);
+    await user.type(screen.getByLabelText("שם מלא"), "נגה");
+    await user.type(screen.getByLabelText("אימייל"), "noga@example.com");
+    await user.type(screen.getByLabelText("סיסמה"), "Correct-Horse-9");
+    await user.click(screen.getByRole("checkbox"));
+    await user.click(screen.getByRole("button", { name: "שלחו קוד ושריינו" }));
+    await user.type(await screen.findByLabelText("קוד בן שש ספרות"), "123456");
+    await user.click(screen.getByRole("button", { name: "אישור ושריון" }));
     return { alert: await screen.findByRole("alert"), calls };
   }
 
-  it.each([
-    ["an expired sign-up code", expiredSignUpCode, "הקוד פג", ["SignUp", "ConfirmSignUp", "ResendConfirmationCode"]],
+  const signUpCalls = ["SignUp", "ConfirmSignUp", "ResendConfirmationCode"];
+  const flows = [
+    ["an expired sign-up code", expiredSignUpCode, signUpCalls],
+    ["an expired code in the reserve sheet", expiredSheetCode, signUpCalls],
     [
       "an expired reset code",
       expiredResetCode,
-      "הקוד פג",
       ["InitiateAuth", "ForgotPassword", "ConfirmForgotPassword", "ForgotPassword"],
     ],
-    ["a refused sign-up", refusedSignUp, "יותר מדי ניסיונות", ["SignUp"]],
-  ] as const)("%s: the flow reaches its message", async (_, flow, text, expected) => {
+  ] as const;
+
+  it.each(flows)("%s: says that no new code came, and when to try again", async (_, flow, expected) => {
     const { alert, calls } = await flow();
-    expect(alert).toHaveTextContent(text);
+    expect(alert.textContent).toBe(`הקוד פג, ולא נשלח קוד חדש. ${noMoreEmails}`);
     expect(calls).toEqual(expected);
   });
 
-  it.fails("an expired sign-up code: does not say that a new code was sent when it was not", async () => {
-    expect((await expiredSignUpCode()).alert).not.toHaveTextContent("שלחנו קוד חדש");
+  it.each(flows)("%s: says that a new code was sent once it was", async (_, flow) => {
+    expect((await flow({ status: 200, body: {} })).alert.textContent).toBe("הקוד פג. שלחנו קוד חדש.");
   });
 
-  it.fails("an expired reset code: does not say that a new code was sent when it was not", async () => {
-    expect((await expiredResetCode()).alert).not.toHaveTextContent("שלחנו קוד חדש");
+  it.each(flows)("%s: any other failure asks to try again", async (_, flow) => {
+    const failed = { status: 400, body: { __type: "CodeDeliveryFailureException", message: "m" } };
+    expect((await flow(failed)).alert.textContent).toBe("הקוד פג, ולא נשלח קוד חדש. נסו שוב.");
   });
 
-  it.fails("a refused sign-up: does not promise that a few minutes are enough", async () => {
-    expect((await refusedSignUp()).alert).not.toHaveTextContent("בעוד כמה דקות");
+  // Cognito refuses a resend to a confirmed account. Sign-up never tells that an address is taken (docs/36 T-2).
+  it.each(flows)("%s: a confirmed account reads as any other", async (_, flow) => {
+    const confirmed = {
+      status: 400,
+      body: { __type: "InvalidParameterException", message: "User is already confirmed." },
+    };
+    expect((await flow(confirmed)).alert.textContent).toBe("הקוד פג. שלחנו קוד חדש.");
   });
 });

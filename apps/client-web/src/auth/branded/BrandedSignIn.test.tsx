@@ -236,6 +236,12 @@ describe("BrandedSignIn: signing in", () => {
     ["too_many_attempts", "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות."],
     ["invalid_parameter", "בדקו את הפרטים ונסו שוב."],
     ["delivery_failed", "לא הצלחנו לשלוח קוד. נסו שוב."],
+    [
+      "daily_email_limit",
+      "כרגע אי אפשר לשלוח עוד מיילים. השליחה נפתחת מחדש כל יום ב־12:00 בצהריים. נסו שוב אז, או פנו לסטודיו.",
+    ],
+    // A step that sends no code of its own must not say that it did.
+    ["code_expired", "הקוד פג. נסו שוב עם קוד חדש."],
   ] as const)("shows %s as one Hebrew text", async (code, text) => {
     const { user } = setup(fakeCognito({ start: fail(code) }));
     await enterEmail(user);
