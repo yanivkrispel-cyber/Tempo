@@ -8,6 +8,20 @@ const tags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const blocking = new Set(["serious", "critical"]);
 
 /**
+ * Waits until nothing on the page moves or changes colour: a screen that fades in (tp-rise) has pale text until it
+ * ends, and a button that has just been enabled still has its disabled background for a moment. A live dot never ends,
+ * so only what ends is waited for.
+ */
+export async function atRest(page: Page): Promise<void> {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every((one) => one.playState !== "running" || one.effect?.getComputedTiming().endTime === Infinity),
+  );
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+}
+
+/**
  * Runs axe on the page as it is now (optionally only inside `include`), attaches the full result to the report, and
  * fails the test on any serious or critical violation, listing rule, impact and the offending selectors.
  */
@@ -25,6 +39,7 @@ export async function expectNoSeriousA11yViolations(
   // next dialog draws in the same place), and the sage hover fill is solid, so axe measures the owner-accepted
   // cream-on-sage pair there (docs/claude-memory/design-system.md) while it skips the same pair on the resting gradient.
   await page.mouse.move(0, 0);
+  await atRest(page);
 
   let builder = new AxeBuilder({ page }).withTags(tags);
   if (include) builder = builder.include(include);
