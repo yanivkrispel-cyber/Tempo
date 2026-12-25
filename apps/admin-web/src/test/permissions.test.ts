@@ -13,7 +13,12 @@ const keys = new Map([...source.matchAll(/const string (\w+) = "([^"]+)"/g)].map
 function named(from: RegExp, each: RegExp): string[] {
   const block = from.exec(source);
   expect(block, `${from} is still in Permissions.cs`).not.toBeNull();
-  return [...block![1]!.matchAll(each)].map((match) => keys.get(match[1]!)!).sort();
+  const names = [...block![1]!.matchAll(each)].map((match) => match[1]!);
+  expect(
+    names.filter((name) => !keys.has(name)),
+    "every name has its constant",
+  ).toEqual([]);
+  return names.map((name) => keys.get(name)!).sort();
 }
 
 it("gives the owner every permission of the API's catalog", () => {

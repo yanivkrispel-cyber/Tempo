@@ -369,14 +369,17 @@ for (const [name, path] of screens)
         rows.flatMap((row) => {
           const text = document.createRange();
           text.selectNodeContents(row.firstElementChild!);
-          const button = row.querySelector(".tp-table__end > *")?.getBoundingClientRect();
-          const hit = [...text.getClientRects()].some(
-            (line) =>
-              button &&
-              line.left < button.right &&
-              button.left < line.right &&
-              line.top < button.bottom &&
-              button.top < line.bottom,
+          const controls = [...row.querySelectorAll(".tp-table__end :is(button, a)")].map((el) =>
+            el.getBoundingClientRect(),
+          );
+          const hit = [...text.getClientRects()].some((line) =>
+            controls.some(
+              (button) =>
+                line.left < button.right &&
+                button.left < line.right &&
+                line.top < button.bottom &&
+                button.top < line.bottom,
+            ),
           );
           return hit ? [row.firstElementChild!.textContent] : [];
         }),
