@@ -1,10 +1,9 @@
 # Closing the studio for a holiday or a break
 
-> **Status:** proposed on board #746 (K8, 2026-12-25). [L] approves it under the board's powers; Kris can reverse any
-> of the rules HC-1 to HC-9.
+> **Status:** approved on board #746 (K8, DECISION L-2, 2026-12-25) and built; Kris can reverse any of the rules HC-1
+> to HC-9.
 > **Related:** docs/29 sections 4.2 and 6 (cancelling one class), 16.4 (freezing a membership); docs/30 sections 5 and
-> 7 (preferences, announcements). The routes are in `contracts/openapi/tempo-api.v1.yaml`, marked `x-tempo-planned`
-> until built.
+> 7 (preferences, announcements). The routes are in `contracts/openapi/tempo-api.v1.yaml`.
 
 ## 1. Why
 
@@ -52,14 +51,21 @@ Applies to punch cards and memberships that are active when the studio closes an
   ends on 1.5.
 - What each pass got is recorded, so an undo takes back exactly that. A pass sold after the closure was made gets
   nothing: its buyer knew the dates.
+- A freeze added after the closure does not know of it: on days that are both closed and frozen, the pass gets the days
+  twice. Staff who freeze a pass over a closure should freeze only the other days.
 
 ## 5. Undo
 
 - Allowed while the studio's today is before the first closed day; from that day on, 409 `closure.started`.
 - The classes the closure cancelled open again, empty. A weekly class that ended in the meantime stays cancelled on
-  dates after its end. Classes cancelled one by one stay cancelled.
+  dates after its end, and so does one on a weekday the class has since left: it would open beside its replacement.
+  Classes cancelled one by one stay cancelled.
+- A weekly class that moved to another hour in the meantime comes back at the old hour where someone had booked. The
+  owner sees it in the timetable and can cancel it.
 - **Places are not restored.** People were told, their entries went back, and they may have booked something else. The
   owner may send one message with the undo ("we are open after all, book again"); the console offers a draft.
+  That message has the same limit of 500 members: above it the undo is refused with 409
+  `announcement.too_many_recipients`, and works without a message.
 - The days given to passes are taken back. A pass that already holds a place, or whose owner waits for one, in those
   days keeps them; the answer counts these (`passesKept`).
 
@@ -72,6 +78,8 @@ Applies to punch cards and memberships that are active when the studio closes an
 - `scheduling.closure_pass_extensions`: closure, pass, days. No person id.
 - Nothing is dropped or rewritten, and the code before 0047 runs on this schema, so a rollback needs no migration.
 - One transaction does all of it. Two closures at once wait for each other on an advisory lock per studio.
+- Whatever creates weekly classes shares that lock. The daily job creates them for all studios in one transaction, so a
+  closure pressed while it runs waits until it ends. Before there are many studios, the job should commit per studio.
 - The audit records `studio.closed` and `studio.closure_undone` with dates and counts, never the text.
 
 ## 7. Routes
