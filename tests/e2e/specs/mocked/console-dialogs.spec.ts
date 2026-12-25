@@ -1,11 +1,8 @@
-import { join } from "node:path";
 import { expect, test } from "@playwright/test";
-import { expectNoSeriousA11yViolations } from "../../support/axe";
-import { faintTexts } from "../../support/contrast";
-import { e2eRoot } from "../../support/env";
+import { expectDialogReads } from "../../support/dialogs";
 import { mockedSlug, origins } from "../../support/mocked-console";
 import { person, serveOwner, session } from "../../support/mocked-owner";
-import { settle, TOUCH_MIN } from "../../support/screens";
+import { settle } from "../../support/screens";
 
 // The console's dialogs, where an owner does the work; console-axe.spec.ts opens the screens behind them (board #708).
 
@@ -126,43 +123,7 @@ for (const { name, path, dialogs } of screens)
       if (entry) await page.getByRole("menuitem", { name: entry }).click();
       const dialog = page.getByRole("dialog", { name: title });
       await expect(dialog).toBeVisible();
-      await settle(page);
-      for (const width of [1280, 390]) {
-        const where = `${title} at ${width}`;
-        await page.setViewportSize({ width, height: 844 });
-        if (process.env.E2E_SCREENSHOTS) {
-          await page.waitForTimeout(400);
-          const file = `dialog-${name.replaceAll(" ", "-")}-${n + 1}-${width}.png`;
-          await page.screenshot({ path: join(e2eRoot, "test-results", "screens", file) });
-        }
-        const found = await dialog.evaluate((box, min) => {
-          const problems: string[] = [];
-          const edge = box.getBoundingClientRect();
-          if (edge.top < 0 || edge.bottom > window.innerHeight) problems.push("runs off the screen");
-          if (box.scrollWidth > box.clientWidth) problems.push("scrolls sideways");
-          for (const control of box.querySelectorAll("button, input:not([type=hidden]), select, textarea")) {
-            const target = (control.matches("[type=checkbox], [type=radio]") && control.closest("label")) || control;
-            const { width: w, height: h } = target.getBoundingClientRect();
-            if (w > 0 && !control.closest(".tp-sr-only") && (w < min || h < min))
-              problems.push(`${Math.round(w)}x${Math.round(h)} ${control.ariaLabel ?? control.textContent}`);
-          }
-          const parts = [...box.children].filter((part) => part.getBoundingClientRect().height > 0);
-          const text = parts.findIndex((part) => part.matches(".tp-dialog__body"));
-          const next = text < 0 ? undefined : parts[text + 1];
-          if (next && next.getBoundingClientRect().top - parts[text]!.getBoundingClientRect().bottom < 12)
-            problems.push("the text touches what follows it");
-          // Fields one under the other start on one line, also when some share a row.
-          const starts = [...box.querySelectorAll(".tp-field")].map((field) =>
-            Math.round(edge.right - field.getBoundingClientRect().right),
-          );
-          if (new Set(starts.filter((start) => start < 48)).size > 1) problems.push(`fields start at ${starts}`);
-          return problems;
-        }, TOUCH_MIN);
-        expect.soft(found, where).toEqual([]);
-        await expectNoSeriousA11yViolations(page, testInfo, `admin-web dialog ${where}`);
-        expect.soft(await faintTexts(page), `${where}: every text is readable`).toEqual([]);
-        await page.setViewportSize({ width: 1280, height: 844 });
-      }
+      await expectDialogReads(page, testInfo, `admin-web ${name} ${n + 1}`, dialog);
       await page.keyboard.press("Escape");
       await expect(dialog).toHaveCount(0);
     }
