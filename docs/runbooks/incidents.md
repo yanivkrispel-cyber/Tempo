@@ -10,6 +10,10 @@ lawyer** (#548): the duties below follow our reading of the 2017 Data Security R
 The repo is public, so this file names **roles, not people**. The contact list (names, phones, the lawyer, the
 studios' contacts) lives outside the repo, in the owner's password manager, and is printed nowhere.
 
+**From the first real member (board #746):** the pilot runs with real people's data, so this runbook applies to the
+pilot, not only to production. The tabletop below is due before the first real studio invites its members. The
+security procedure draft (`docs/legal/security-procedure.md`) points here.
+
 ## Roles
 
 | Role | Who | Does |
@@ -45,7 +49,7 @@ If unsure, it is the higher severity, and the lead may lower it later.
    - A secret is out: rotate it first, then look at what it reached. The SSM secrets get a new value written by a
      person. The Cloudflare API token is not in SSM: it is a GitHub Actions secret (#559), so a person rotates it
      in the Cloudflare dashboard and then updates the GitHub secret.
-   - A bad deploy: revert the merge on `main`; the deploy follows.
+   - A bad deploy: revert the merge on `main`; the deploy follows (`rollback.md`).
      - App only (the API is fine): first roll back the Cloudflare Pages deployment (the project's Deployments list,
        "Rollback"), which takes seconds, then revert on `main`. `sw.js` has no fetch handler and calls
        `skipWaiting()`, so members get the old build on their next load, the installed app included.

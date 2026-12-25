@@ -55,6 +55,16 @@ describe.each([
     });
   });
 
+  it("neither pool goes away with its stack, nor by one delete call (#746 K1)", () => {
+    const pools = Object.values(template.findResources("AWS::Cognito::UserPool"));
+    expect(pools).toHaveLength(2);
+    for (const pool of pools) {
+      expect(pool.Properties.DeletionProtection).toBe("ACTIVE");
+      expect(pool.DeletionPolicy).toBe("Retain");
+      expect(pool.UpdateReplacePolicy).toBe("Retain");
+    }
+  });
+
   it("both pools keep the original email until a changed one is verified (#124)", () => {
     const pools = Object.values(template.findResources("AWS::Cognito::UserPool"));
     expect(pools).toHaveLength(2);

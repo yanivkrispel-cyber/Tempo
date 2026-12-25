@@ -40,6 +40,7 @@ const reasonLabel: Record<string, string> = {
 const otherKinds: Record<string, string> = {
   "session.message": "הודעה לרשומים לשיעור",
   "studio.announcement": "הודעה לכל הסטודיו",
+  "studio.closed": "הסטודיו סגור, והמקום בוטל",
 };
 
 /**

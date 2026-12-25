@@ -19,6 +19,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An app reports an error its user met (no sign-in needed)
+         * @description Board #746, K3. The apps send it from their crash screen and from `error` and `unhandledrejection`; it works
+         *     before sign-in, so it takes no token and a token sent with it is ignored. The API writes one structured log
+         *     line and answers 202; the database keeps only a hashed hourly count per address, and the line carries no account,
+         *     person, studio or address.
+         *
+         *     **What to send.** The route's pattern (`/o/:slug/people/:personId`), never the URL: no ids, no query, no
+         *     fragment. No email, name, phone or token anywhere. The API scrubs what it recognises (email addresses, phone
+         *     numbers, tokens, ids, query strings) from every text field before it logs, as a second line of defence.
+         *
+         *     **Limits.** The body is at most 8 KB (413 `client_error.too_large`), so an app cuts its texts to the lengths
+         *     below before it sends; the API cuts whatever is still longer and does not refuse it. A field that is not listed
+         *     here is dropped and never logged. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
+         *     source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
+         *     never retries a refused report and never shows its failure.
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/studios/{slug}": {
         parameters: {
             query?: never;
@@ -2142,6 +2175,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The studio's closures in a date range (`schedule.view`)
+         * @description docs/44. Active closures that touch the range, earliest first; one that was undone is left out. Members see
+         *     the dates and the title, and the member app shows them on those days in place of the cancelled classes.
+         *     `summary` is there only for a caller with `schedule.manage`. 400 `range.invalid`: a missing date, `to` before
+         *     `from`, or more than 400 days.
+         */
+        get: operations["listClosures"];
+        put?: never;
+        /**
+         * Close the studio for a day or a range (`schedule.manage`)
+         * @description docs/44. In one transaction: cancels every class in the range that has not started, cancels its booked and
+         *     waiting places and returns their entries as `cancelSession` does, extends passes when `extendPasses` is true,
+         *     and sends `announcement` once to every active member. A weekly class that falls in the range later is created
+         *     already cancelled. Members get no notice per class: one who lost a place gets `studio.closed` (the `bookings`
+         *     group), everyone else `studio.announcement` (the `studio` group), with the same text.
+         *     400 codes (`errors`): `startsOn.invalid` (missing, before today or more than 365 days ahead),
+         *     `endsOn.invalid` (missing, before `startsOn`, or more than 60 days), `title.invalid`,
+         *     `announcement.invalid`, `closure.announcement_required` (places would be cancelled and there is no message).
+         *     409 codes: `closure.overlap` (another active closure touches these dates), `announcement.too_many_recipients`
+         *     (as in `sendAnnouncement`). On any error nothing is closed and nothing is sent. The message counts toward the
+         *     day's announcements but is never refused for them. A restricted studio cannot close (402
+         *     `billing.restricted`); it can still cancel its bookings one by one.
+         */
+        post: operations["createClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/closures/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What closing these dates would cancel; writes nothing (`schedule.manage`)
+         * @description docs/44. The classes with their places, the people and passes it touches and who the message would reach. It
+         *     reads only, so a restricted studio may ask too. 400 codes: `startsOn.invalid` and `endsOn.invalid`, by the
+         *     rules of `createClosure`. 409 `closure.overlap`. Bookings may still change before the studio is closed.
+         */
+        post: operations["previewClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/closures/{closureId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a closure back before its first day (`schedule.manage`)
+         * @description docs/44 section 5. The classes it cancelled open again, empty: cancelled places are not restored. Days given to
+         *     passes are taken back, except from a pass that already holds a place, or whose owner waits for one, in those
+         *     days. With `announcement`, one `studio.announcement` goes to every active member; like the closing message, it
+         *     counts toward the day's announcements but is never refused for them. 400 `announcement.invalid`. A restricted
+         *     studio cannot undo (402 `billing.restricted`).
+         *     404 `closure.not_found`. 409 codes: `closure.started` (its first day has come), `closure.undone` (already
+         *     taken back), `announcement.too_many_recipients`.
+         */
+        post: operations["undoClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/sessions/{sessionId}/roster": {
         parameters: {
             query?: never;
@@ -2763,7 +2889,7 @@ export interface paths {
         };
         /**
          * Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)
-         * @description One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the staff's own text and have no template.
+         * @description One row per templated kind of docs/30 section 5. `session.message`, `studio.announcement` and `studio.closed` (docs/44) carry the staff's own text and have no template.
          */
         get: operations["listNotificationTemplates"];
         put?: never;
@@ -3928,6 +4054,24 @@ export interface components {
             field?: "display_name" | "phone" | "email" | "birth_date" | "contact" | null;
             /** @description `invalid`: `required`, `too_long`, `phone.invalid`, `email.invalid`, `birth_date.invalid` or `contact.required`. */
             code?: string | null;
+        };
+        /** @description One error an app's user met. No person's data in any field (board #746 K3). */
+        ClientErrorReport: {
+            /** @enum {string} */
+            app: "admin-web" | "client-web";
+            /** @description The app's build, for example the commit it was built from; `dev` on a developer's machine. The first 64 characters are kept. */
+            version: string;
+            /**
+             * @description The route's pattern, not the URL; `unknown` when no route matched. The first 200 characters are kept, and everything from a `?` or a `#` on is dropped.
+             * @example /o/:slug/people/:personId
+             */
+            route: string;
+            /** @description The error's message, for example `TypeError - x is undefined`. The first 500 characters are kept. */
+            message: string;
+            /** @description The error's stack; the first 4,000 characters are kept. */
+            stack?: string | null;
+            /** @description The browser's `navigator.userAgent`; the first 300 characters are kept. */
+            userAgent?: string | null;
         };
         SupportContact: {
             /** @description An email address or an https link; null when none is set, and then `kind` is null too. */
@@ -5404,6 +5548,7 @@ export interface components {
              * @example session.cancelled
              * @example waitlist.expired
              * @example pass.frozen
+             * @example studio.closed
              * @example reminder.class_tomorrow
              * @example reminder.class_soon
              * @example reminder.pass_ending
@@ -5423,11 +5568,11 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             readAt?: string | null;
-            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
+            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7) and `studio.closed` (docs/44), the announcement's Markdown-light body. Null for every other kind. */
             text?: string | null;
-            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
+            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement` and `studio.closed`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
             title?: string | null;
-            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
+            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` / `studio.closed` (see `text`). */
             body?: string | null;
             /** @description The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the same caller. */
             session?: {
@@ -5633,6 +5778,109 @@ export interface components {
             subject: string;
             /** @description Markdown-light, no variables. */
             body: string;
+        };
+        ClosureDates: {
+            /**
+             * Format: date
+             * @description First closed day, in the studio's time zone; today or later.
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Last closed day, inclusive; the same as `startsOn` for one day. 1 to 60 days.
+             */
+            endsOn: string;
+        };
+        CreateClosureRequest: components["schemas"]["ClosureDates"] & {
+            /**
+             * @description One line that members see on the closed days.
+             * @example חג הפסח
+             */
+            title: string;
+            /**
+             * @description Give each pass its closed days back (docs/44 section 4).
+             * @default false
+             */
+            extendPasses: boolean;
+            /** @description Required when the closure cancels at least one booked or waiting place. */
+            announcement?: components["schemas"]["AnnouncementInput"] | null;
+        };
+        UndoClosureRequest: {
+            announcement?: components["schemas"]["AnnouncementInput"] | null;
+        };
+        Closure: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Inclusive.
+             */
+            endsOn: string;
+            title: string;
+            /** @description What closing did, when it was made; only for a caller with `schedule.manage`, else null. */
+            summary?: components["schemas"]["ClosureSummary"] | null;
+        };
+        ClosureSummary: {
+            /** @description Classes cancelled when the studio was closed; classes created later inside the range are not counted. */
+            sessions: number;
+            /** @description Booked places that were cancelled. */
+            booked: number;
+            /** @description Waiting places that were cancelled. */
+            waitlisted: number;
+            passesExtended: number;
+            extendPasses: boolean;
+            /** @description True until the first closed day comes. */
+            canUndo: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ClosureList: {
+            items: components["schemas"]["Closure"][];
+        };
+        ClosurePreview: {
+            /** @description Classes that would be cancelled, in time order. */
+            sessions: components["schemas"]["ClosurePreviewSession"][];
+            totals: {
+                sessions: number;
+                booked: number;
+                waitlisted: number;
+                /** @description People with at least one booked or waiting place. */
+                people: number;
+                /** @description How many of them have no active login, so no message reaches them. */
+                withoutLogin: number;
+                /** @description Passes that `extendPasses` would extend. */
+                passes: number;
+            };
+            /**
+             * Format: date
+             * @description Weekly classes exist up to this date; later ones are created already cancelled.
+             */
+            scheduledThrough: string;
+            /** @description Active members a message would reach now. */
+            recipients: number;
+            /** @example 500 */
+            maxRecipients: number;
+        };
+        ClosurePreviewSession: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date */
+            localDate: string;
+            /** @description The event's title for an event. */
+            classTypeName: string;
+            instructorName: string | null;
+            booked: number;
+            waitlisted: number;
+        };
+        ClosureUndone: {
+            sessionsReopened: number;
+            passesShortened: number;
+            /** @description Passes that keep their extra days because a place falls in them. */
+            passesKept: number;
         };
         Announcement: {
             /** Format: uuid */
@@ -6203,6 +6451,39 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["Problem"];
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Taken. No body. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description The body is larger than 8 KB (`client_error.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getPublicStudio: {
@@ -9808,6 +10089,133 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listClosures: {
+        parameters: {
+            query: {
+                /** @description First local date, in the studio's time zone. */
+                from: string;
+                /** @description Last local date, inclusive. At most 400 days after `from`. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Closed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureDates"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosurePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    undoClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UndoClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Taken back. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureUndone"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];

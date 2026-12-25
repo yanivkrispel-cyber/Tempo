@@ -71,6 +71,8 @@ export class IdentityStack extends Stack {
   constructor(scope: Construct, id: string, props: IdentityStackProps) {
     super(scope, id, props);
     const { config } = props;
+    // Protection and retain go together: one stops a delete call, the other a stack that goes or replaces the pool.
+    const poolRemovalPolicy = config.enableDeletionProtection ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY;
 
     this.userPool = new UserPool(this, "UserPool", {
       userPoolName: resourceName(config, "users"),
@@ -100,7 +102,7 @@ export class IdentityStack extends Stack {
       passkeyRelyingPartyId: passkeyRelyingPartyId(config),
       passkeyUserVerification: PasskeyUserVerification.PREFERRED,
       deletionProtection: config.enableDeletionProtection,
-      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+      removalPolicy: poolRemovalPolicy
     });
 
     if (config.featureFlags.enableSignUpAllowList) {
@@ -171,7 +173,7 @@ export class IdentityStack extends Stack {
       mfaSecondFactor: { otp: true, sms: false },
       accountRecovery: AccountRecovery.EMAIL_ONLY,
       deletionProtection: config.enableDeletionProtection,
-      removalPolicy: config.environmentName === "prod" ? RemovalPolicy.RETAIN : RemovalPolicy.DESTROY
+      removalPolicy: poolRemovalPolicy
     });
 
     this.operatorPool.addDomain("OperatorDomain", {

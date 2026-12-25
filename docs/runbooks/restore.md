@@ -42,10 +42,12 @@ A restore in Neon is a **branch from the past**; the main branch is never rewoun
 3. **Branch from it.** Neon console, Branches, "Restore" on `production`, or
    `node tools/scripts/neon-restore-drill.mjs --minutes-ago <n> --keep`. Give the branch a read-write endpoint.
 4. **Check it.** The drill's checks (journal, counts), then a look at the rows that matter for the incident.
-5. **Switch the environment to it.** The runtime reads the connection through SSM
-   (`/tempo/<env>/db/neon-connection-string`, docs/claude-memory/database-neon.md) and the role passwords stay the
-   same on a branch (Neon copies roles). Write the new branch's direct endpoint URI into the parameter (a human
-   writes secrets), then redeploy or wait for the next cold start of the API, worker and migrator functions.
+5. **Switch the environment to it.** Two places name the database, and both must change (corrected on board #746:
+   until then this step named only the first):
+   - `/tempo/<env>/db/neon-connection-string` in SSM, the direct endpoint: the migrator reads it. A human writes it.
+   - `neon.pooledHost` in `infrastructure/config/<environment>.ts`, the new branch's pooled host: the API and the worker
+     get it as `DATABASE_HOST` from the deploy. A PR through the gate and a deploy (about the time of any deploy), so
+     nothing reads the new branch before that. The role passwords stay the same, because Neon copies roles to a branch.
 6. **Make it the default.** In the Neon console set the restored branch as the project's default and rename the
    old `production` to `production-before-<date>`; delete it once nobody needs it (storage).
 7. **Write it down.** An incident note in `docs/claude-memory/project-status.md` with the restore point, what was
@@ -53,6 +55,62 @@ A restore in Neon is a **branch from the past**; the main branch is never rewoun
 
 Rows written after the restore point are gone; the audit log on the old branch still has them, which is why the old
 branch is renamed and kept for a while rather than deleted.
+
+## Restore from the daily dump
+
+For what Neon's window cannot give back: damage found after more than 6 hours, or a Neon project that is gone. Built and
+rehearsed on dev on board #746 (K2).
+
+### The backup
+
+```text
+node tools/scripts/db-backup.mjs --new-key <file>          once; then copy the key offline
+TEMPO_BACKUP_KEY_FILE=<file> TEMPO_BACKUP_DIR=<folder> node tools/scripts/db-backup.mjs
+```
+
+- `pg_dump` of the main branch, encrypted with AES-256-GCM as it arrives; it is never on disk in the clear. Docker must be
+  up (the `postgres:18` container). Next to each dump is a small JSON with the row counts, which the drill needs.
+- The script refuses to run without the key file, and refuses a key or a folder inside the repository. The folder defaults
+  to `tempo-backups` in the user's home.
+- **Without the key no backup opens.** Its offline copy is Kris's, together with the health key's (#308). The dump holds
+  health answers as ciphertext only: reading them needs `/tempo/<env>/health/data-key/<version>` too.
+- **Not decided or built:** where the file goes besides that machine (`--upload` refuses until #746 Q-3), what runs the
+  script every day, and how long old dumps are kept. Until then a backup exists only when someone runs it.
+- Each run reads every row out of Neon uncompressed: 6.9 MB on 2026-12-25, so a daily run uses about 210 MB of the Free
+  plan's 5 GB a month. It grows with the data.
+
+### What the drill showed (dev, 2026-12-25, from Kris's machine)
+
+| Measure | Result |
+|---|---|
+| Database | 22 MB, 68 tables, 24,458 rows, 46 migrations; 1.9 MB encrypted |
+| Backup | dump 14.7 s, whole run 18.7 s |
+| Restore into an empty database on a fresh branch | `pg_restore` 30.3 s |
+| Whole drill, branch deleted at the end | 47.4 s |
+| Compared with main | the same migrations, rows in every table, policies, grants, indexes, constraints, functions and owners |
+
+RPO: the age of the last dump. The first try found that the dump carried a default privilege of Neon's own superuser in
+`public`, which nobody else can restore. The dump now leaves `public` out, and the backup stops if a table is ever there.
+
+### Repeating the drill
+
+```text
+TEMPO_BACKUP_KEY_FILE=<file> TEMPO_BACKUP_DIR=<folder> node tools/scripts/db-restore-drill.mjs [--file <backup>] [--keep]
+```
+
+It takes the newest dump, restores it into the database `restored` on a new branch, compares, and deletes the branch. Once
+a month with the drill above, and after every change of the key.
+
+### A real restore from a dump
+
+1. Stop the writes, as in "A real restore" step 1.
+2. Run the drill with `--file <backup> --keep`. It must end with `PASSED`.
+3. Continue with "A real restore" from step 4. In step 5 the connection string ends with **the database name
+   `restored`**, and `neon.databaseName` changes to it in the same PR as `neon.pooledHost`.
+
+**If the Neon project itself is gone,** these scripts are not enough: they put the dump in a branch of the same project,
+where the roles already exist. A new project first needs the three roles (`tempo_migrator`, `tempo_app`,
+`tempo_platform`) with their passwords from SSM. Not rehearsed.
 
 ## A new Cognito pool (the database is kept, the pool is not)
 
@@ -66,8 +124,9 @@ and gives every user a new `sub`. If nobody links them, the first sign-in create
 no memberships, no studios. The old account, with everything that belongs to it, is still there but unreachable.
 `user_accounts.email` is not unique, so nothing stops this.
 
-**When.** Production's pools are `RETAIN` with deletion protection, so this is for a pool that was deleted by hand,
-rebuilt in a new account or region, or for dev (its pools are `DESTROY`).
+**When.** The pools of every environment that holds the pilot (dev, and later production) are `RETAIN` with deletion
+protection (board #746, K1), so this is for a pool whose protection was turned off and that was then deleted, or one
+rebuilt in a new account or region.
 
 Cognito cannot export passwords or TOTP secrets: every user sets a new password and the owners enroll TOTP again.
 
@@ -75,6 +134,8 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
    restricted mode or reserved concurrency 0 (as in "A real restore", step 1). Dev: tell the board.
 2. **Deploy the new pool** (CDK, `IdentityStack`). The API and the gateway's authorizers read the new issuer and
    client ids from the deploy. Note the old issuer and the new issuer for each pool, customer and operator.
+   A protected pool outlives its stack (`RETAIN`): after a deleted stack, a new deploy makes a **second** pool with the same
+   name. Tell them apart by id, and if the old one is still there, import it (`cdk import`) instead of going on here.
 3. **Create the users in the new pool** from the old pool's list if it still exists
    (`aws cognito-idp list-users`, paginated). If it does not exist, use the database's own list
    (`SELECT email FROM identity.user_accounts WHERE status = 'active' AND email_verified`). For each user, run
@@ -133,12 +194,11 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
 ## Beyond the window
 
 - The 10-studio tripwire (ADR-0021, docs/26 section 10.2) emails the owner to move to hourly backups; on Neon that
-  means the Launch plan (7-day window) or a scheduled `pg_dump` to S3 (a Lambda inside the free tier, part two of
-  this runbook when the first paying studio arrives).
+  means the Launch plan (7-day window) or running "Restore from the daily dump"'s backup every hour.
 - Neon's own storage is replicated inside the region; a region loss is outside this runbook.
 
 ## Related
 
 - `docs/01_AWS_Infrastructure_LLD.md` section 28 (backup and recovery), ADR-0022 (Neon), ADR-0021 (tripwire)
 - `docs/claude-memory/database-neon.md` (project ids, parameters, branch per developer)
-- `tools/scripts/neon-restore-drill.mjs`
+- `tools/scripts/neon-restore-drill.mjs`, `tools/scripts/db-backup.mjs`, `tools/scripts/db-restore-drill.mjs`
