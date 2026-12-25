@@ -279,6 +279,50 @@ describe("booking a class", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
+  it("shows a closed day as closed, in place of its cancelled classes (docs/44)", async () => {
+    const { studio } = renderAt("/book?day=2026-10-14");
+    const base = `/api/v1/organizations/${organizationId}`;
+    const sessions = studio.routes[`GET ${base}/sessions`] as (request: Request) => Response;
+    studio.routes[`GET ${base}/sessions`] = async (request: Request) => {
+      const list = (await sessions(request).json()) as { items: { localDate: string; status: string }[] };
+      return Response.json({
+        items: list.items.map((item) => (item.localDate === "2026-10-14" ? { ...item, status: "cancelled" } : item)),
+      });
+    };
+    studio.routes[`GET ${base}/closures`] = {
+      items: [
+        {
+          id: "0199e5a1-0000-7000-8000-000000000950",
+          startsOn: "2026-10-14",
+          endsOn: "2026-10-15",
+          title: "סוכות",
+          summary: null,
+        },
+      ],
+    };
+
+    expect(await screen.findByText("סוכות", { selector: "bdi" })).toBeInTheDocument();
+    expect(screen.getByText(/הסטודיו סגור ·/)).toBeInTheDocument();
+    expect(screen.getByText("מ־14.10 עד 15.10, כולל.")).toBeInTheDocument();
+    expect(screen.queryByText("השיעור בוטל")).not.toBeInTheDocument();
+  });
+
+  it("writes the years of a closure over the new year", async () => {
+    const { studio } = renderAt("/book?day=2026-10-14");
+    studio.routes[`GET /api/v1/organizations/${organizationId}/closures`] = {
+      items: [
+        {
+          id: "0199e5a1-0000-7000-8000-000000000951",
+          startsOn: "2026-10-14",
+          endsOn: "2027-01-02",
+          title: "שיפוץ",
+          summary: null,
+        },
+      ],
+    };
+    expect(await screen.findByText("מ־14.10.2026 עד 02.01.2027, כולל.", { exact: false })).toBeInTheDocument();
+  });
+
   it("warns in the sheet when booking now is already past the free-cancel time", async () => {
     renderAt("/book");
     await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור פילאטיס מזרן ב-17:30" }));

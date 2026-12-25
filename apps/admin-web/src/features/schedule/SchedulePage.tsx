@@ -28,8 +28,18 @@ import { clockTime } from "../../shared/utilities/times";
 import { errorMessage } from "../../api/errors";
 import { useStudio } from "../console/studio";
 import { AnnouncementDialog } from "./AnnouncementDialog";
+import { ClosureDialog, UndoClosureDialog, closureDates } from "./ClosureDialog";
 import { NewClassDialog } from "./NewClassDialog";
-import { occupancy, sessionBadge, useSessions, weekdayNames, type Session } from "./queries";
+import {
+  closureOn,
+  occupancy,
+  sessionBadge,
+  useClosures,
+  useSessions,
+  weekdayNames,
+  type Closure,
+  type Session,
+} from "./queries";
 import styles from "./schedule.module.css";
 
 const allInstructors = "all";
@@ -50,6 +60,9 @@ function WeekView({ timeZone }: { timeZone: string }) {
   const week = startOfWeek(asked && fromIsoDate(asked) ? asked : today);
   const days = Array.from({ length: 7 }, (_, offset) => addDays(week, offset));
   const sessions = useSessions(week, days[6]!);
+  const closures = useClosures(week, days[6]!);
+  const [closing, setClosing] = useState(false);
+  const [undoing, setUndoing] = useState<Closure | null>(null);
   const [instructor, setInstructor] = useState(allInstructors);
   const [creating, setCreating] = useState(false);
   const [announcing, setAnnouncing] = useState(false);
@@ -114,6 +127,11 @@ function WeekView({ timeZone }: { timeZone: string }) {
             </Button>
           )}
           {manage && (
+            <Button variant="secondary" icon="calendar" onClick={() => setClosing(true)}>
+              סגירת הסטודיו
+            </Button>
+          )}
+          {manage && (
             <Button icon="plus" onClick={() => setCreating(true)}>
               שיעור חדש
             </Button>
@@ -132,6 +150,14 @@ function WeekView({ timeZone }: { timeZone: string }) {
           ]}
         />
       )}
+
+      {closures.data?.map((closure) => (
+        <ClosureStrip
+          key={closure.id}
+          closure={closure}
+          onUndo={manage && closure.summary?.canUndo ? () => setUndoing(closure) : undefined}
+        />
+      ))}
 
       {sessions.isError ? (
         <Banner tone="danger" icon="info">
@@ -172,8 +198,11 @@ function WeekView({ timeZone }: { timeZone: string }) {
                   className={cx("tp-sched__col", day === today && "tp-sched__col--today")}
                   aria-label={`יום ${weekdayNames[index]} ${formatDate(day)}${day === today ? ", היום" : ""}`}
                 >
+                  <ClosedDay closure={closureOn(closures.data, day)} />
                   {list.length === 0 ? (
-                    <p className="tp-caption tp-muted">אין שיעורים</p>
+                    closureOn(closures.data, day) ? null : (
+                      <p className="tp-caption tp-muted">אין שיעורים</p>
+                    )
                   ) : (
                     <DaySessions sessions={list} timeZone={timeZone} />
                   )}
@@ -189,8 +218,11 @@ function WeekView({ timeZone }: { timeZone: string }) {
             יום {weekdayNames[dayOfWeek(agendaDay)]} · {formatDate(agendaDay)}
             {agendaDay === today && " · היום"}
           </h2>
+          <ClosedDay closure={closureOn(closures.data, agendaDay)} />
           {byDay(agendaDay).length === 0 ? (
-            <p className="tp-caption tp-muted">אין שיעורים ביום הזה</p>
+            closureOn(closures.data, agendaDay) ? null : (
+              <p className="tp-caption tp-muted">אין שיעורים ביום הזה</p>
+            )
           ) : (
             <DaySessions sessions={byDay(agendaDay)} timeZone={timeZone} list />
           )}
@@ -198,6 +230,8 @@ function WeekView({ timeZone }: { timeZone: string }) {
       )}
 
       {announcing && <AnnouncementDialog onClose={() => setAnnouncing(false)} />}
+      {closing && <ClosureDialog today={today} timeZone={timeZone} onClose={() => setClosing(false)} />}
+      {undoing && <UndoClosureDialog closure={undoing} onClose={() => setUndoing(null)} />}
       {creating && (
         <NewClassDialog
           day={!grid && agendaDay >= today ? agendaDay : week <= today && today <= days[6]! ? today : week}
@@ -206,6 +240,44 @@ function WeekView({ timeZone }: { timeZone: string }) {
         />
       )}
     </>
+  );
+}
+
+/** A closure that touches the week on screen: its title, its dates, what it cancelled, and undo until it starts. */
+function ClosureStrip({ closure, onUndo }: { closure: Closure; onUndo?: () => void }) {
+  const summary = closure.summary;
+  return (
+    <div className={styles.closure} role="note" aria-label={`הסטודיו סגור: ${closure.title}`}>
+      <div>
+        <b>
+          הסטודיו סגור {closureDates(closure.startsOn, closure.endsOn)} · <bdi>{closure.title}</bdi>
+        </b>
+        {summary && (
+          <p className="tp-caption tp-muted">
+            {summary.sessions === 1 ? "שיעור אחד בוטל" : `${summary.sessions} שיעורים בוטלו`}
+            {summary.booked + summary.waitlisted > 0 &&
+              `, ${summary.booked + summary.waitlisted === 1 ? "הרשמה אחת" : `${summary.booked + summary.waitlisted} הרשמות`}`}
+            {summary.extendPasses &&
+              ` · ${summary.passesExtended === 1 ? "כרטיסייה אחת הוארכה" : `${summary.passesExtended} כרטיסיות הוארכו`}`}
+          </p>
+        )}
+      </div>
+      {onUndo && (
+        <Button variant="ghost" size="sm" onClick={onUndo}>
+          ביטול הסגירה
+        </Button>
+      )}
+    </div>
+  );
+}
+
+/** The mark on a closed day, over its cancelled classes. */
+function ClosedDay({ closure }: { closure: Closure | undefined }) {
+  if (!closure) return null;
+  return (
+    <p className={styles.closedDay}>
+      סגור · <bdi>{closure.title}</bdi>
+    </p>
   );
 }
 

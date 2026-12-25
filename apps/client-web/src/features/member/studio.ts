@@ -18,6 +18,7 @@ export type Pass = Schemas["Pass"];
 export type PassSummary = Schemas["PassSummary"];
 export type BookingPolicy = Schemas["BookingPolicy"];
 export type InboxItem = Schemas["InboxItem"];
+export type Closure = Schemas["Closure"];
 
 /** The studio the member app shows. */
 export interface Studio {
@@ -62,6 +63,8 @@ export const studioKeys = {
     ["studio", organizationId, "schedule", "sessions", from, to] as const,
   session: (organizationId: string, sessionId: string) =>
     ["studio", organizationId, "schedule", "session", sessionId] as const,
+  closures: (organizationId: string, from: IsoDate, to: IsoDate) =>
+    ["studio", organizationId, "schedule", "closures", from, to] as const,
   myBookings: (organizationId: string, scope: "upcoming" | "past") =>
     ["studio", organizationId, "schedule", "my-bookings", scope] as const,
   myPasses: (organizationId: string) => ["studio", organizationId, "schedule", "my-passes"] as const,
@@ -133,6 +136,25 @@ export const sessionsQuery = (api: TempoClient, organizationId: string, from: Is
     staleTime: 30_000,
     retry: retryOnce,
   });
+
+/**
+ * The days the studio is closed between `from` and `to` (docs/44). The timetable still shows without them: an API that
+ * does not know closures yet, or a failed read, leaves those days as they are.
+ */
+export function useClosures(organizationId: string, from: IsoDate, to: IsoDate) {
+  const api = useApi();
+  return useQuery({
+    queryKey: studioKeys.closures(organizationId, from, to),
+    queryFn: () =>
+      unwrap(
+        api.GET("/api/v1/organizations/{organizationId}/closures", {
+          params: { path: { organizationId }, query: { from, to } },
+        }),
+      ).then((list) => list.items),
+    staleTime: 60_000,
+    retry: false,
+  });
+}
 
 export function useSession(organizationId: string, sessionId: string, enabled = true) {
   const api = useApi();
