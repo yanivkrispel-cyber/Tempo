@@ -13,6 +13,7 @@ using Microsoft.AspNetCore.ResponseCompression;
 using Tempo.Api.Notifications;
 using Tempo.Platform.Modules.Notifications.Application;
 using Tempo.Platform.BuildingBlocks.Diagnostics;
+using Tempo.Platform.Modules.Identity.Application;
 
 // P-1 (board #445): the cold start's steps, from the process start to the end of the first request.
 var mainStarted = DateTimeOffset.UtcNow;
@@ -63,6 +64,9 @@ try
     builder.Services.Configure<GzipCompressionProviderOptions>(options => options.Level = CompressionLevel.Fastest);
 
     var app = builder.Build();
+    // A TEMPO_TERMS_VERSION the table can't hold stops the host here, so the deploy goes red instead of every sign-in
+    // answering 500 later (the singleton is otherwise built on the first /session).
+    _ = app.Services.GetRequiredService<TermsVersion>();
     var hostBuilt = DateTimeOffset.UtcNow;
     ColdStart.Current.Record("init.host-build", mainStarted, hostBuilt);
 

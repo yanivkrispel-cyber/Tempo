@@ -4,9 +4,9 @@ import { Button, ButtonLink, Icon } from "../shared/design-system";
 /**
  * What a page's script error shows in place of React Router's own English page with the error's stack. As a route's
  * `errorElement` it goes away when the address changes, so the console's menu leads out of it. The error itself is
- * already in the browser's console.
+ * already in the browser's console. Above the router there is no `Link`: `home` is then the address to load.
  */
-export function CrashPage({ inConsole = false }: { inConsole?: boolean }) {
+export function CrashPage({ inConsole = false, home }: { inConsole?: boolean; home?: string }) {
   const title = useRef<HTMLHeadingElement>(null);
   useEffect(() => title.current?.focus(), []);
   const content = (
@@ -17,9 +17,15 @@ export function CrashPage({ inConsole = false }: { inConsole?: boolean }) {
       </h1>
       <p>העמוד הזה לא נפתח כמו שצריך. אם שמרתם משהו ממש עכשיו, כדאי לבדוק שהוא נקלט.</p>
       <Button onClick={() => window.location.reload()}>טעינה מחדש</Button>
-      <ButtonLink to="/" variant="ghost">
-        לדף הבית
-      </ButtonLink>
+      {home ? (
+        <a className="tp-btn tp-btn--ghost" href={home}>
+          לדף הבית
+        </a>
+      ) : (
+        <ButtonLink to="/" variant="ghost">
+          לדף הבית
+        </ButtonLink>
+      )}
     </div>
   );
   return inConsole ? content : <main className="tp-page tp-page--center">{content}</main>;

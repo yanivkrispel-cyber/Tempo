@@ -90,11 +90,14 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
         return new StudioExportFile(studio.Slug, DateOnly.FromDateTime(local.DateTime), zip, counts);
     }
 
-    private sealed record Studio(string Slug, string Name, string ZoneId, TimeZoneInfo Zone);
+    /// <summary>The studio's own contact (docs/43 section 3) goes back with it, in README.txt.</summary>
+    private sealed record Studio(string Slug, string Name, string ZoneId, TimeZoneInfo Zone, string?[] Contact);
 
     private static async Task<Studio> StudioAsync(UnitOfWork unitOfWork, Guid organizationId, CancellationToken cancellationToken)
     {
-        await using var command = unitOfWork.Command("SELECT slug, display_name, time_zone FROM organizations.organizations WHERE id = $1", organizationId);
+        await using var command = unitOfWork.Command(
+            "SELECT slug, display_name, time_zone, contact_phone, contact_whatsapp, contact_email, contact_address FROM organizations.organizations WHERE id = $1",
+            organizationId);
         await using var reader = await command.ExecuteReaderAsync(cancellationToken);
         if (!await reader.ReadAsync(cancellationToken))
         {
@@ -113,7 +116,8 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
             zone = TimeZoneInfo.Utc;
         }
 
-        return new Studio(reader.GetString(0), reader.GetString(1), zoneId, zone);
+        string?[] contact = [.. Enumerable.Range(3, 4).Select(i => reader.IsDBNull(i) ? null : reader.GetString(i))];
+        return new Studio(reader.GetString(0), reader.GetString(1), zoneId, zone, contact);
     }
 
     private sealed record Linked(CsvWriter Csv, Dictionary<Guid, string> Ids, Dictionary<Guid, string>? Names = null);
@@ -464,6 +468,8 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
     private static string Readme(Studio studio, DateTimeOffset local, Dictionary<string, int> counts)
     {
         string Rows(string file) => counts[file].ToString(CultureInfo.InvariantCulture);
+        string[] contactLabels = ["טלפון", "וואטסאפ", "מייל", "כתובת"];
+        var contact = contactLabels.Zip(studio.Contact).Where(c => c.Second is not null).Select(c => $"{c.First}: {c.Second}").ToArray();
         var lines = new[]
         {
             "ייצוא נתוני הסטודיו מ-Tempo",
@@ -471,6 +477,7 @@ public sealed class StudioExportService(IDataSourceProvider dataSources, TimePro
             $"הסטודיו: {studio.Name}",
             $"הכתובת ב-Tempo: {studio.Slug}",
             $"זמן הייצוא: {local.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}, לפי שעון הסטודיו ({studio.ZoneId})",
+            contact.Length == 0 ? "פרטי הקשר של הסטודיו: לא נרשמו" : $"פרטי הקשר של הסטודיו: {string.Join(", ", contact)}",
             string.Empty,
             "הקבצים הם CSV בקידוד UTF-8, ונפתחים ב-Excel או ב-Google Sheets.",
             string.Empty,

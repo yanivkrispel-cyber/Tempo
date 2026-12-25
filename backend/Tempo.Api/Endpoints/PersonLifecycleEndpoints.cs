@@ -42,10 +42,12 @@ public static partial class PersonLifecycleEndpoints
     {
         StepUp.Require(httpContext, clock);
         var tenant = TenantRouteFilter.Current(httpContext);
+        // docs/43 section 2: the versions the person's login accepted belong in what the studio holds about them. Read
+        // first: the export below writes its `person.exported` audit row, and a read that failed after it would leave an
+        // audit of an export nobody received.
+        var acceptances = await terms.AcceptancesOfPersonAsync(tenant, personId, httpContext.RequestAborted);
         var export = await lifecycle.ExportAsync(tenant, personId, httpContext.RequestAborted);
 
-        // docs/43 section 2: the versions the person's login accepted belong in what the studio holds about them.
-        var acceptances = await terms.AcceptancesOfPersonAsync(tenant, personId, httpContext.RequestAborted);
         if (export.HealthAnswersWithheldReason == PersonExportView.HealthKeyUnavailable)
         {
             LogHealthKeyUnavailable(loggers.CreateLogger(typeof(PersonLifecycleEndpoints)));

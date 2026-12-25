@@ -5,6 +5,7 @@ import { RouterProvider, type createBrowserRouter } from "react-router";
 import { ApiProvider } from "../api/ApiProvider";
 import { AuthProvider } from "../auth/AuthProvider";
 import { ToastProvider } from "../shared/design-system";
+import { CrashBoundary } from "./CrashBoundary";
 import { ScreenSkeleton } from "./lazyScreen";
 
 type Router = ReturnType<typeof createBrowserRouter>;
@@ -21,7 +22,15 @@ export interface AppProps {
   queryClient?: QueryClient;
 }
 
-export function App({ router, auth, apiUrl = "", fetch, queryClient: given }: AppProps) {
+export function App(props: AppProps) {
+  return (
+    <CrashBoundary home={"/"}>
+      <Providers {...props} />
+    </CrashBoundary>
+  );
+}
+
+function Providers({ router, auth, apiUrl = "", fetch, queryClient: given }: AppProps) {
   const [queryClient] = useState(() => given ?? new QueryClient({ defaultOptions: { queries: { retry: 1 } } }));
   // A session can end with no page load (a refused refresh, a 401), and someone else can sign in on the same page: what
   // was read for the last login, its accepted terms included, must not answer for the next one.
