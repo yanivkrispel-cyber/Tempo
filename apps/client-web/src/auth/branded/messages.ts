@@ -23,7 +23,7 @@ export function signInErrorText(code: CognitoSignInErrorCode): string {
       return "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות.";
     case "daily_email_limit":
       // It opens at 09:00 UTC, which is 11:00 or 12:00 in Israel.
-      return "אי אפשר לשלוח עוד מיילים היום. נסו שוב מחר אחרי 12:00, או פנו לסטודיו.";
+      return "כרגע אי אפשר לשלוח עוד מיילים. השליחה נפתחת מחדש כל יום ב־12:00 בצהריים. נסו שוב אז, או פנו לסטודיו.";
     case "delivery_failed":
       return "לא הצלחנו לשלוח קוד. נסו שוב.";
     case "sign_up_refused":

@@ -18,7 +18,8 @@ const capReached = {
     message: "Exceeded daily email limit for the operation or the account.",
   },
 };
-const noMoreEmails = "אי אפשר לשלוח עוד מיילים היום. נסו שוב מחר אחרי 12:00, או פנו לסטודיו.";
+const noMoreEmails =
+  "כרגע אי אפשר לשלוח עוד מיילים. השליחה נפתחת מחדש כל יום ב־12:00 בצהריים. נסו שוב אז, או פנו לסטודיו.";
 const expiredCode = { status: 400, body: { __type: "ExpiredCodeException", message: "Invalid code provided." } };
 
 interface Answer {
