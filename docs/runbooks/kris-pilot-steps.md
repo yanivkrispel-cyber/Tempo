@@ -84,6 +84,16 @@ node tools/scripts/pilot-pulse.mjs --all     # with the e2e studios
 - Three candidate studios: write them outside the repo (it is public). The interview guide is
   `docs/pilot/interview-guide.md`.
 
+## 5a. The whole-studio export, once (board #708 K3)
+
+The export is built (#713), but no one has run it live yet, because it needs your operator sign-in. Try it on one e2e studio:
+
+```
+node tools/scripts/operator-token.mjs -- node tools/scripts/studio-export.mjs --slug <an e2e-n26- studio> --out C:\Dev\Tempo-work\exports
+```
+
+The zip should hold seven CSV files and `README.txt`, with the studio's people and bookings. Delete it afterwards. With a real studio, send it only to the owner's email on record, then delete your copy within a day (`pilot-onboarding.md`, "A studio leaves").
+
 ## 6. Answers the board waits for
 
 Write each on the board:
@@ -92,3 +102,7 @@ Write each on the board:
 - **"done"** after the phone test (step 3);
 - **#97:** A, B or C; **#562 and #564:** the defaults apply unless you change them;
 - **OK** to delete the six leftover `node_modules`-only folders under `C:\Dev\Tempo-worktrees\`.
+- From board #708:
+  - **"workflow OK"** for #717 (CI for edits to `docs/legal/` and for the terms version guard);
+  - **A or B** for the pass card on the member's profile in #722 (A: white on taupe as today; B: a deeper taupe that passes 4.5:1);
+  - the e2e studios left on dev from that night (listed on #708) go with the next clean-up (step 1).
