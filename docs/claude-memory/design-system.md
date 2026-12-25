@@ -21,8 +21,12 @@
 
   Radii are 4, 8 and 12 (plus 16, 20 and 28). White text on sage, rose or taupe is kept exact even though it is
   under AA; those pairs are flagged. No text there is faded below the pair (board #708). axe cannot judge text on
-  a gradient, a photo or glass: `tests/e2e/support/contrast.ts` measures it, and `member-axe.spec.ts` runs it on every
-  member screen except the taupe card.
+  a gradient, a photo or glass: `tests/e2e/support/contrast.ts` measures it. Three specs of the `mocked` project run it
+  with axe on every app change: `member-axe` (every member screen, except the taupe card), `visitor-axe` (the pages
+  before sign-in) and `console-axe` (22 console screens at 1280 and 390). A new screen gets a row there.
+- **Text on a photo (board #708):** a studio's photo can be white. `tp-hero__text` carries its own shade, as tall as the
+  text; chips on a hero use `--tp-glass-on-photo`, which needs the hero's scrim behind it (4.39:1 alone on white). On
+  `tp-glass` over a dark hero use `--ink`, not `--ink-muted` (4.0:1).
 
 - **Accents (WL2, board #380, 2026-10-19):** a studio picks one of eight accents by id (sage, olive, ocean, plum,
   rose, terracotta, sand, graphite; `accents` in `tokens.json`, with Hebrew labels). `data-accent="<id>"` swaps the

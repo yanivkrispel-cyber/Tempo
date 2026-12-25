@@ -112,7 +112,7 @@ function Templates({ timeZone }: { timeZone: string }) {
         </EmptyState>
       ) : (
         <TableScroll label="שיעורים קבועים">
-          <table className="tp-table">
+          <table className="tp-table tp-table--stack">
             <caption className="tp-sr-only">שיעורים קבועים</caption>
             <thead>
               <tr>
@@ -140,13 +140,17 @@ function Templates({ timeZone }: { timeZone: string }) {
                         {template.localStart} עד {endTime(template.localStart, template.minutes)}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="שיעור">
                       <bdi>{template.classType.name}</bdi>
                     </td>
-                    <td>{template.instructor ? <bdi>{template.instructor.displayName}</bdi> : "—"}</td>
-                    <td>{template.room ? <bdi>{template.room.name}</bdi> : "—"}</td>
-                    <td className="tp-num">{template.capacity}</td>
-                    <td className="tp-num">
+                    <td data-label="מדריך.ה">
+                      {template.instructor ? <bdi>{template.instructor.displayName}</bdi> : "—"}
+                    </td>
+                    <td data-label="חדר">{template.room ? <bdi>{template.room.name}</bdi> : "—"}</td>
+                    <td data-label="מקומות" className="tp-num">
+                      {template.capacity}
+                    </td>
+                    <td data-label="תוקף" className="tp-num">
                       {template.validUntil ? (
                         `${formatDate(template.validFrom)} עד ${formatDate(template.validUntil)}`
                       ) : (
@@ -156,7 +160,7 @@ function Templates({ timeZone }: { timeZone: string }) {
                       )}
                     </td>
                     {show === "current" && (
-                      <td style={{ textAlign: "end" }}>
+                      <td className="tp-table__actions" style={{ textAlign: "end" }}>
                         <span className="tp-row" style={{ gap: 4, justifyContent: "flex-end" }}>
                           <Button
                             variant="ghost"

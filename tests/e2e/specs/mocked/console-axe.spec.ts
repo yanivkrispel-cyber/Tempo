@@ -5,19 +5,22 @@ import { faintTexts } from "../../support/contrast";
 import { e2eRoot } from "../../support/env";
 import { mockedMembershipId, mockedSlug, origins, ownerAccount, serveApp } from "../../support/mocked-console";
 import { mockedData } from "../../support/mocked-data";
+import { settle } from "../../support/screens";
 import { permissionsFor } from "../../../../apps/admin-web/src/test/permissions";
 
 // Every console screen, for an owner of a used studio, at a phone's and a laptop's width (board #708). The member
 // app's screens are in member-axe.spec.ts and the pages before sign-in in visitor-axe.spec.ts.
 
+/** Noon in Israel: the made-up day has a class starting within the hour, so Today shows its live card at any hour. */
+const now = Date.parse("2026-12-24T10:00:00Z");
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+const ago = (days: number) => new Date(now - days * 86_400_000).toISOString();
 const list = (...items: unknown[]) => ({ items, nextBefore: null });
 /** Long enough to wrap: a real studio has such a person. */
 const longName = "אלכסנדרה-מרגלית בן-שושן הכהן";
 const longEmail = "a.very.long.address.for.a.member@some-company.example.com";
 
-const data = mockedData(Date.now());
+const data = mockedData(now);
 const { items: sessions } = data["/sessions"]();
 const { items: passes } = data["/me/passes"]();
 const session = sessions[2]!;
@@ -79,7 +82,63 @@ const rosterEntry = (n: number, more = {}) => ({
   ...more,
 });
 
+const today = new Date(now).toISOString().slice(0, 10);
+const suggestion = (kind: string, count: number, more = {}) => ({
+  kind,
+  count,
+  people: [{ id: person.id, displayName: longName }],
+  amountAgorot: null,
+  ...more,
+});
+const inClass = { className: session.classType.name, startsAt: session.startsAt, sessionId: session.id };
+
 const answers: Record<string, unknown> = {
+  "/insights/sales": {
+    month: today.slice(0, 7),
+    timeZone: "Asia/Jerusalem",
+    soFarAgorot: 1_250_000,
+    previousToDateAgorot: 1_100_000,
+    forecastAgorot: 2_400_000,
+    passesSold: 14,
+    unpricedCount: 2,
+    days: [1, 2, 3, 4, 5].map((day) => ({ day: `${today.slice(0, 8)}0${day}`, cumulativeAgorot: day * 250_000 })),
+  },
+  "/insights/occupancy": {
+    weekStart: "2026-12-20",
+    timeZone: "Asia/Jerusalem",
+    places: 130,
+    capacity: 210,
+    previousPlaces: 120,
+    previousCapacity: 210,
+    // From an empty part of the day to a full one: every shade the heat map has.
+    cells: ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"].flatMap((day, n) =>
+      ["morning", "noon", "evening"].map((part, m) => ({
+        day,
+        part,
+        places: Math.min(12, n * 2 + m * 2),
+        capacity: 12,
+        fullWithWaitlist: n === 4 && m === 2,
+      })),
+    ),
+  },
+  "/insights/suggestions": {
+    items: [
+      suggestion("passes_ending", 3, { amountAgorot: 180_000 }),
+      suggestion("members_at_risk", 2),
+      suggestion("waitlist_pressure", 4, inClass),
+    ],
+  },
+  "/insights/activity": {
+    items: ["booking.created", "booking.cancelled", "pass.granted", "health.declaration.signed"].map((kind, n) => ({
+      kind,
+      at: ago(n / 10),
+      person: { id: person.id, displayName: n ? "Noa Member" : longName },
+      className: kind.startsWith("booking") ? session.classType.name : null,
+      classStartsAt: kind.startsWith("booking") ? session.startsAt : null,
+      productName: kind === "pass.granted" ? "כרטיסייה 10" : null,
+      priceAgorot: kind === "pass.granted" ? 60_000 : null,
+    })),
+  },
   "/support-contact": { contact: "support@example.com", kind: "email" },
   [`/public/studios/${mockedSlug}/manifest.webmanifest`]: { name: "Mock Studio", icons: [] },
   "/people": { items: [person, ...data["/people"]().items], nextBefore: id(701) },
@@ -279,6 +338,7 @@ for (const [name, path] of screens)
       if (method !== "GET" || !known) unknown.add(`${method} ${key}`);
       await route.fulfill({ json: known ?? { items: [] } });
     });
+    await context.clock.setFixedTime(now);
     const page = await context.newPage();
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
@@ -286,7 +346,10 @@ for (const [name, path] of screens)
       await page.setViewportSize({ width, height: 844 });
       await page.goto(`${origins["admin-web"]}${path === "/account/security" ? "" : `/o/${mockedSlug}`}${path}`);
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+      await settle(page);
       await expect(page.getByText("משהו השתבש")).toHaveCount(0);
+      await expect(page.getByText(/^אין לך (גישה|הרשאה)/), "the screen itself, not the no-access page").toHaveCount(0);
+      if (name === "today") await expect(page.getByText("מתחיל בעוד 60 דק׳")).toBeVisible();
       await expect(page.getByRole("main")).toHaveCount(1);
       await expectNoSeriousA11yViolations(page, testInfo, `admin-web ${name} ${width}`);
       if (process.env.E2E_SCREENSHOTS) {
@@ -297,6 +360,10 @@ for (const [name, path] of screens)
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}`)
         .toBeLessThanOrEqual(width);
+      const cut = await page
+        .locator(".tp-table-wrap")
+        .evaluateAll((wraps) => wraps.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.ariaLabel));
+      expect.soft(cut, `no table hides columns behind a sideways scroll at ${width}`).toEqual([]);
       expect.soft(await faintTexts(page), `every text is readable at ${width}`).toEqual([]);
     }
     expect(errors, "no script error on the screen").toEqual([]);
