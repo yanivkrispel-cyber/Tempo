@@ -87,18 +87,35 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
    Do the same in the operator pool for the rows of `platform_admin.operators`. On dev, the pre-sign-up trigger
    (the allow list, #97) lets `admin-create-user` through (`PreSignUp_AdminCreateUser`), so the list does not get in
    the way here.
-4. **Read the new subjects:** `list-users` on the new pool, `email` and `sub` of each user, into a two-column CSV.
-5. **Link them, as the owner, in one transaction** (Neon SQL editor or `psql`). Load the CSV into a temporary
-   table, then run:
+4. **Read the new subjects:** `list-users` on each new pool, `email` and `sub` of each user, into two CSV files with
+   those two columns and a header: `new-subjects.csv` and `new-operator-subjects.csv`.
+5. **Link them, as the owner, in one transaction.** Use `psql`, started in the folder that holds the CSV files, and not
+   the Neon SQL editor: the editor keeps pasted addresses in its query history. First set the four issuers and keep a
+   copy of what the link changes. Do this **once**, before the first try, because a second run writes over the copy:
+
+   ```text
+   \set ON_ERROR_STOP on
+   \set old_issuer 'https://cognito-idp.<region>.amazonaws.com/<old customer pool id>'
+   \set new_issuer 'https://cognito-idp.<region>.amazonaws.com/<new customer pool id>'
+   \set old_operator_issuer 'https://cognito-idp.<region>.amazonaws.com/<old operator pool id>'
+   \set new_operator_issuer 'https://cognito-idp.<region>.amazonaws.com/<new operator pool id>'
+   SET ROLE tempo_migrator;
+   \copy (SELECT id, issuer, subject FROM identity.external_identities) TO 'identities-before.csv' CSV HEADER
+   \copy (SELECT id, issuer, subject FROM platform_admin.operators) TO 'operators-before.csv' CSV HEADER
+   RESET ROLE;
+   ```
+
+   The way back is to load a copy into a temporary table and set `issuer` and `subject` from it by `id`. Delete both
+   copies with the other lists at the end. Then link:
 
    ```sql
-   -- link: psql: \set old_issuer 'https://cognito-idp.<region>.amazonaws.com/<old pool id>' and the same for
-   -- new_issuer, old_operator_issuer and new_operator_issuer (the Neon SQL editor: paste the values in place).
+   -- link: in psql, with the four issuers set as above.
    BEGIN;
    SET LOCAL ROLE tempo_migrator;   -- it owns the tables; the project owner may not read them
    CREATE TEMP TABLE new_subjects (email text NOT NULL, subject text NOT NULL) ON COMMIT DROP;
    CREATE TEMP TABLE new_operator_subjects (email text NOT NULL, subject text NOT NULL) ON COMMIT DROP;
-   -- \copy new_subjects FROM 'new-subjects.csv' CSV HEADER   (psql), or INSERT the rows; the same for operators
+   \copy new_subjects FROM 'new-subjects.csv' CSV HEADER
+   \copy new_operator_subjects FROM 'new-operator-subjects.csv' CSV HEADER
 
    -- Only a verified email that belongs to exactly one account is linked.
    WITH single AS (
@@ -130,25 +147,56 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
    GROUP BY 1
    HAVING count(a.id) = 0 OR count(ei.id) FILTER (WHERE ei.issuer = :'old_issuer') > 0
    ORDER BY 1;
+
+   -- Operators who did not link.
+   SELECT lower(o.email) AS operator, o.status
+   FROM platform_admin.operators AS o
+   WHERE o.issuer = :'old_operator_issuer'
+   ORDER BY 1;
    ```
 
    Before `COMMIT`, compare. The first `UPDATE`'s row count plus the listed rows that were in the CSV must equal the
    number of users created in the customer pool in step 3. The second's must equal the number created in the operator
-   pool. If either differs, `ROLLBACK`, find out why, and run it again.
-6. **Decide each row of the list** by hand:
+   pool. If either differs, `ROLLBACK`, find out why, and run it again. (On a second run, those already linked are in
+   neither number.)
+6. **Decide each row of the two lists** by hand. An operator on the second list is not in the operator CSV, or is there
+   under another address: create the user (step 3), or correct the address, and link again. The people:
    - `accounts` 0: signed up in Cognito but never opened the app, so there is nothing to link. Fine.
-   - `accounts` 1, `verified` true: not in the CSV. Create the user in the new pool (step 3) and link again.
+   - `accounts` 1, `verified` true: not in the CSV. Create the user in the new pool (step 3) and link again. Someone who
+     changed their address in Cognito since their last sign-in is here under the old one, and with `accounts` 0 under
+     the new one.
    - `verified` false: nobody proved that this address is theirs. **Never link it**; the person signs up again, and a
      studio invites them.
-   - `accounts` 2 or more: often one of them is an empty account from a sign-in before the link. This removes it, and
-     removes nothing if it belongs to a studio. Then run step 5 again. If both are real, ask the person.
+   - `accounts` 2 or more: often one of them is an empty account from a sign-in before the link. This shows them:
 
    ```sql
-   -- remove-duplicate: psql: \set duplicate_id '<the account's id>'
+   -- duplicates: the empty one is on the new issuer and was created after the new pool.
+   BEGIN;
+   SET LOCAL ROLE tempo_migrator;
+   SELECT lower(a.email) AS email, a.id, a.created_at, ei.issuer
+   FROM identity.user_accounts AS a
+   LEFT JOIN identity.external_identities AS ei ON ei.user_account_id = a.id
+   WHERE lower(a.email) IN (SELECT lower(email) FROM identity.user_accounts GROUP BY 1 HAVING count(*) > 1)
+   ORDER BY 1, a.created_at;
+   COMMIT;
+   ```
+
+     The next block removes the empty one, and then the link (step 5, without the copy) runs again. It removes nothing
+     (`DELETE 0`) if the id is on the old issuer, if no account on the old issuer has the same address, or if the
+     account belongs to a studio. If both accounts are on the old issuer, both are real: ask the person which one to
+     keep.
+
+   ```sql
+   -- remove-duplicate: in psql, with the issuers set as above and \set duplicate_id '<the account's id>'
    BEGIN;
    SET LOCAL ROLE tempo_migrator;
    DELETE FROM identity.user_accounts AS a
    WHERE a.id = :'duplicate_id'
+     AND NOT EXISTS (SELECT 1 FROM identity.external_identities AS ei WHERE ei.user_account_id = a.id AND ei.issuer = :'old_issuer')
+     AND EXISTS (
+         SELECT 1 FROM identity.user_accounts AS real
+         JOIN identity.external_identities AS ei ON ei.user_account_id = real.id AND ei.issuer = :'old_issuer'
+         WHERE lower(real.email) = lower(a.email))
      AND NOT EXISTS (SELECT 1 FROM organizations.memberships AS m WHERE m.user_account_id = a.id)
      AND NOT EXISTS (SELECT 1 FROM people.people AS p WHERE p.user_account_id = a.id);
    COMMIT;

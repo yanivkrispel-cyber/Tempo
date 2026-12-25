@@ -29,9 +29,12 @@ public sealed class NewCognitoPoolRunbookTests(PostgresFixture postgres) : IClas
         await studio.SignInAsync(OldPool, "old-twin-2", "twin@example.com");
         await studio.SignInAsync(OldPool, "old-unproven", "unproven@example.com", verified: false);
         await studio.SignInAsync(OldPool, "old-forgotten", "forgotten@example.com");
-        await studio.AsSuperuserAsync($"INSERT INTO platform_admin.operators (id, email, issuer, subject, status, created_at, updated_at) VALUES (gen_random_uuid(), 'operator@example.com', '{OldOperators}', 'old-operator', 'active', now(), now())");
+        foreach (var name in new[] { "operator", "absent" })
+        {
+            await studio.AsSuperuserAsync($"INSERT INTO platform_admin.operators (id, email, issuer, subject, status, created_at, updated_at) VALUES (gen_random_uuid(), '{name}@example.com', '{OldOperators}', 'old-{name}', 'active', now(), now())");
+        }
 
-        var left = await studio.LinkAsync(
+        var (left, operators) = await studio.LinkAsync(
             [("dana@example.com", "new-dana"), ("noga@example.com", "new-noga"), ("twin@example.com", "new-twin"), ("unproven@example.com", "new-unproven"), ("never-came@example.com", "new-never")],
             [("operator@example.com", "new-operator")]);
 
@@ -41,6 +44,7 @@ public sealed class NewCognitoPoolRunbookTests(PostgresFixture postgres) : IClas
         (await studio.Accounts.FindAsync(NewPool, "new-twin", CancellationToken.None)).Should().BeNull("two accounts have this address");
         (await studio.Accounts.FindAsync(NewPool, "new-unproven", CancellationToken.None)).Should().BeNull("nobody proved that this address is theirs");
         (await new PlatformService(studio, TimeProvider.System).FindActiveAsync(NewOperators, "new-operator", CancellationToken.None)).Should().NotBeNull();
+        operators.Should().Equal("absent@example.com");
         left.Should().BeEquivalentTo(new[]
         {
             new LeftOut("forgotten@example.com", 1, true, 1),
@@ -58,25 +62,43 @@ public sealed class NewCognitoPoolRunbookTests(PostgresFixture postgres) : IClas
         var early = await studio.SignInAsync(NewPool, "new-dana", "dana@example.com");
         early.Should().NotBe(dana, "this is what the runbook warns of");
 
-        (await studio.LinkAsync([("dana@example.com", "new-dana")], [])).Should().Equal(new LeftOut("dana@example.com", 2, true, 1));
+        (await studio.LinkAsync([("dana@example.com", "new-dana")], [])).People.Should().Equal(new LeftOut("dana@example.com", 2, true, 1));
+        (await studio.RunAsync(Runbook("duplicates")))[0].Select(row => (row[0], row[1], row[3])).Should().Equal(
+            ("dana@example.com", dana, OldPool), ("dana@example.com", early, NewPool));
 
-        await studio.RunAsync(Runbook("remove-duplicate").Replace(":'duplicate_id'", $"'{early}'", StringComparison.Ordinal));
-        (await studio.LinkAsync([("dana@example.com", "new-dana")], [])).Should().BeEmpty();
+        await studio.RemoveDuplicateAsync(early);
+        (await studio.LinkAsync([("dana@example.com", "new-dana")], [])).People.Should().BeEmpty();
         (await studio.SignInAsync(NewPool, "new-dana", "dana@example.com")).Should().Be(dana);
+    }
+
+    [Fact]
+    public async Task RemovingTheDuplicate_WithTheWrongId_TakesNothing()
+    {
+        await using var studio = await Database.CreateAsync(postgres);
+        var dana = await studio.SignInAsync(OldPool, "old-dana", "dana@example.com");
+        await studio.SignInAsync(NewPool, "new-dana", "dana@example.com");
+        var noga = await studio.SignInAsync(NewPool, "new-noga", "noga@example.com");
+
+        await studio.RemoveDuplicateAsync(dana);
+        await studio.RemoveDuplicateAsync(noga);
+
+        (await studio.Accounts.FindAsync(OldPool, "old-dana", CancellationToken.None)).Should().NotBeNull("it is the real account");
+        (await studio.Accounts.FindAsync(NewPool, "new-noga", CancellationToken.None)).Should().NotBeNull("nobody else has this address, so it is no duplicate");
     }
 
     [Fact]
     public async Task RemovingTheDuplicate_NeverTakesAnAccountThatBelongsToAStudio()
     {
         await using var studio = await Database.CreateAsync(postgres);
-        var owner = await studio.SignInAsync(OldPool, "old-owner", "owner@example.com");
+        await studio.SignInAsync(OldPool, "old-owner", "owner@example.com");
+        var owner = await studio.SignInAsync(NewPool, "new-owner", "owner@example.com");
         await new Platform.Modules.Organizations.Application.OrganizationService(studio).CreateAsync(
             new Platform.BuildingBlocks.Tenancy.AccountSnapshot(owner, Platform.BuildingBlocks.Tenancy.AccountStatus.Active, true),
             new Platform.Modules.Organizations.Application.NewOrganization("Main", "studio-main", null, null), "c", CancellationToken.None);
 
-        await studio.RunAsync(Runbook("remove-duplicate").Replace(":'duplicate_id'", $"'{owner}'", StringComparison.Ordinal));
+        await studio.RemoveDuplicateAsync(owner);
 
-        (await studio.Accounts.FindAsync(OldPool, "old-owner", CancellationToken.None)).Should().NotBeNull();
+        (await studio.Accounts.FindAsync(NewPool, "new-owner", CancellationToken.None)).Should().NotBeNull();
     }
 
     /// <summary>The SQL block of the runbook's section that starts with `-- <paramref name="name"/>:`.</summary>
@@ -123,7 +145,13 @@ public sealed class NewCognitoPoolRunbookTests(PostgresFixture postgres) : IClas
                 new DatabaseEndpoint(postgres.Host, postgres.Port, name, SslMode.Disable), master, app, platform, Role("tempo_migrator"), new NullUpgradeLog(), CancellationToken.None);
             NpgsqlDataSource Source((string Username, string Password) role) => NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder
             {
-                Host = postgres.Host, Port = postgres.Port, Database = name, Username = role.Username, Password = role.Password, SslMode = SslMode.Disable, MaxPoolSize = 3
+                Host = postgres.Host,
+                Port = postgres.Port,
+                Database = name,
+                Username = role.Username,
+                Password = role.Password,
+                SslMode = SslMode.Disable,
+                MaxPoolSize = 3
             }.ConnectionString);
             return new Database(postgres, name, suffix, Source(master), new() { [DatabaseRole.Application] = Source(app), [DatabaseRole.Platform] = Source(platform) });
         }
@@ -134,35 +162,56 @@ public sealed class NewCognitoPoolRunbookTests(PostgresFixture postgres) : IClas
             return (await Accounts.StartSessionAsync(new SignIn(pool, subject, subject, DateTimeOffset.UtcNow, "test"), CancellationToken.None)).Id;
         }
 
-        /// <summary>Step 5 as written, with the rows where `\copy` stands, up to and with the COMMIT.</summary>
-        public Task<List<LeftOut>> LinkAsync((string Email, string Subject)[] customers, (string Email, string Subject)[] operators)
+        /// <summary>Step 5 as written, with the rows where the two `\copy` lines stand, up to and with the COMMIT.</summary>
+        public async Task<(List<LeftOut> People, List<string> Operators)> LinkAsync((string Email, string Subject)[] customers, (string Email, string Subject)[] operators)
         {
             static string Rows(string table, (string Email, string Subject)[] rows) =>
                 rows.Length == 0 ? string.Empty : $"INSERT INTO {table} VALUES {string.Join(", ", rows.Select(r => $"('{r.Email}', '{r.Subject}')"))};\n";
             var sql = Runbook("link");
-            var copy = sql.Split('\n').Single(line => line.TrimStart().StartsWith("-- \\copy", StringComparison.Ordinal));
-            sql = sql.Replace(copy, Rows("new_subjects", customers) + Rows("new_operator_subjects", operators), StringComparison.Ordinal)
-                .Replace(":'old_issuer'", $"'{OldPool}'", StringComparison.Ordinal).Replace(":'new_issuer'", $"'{NewPool}'", StringComparison.Ordinal)
-                .Replace(":'old_operator_issuer'", $"'{OldOperators}'", StringComparison.Ordinal).Replace(":'new_operator_issuer'", $"'{NewOperators}'", StringComparison.Ordinal);
-            return RunAsync($"{sql}\nCOMMIT;");
+            foreach (var line in sql.Split('\n').Where(line => line.TrimStart().StartsWith("\\copy ", StringComparison.Ordinal)))
+            {
+                var rows = line.Contains("new_operator_subjects", StringComparison.Ordinal) ? Rows("new_operator_subjects", operators) : Rows("new_subjects", customers);
+                sql = sql.Replace(line, rows, StringComparison.Ordinal);
+            }
+
+            var results = await RunAsync($"{sql}\nCOMMIT;");
+            results.Should().HaveCount(2, "the block lists the people and the operators who did not link");
+            return (
+                [.. results[0].Select(row => new LeftOut((string)row[0]!, (long)row[1]!, (bool?)row[2], (long)row[3]!))],
+                [.. results[1].Select(row => (string)row[0]!)]);
         }
 
-        /// <summary>Runs as the project owner and returns the rows of the last query in it, if there is one.</summary>
-        public async Task<List<LeftOut>> RunAsync(string sql)
+        public async Task RemoveDuplicateAsync(Guid id) => await RunAsync(Runbook("remove-duplicate").Replace(":'duplicate_id'", $"'{id}'", StringComparison.Ordinal));
+
+        /// <summary>Runs as the project owner and returns the rows of each query in it.</summary>
+        public async Task<List<List<object?[]>>> RunAsync(string sql)
         {
-            var left = new List<LeftOut>();
-            await using var command = owner.CreateCommand(sql.Replace("tempo_migrator", $"tempo_migrator_{suffix}", StringComparison.Ordinal));
+            var results = new List<List<object?[]>>();
+            await using var command = owner.CreateCommand(sql
+                .Replace("tempo_migrator", $"tempo_migrator_{suffix}", StringComparison.Ordinal)
+                .Replace(":'old_issuer'", $"'{OldPool}'", StringComparison.Ordinal)
+                .Replace(":'new_issuer'", $"'{NewPool}'", StringComparison.Ordinal)
+                .Replace(":'old_operator_issuer'", $"'{OldOperators}'", StringComparison.Ordinal)
+                .Replace(":'new_operator_issuer'", $"'{NewOperators}'", StringComparison.Ordinal));
             await using var reader = await command.ExecuteReaderAsync();
             do
             {
+                if (reader.FieldCount == 0)
+                {
+                    continue;
+                }
+
+                var rows = new List<object?[]>();
                 while (await reader.ReadAsync())
                 {
-                    left.Add(new LeftOut(reader.GetString(0), reader.GetInt64(1), await reader.IsDBNullAsync(2) ? null : reader.GetBoolean(2), reader.GetInt64(3)));
+                    rows.Add([.. Enumerable.Range(0, reader.FieldCount).Select(i => reader.IsDBNull(i) ? null : reader.GetValue(i))]);
                 }
+
+                results.Add(rows);
             }
             while (await reader.NextResultAsync());
 
-            return left;
+            return results;
         }
 
         public async Task AsSuperuserAsync(string sql)
