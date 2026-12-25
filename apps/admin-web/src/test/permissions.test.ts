@@ -9,14 +9,21 @@ const file = "../../../../backend/Tempo.Platform/BuildingBlocks/Tenancy/Permissi
 const source = readFileSync(fileURLToPath(new URL(file, import.meta.url)), "utf8");
 const keys = new Map([...source.matchAll(/const string (\w+) = "([^"]+)"/g)].map((match) => [match[1]!, match[2]!]));
 
-it("gives the owner every permission of the API", () => {
-  expect(keys.size).toBeGreaterThan(30);
-  expect([...permissionsFor.owner].sort()).toEqual([...keys.values()].sort());
+/** The permissions named between two marks of the source, as the API sends them. */
+function named(from: RegExp, each: RegExp): string[] {
+  const block = from.exec(source);
+  expect(block, `${from} is still in Permissions.cs`).not.toBeNull();
+  return [...block![1]!.matchAll(each)].map((match) => keys.get(match[1]!)!).sort();
+}
+
+it("gives the owner every permission of the API's catalog", () => {
+  const catalog = named(/ Catalog = new Dictionary<string, string>\s*\{([\s\S]*?)\n\s*\};/, /\[(\w+)\] = "/g);
+  expect(catalog.length).toBeGreaterThan(30);
+  expect([...permissionsFor.owner].sort()).toEqual(catalog);
 });
 
 it("gives staff what the API's staff role has", () => {
-  const role = /SystemRole Staff = new\([\s\S]*?\{([\s\S]*?)\}\);/.exec(source)![1]!;
-  const staff = [...role.matchAll(/Permissions\.(\w+)/g)].map((match) => keys.get(match[1]!)!);
+  const staff = named(/SystemRole Staff = new\([\s\S]*?\{([\s\S]*?)\}\);/, /Permissions\.(\w+)/g);
   expect(staff.length).toBeGreaterThan(5);
-  expect([...permissionsFor.staff].sort()).toEqual(staff.sort());
+  expect([...permissionsFor.staff].sort()).toEqual(staff);
 });

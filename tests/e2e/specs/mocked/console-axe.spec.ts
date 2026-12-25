@@ -364,6 +364,24 @@ for (const [name, path] of screens)
         .locator(".tp-table-wrap")
         .evaluateAll((wraps) => wraps.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.ariaLabel));
       expect.soft(cut, `no table hides columns behind a sideways scroll at ${width}`).toEqual([]);
+      // On a phone a row's button stands beside the row's first line: a long email must wrap before it.
+      const covered = await page.locator(".tp-table--stack tr:has(> .tp-table__end)").evaluateAll((rows) =>
+        rows.flatMap((row) => {
+          const text = document.createRange();
+          text.selectNodeContents(row.firstElementChild!);
+          const button = row.querySelector(".tp-table__end > *")?.getBoundingClientRect();
+          const hit = [...text.getClientRects()].some(
+            (line) =>
+              button &&
+              line.left < button.right &&
+              button.left < line.right &&
+              line.top < button.bottom &&
+              button.top < line.bottom,
+          );
+          return hit ? [row.firstElementChild!.textContent] : [];
+        }),
+      );
+      expect.soft(covered, `no row's button covers its first line at ${width}`).toEqual([]);
       expect.soft(await faintTexts(page), `every text is readable at ${width}`).toEqual([]);
     }
     expect(errors, "no script error on the screen").toEqual([]);
