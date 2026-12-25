@@ -19,12 +19,23 @@ const capReached = {
 };
 const expiredCode = { status: 400, body: { __type: "ExpiredCodeException", message: "Invalid code provided." } };
 
-function setup(answers: Record<string, { status: number; body: object }>, initialView: "email" | "signup") {
+interface Answer {
+  status: number;
+  body: object;
+}
+const choosePassword: Answer = {
+  status: 200,
+  body: { ChallengeName: "SELECT_CHALLENGE", Session: "s", AvailableChallenges: ["PASSWORD"] },
+};
+
+/** One answer per Cognito action, or a list to answer from in turn. */
+function setup(answers: Record<string, Answer | Answer[]>, initialView: "email" | "signup") {
   const calls: string[] = [];
   const fetch = vi.fn((_url: RequestInfo | URL, init?: RequestInit) => {
     const action = new Headers(init?.headers).get("X-Amz-Target")?.split(".").pop() ?? "";
     calls.push(action);
-    const answer = answers[action];
+    const entry = answers[action];
+    const answer = Array.isArray(entry) ? entry.shift() : entry;
     if (!answer) throw new Error(`unexpected ${action}`);
     return Promise.resolve(new Response(JSON.stringify(answer.body), { status: answer.status }));
   });
@@ -48,6 +59,13 @@ async function signUp(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole("button", { name: "יצירת חשבון" }));
 }
 
+async function askForReset(user: ReturnType<typeof userEvent.setup>) {
+  await user.type(screen.getByLabelText("אימייל"), "noga@example.com");
+  await user.click(screen.getByRole("button", { name: "המשך" }));
+  await user.click(await screen.findByRole("button", { name: "שכחתי סיסמה" }));
+  await user.click(await screen.findByRole("button", { name: "שליחת קוד" }));
+}
+
 describe("the day's emails ran out", () => {
   it("sign-up: stays on the form with one Hebrew line, not a general failure", async () => {
     const { user, calls } = setup({ SignUp: capReached }, "signup");
@@ -61,20 +79,8 @@ describe("the day's emails ran out", () => {
   });
 
   it("forgot password: the same line, and no code field to wait at", async () => {
-    const { user } = setup(
-      {
-        InitiateAuth: {
-          status: 200,
-          body: { ChallengeName: "SELECT_CHALLENGE", Session: "s", AvailableChallenges: ["PASSWORD"] },
-        },
-        ForgotPassword: capReached,
-      },
-      "email",
-    );
-    await user.type(screen.getByLabelText("אימייל"), "noga@example.com");
-    await user.click(screen.getByRole("button", { name: "המשך" }));
-    await user.click(await screen.findByRole("button", { name: "שכחתי סיסמה" }));
-    await user.click(await screen.findByRole("button", { name: "שליחת קוד" }));
+    const { user } = setup({ InitiateAuth: choosePassword, ForgotPassword: capReached }, "email");
+    await askForReset(user);
 
     const alert = await screen.findByRole("alert");
     expect(alert).not.toHaveTextContent("משהו השתבש");
@@ -82,8 +88,9 @@ describe("the day's emails ran out", () => {
     expect(screen.queryByLabelText("קוד בן שש ספרות")).not.toBeInTheDocument();
   });
 
-  // Known faults, filed on board #746 for the apps lane. When one is fixed its test turns red: make it a plain `it`.
-  it.fails("does not say that a new code was sent when it was not", async () => {
+  // Three known faults, filed on board #746 for the apps lane. Each flow runs twice: a plain test proves that it reaches
+  // the fault, and an expected failure holds what the text should be. Once fixed, that one turns red: make it a plain `it`.
+  async function expiredSignUpCode() {
     const { user, calls } = setup(
       {
         SignUp: { status: 200, body: { Session: "s" } },
@@ -95,15 +102,55 @@ describe("the day's emails ran out", () => {
     await signUp(user);
     await user.type(await screen.findByLabelText("קוד בן שש ספרות"), "123456");
     await user.click(screen.getByRole("button", { name: "אישור" }));
+    return { alert: await screen.findByRole("alert"), calls };
+  }
 
-    const alert = await screen.findByRole("alert");
-    if (!calls.includes("ResendConfirmationCode")) return; // Not the case under test: this would turn the test red.
-    expect(alert).not.toHaveTextContent("שלחנו קוד חדש");
+  async function expiredResetCode() {
+    const { user, calls } = setup(
+      {
+        InitiateAuth: choosePassword,
+        ForgotPassword: [{ status: 200, body: {} }, capReached],
+        ConfirmForgotPassword: expiredCode,
+      },
+      "email",
+    );
+    await askForReset(user);
+    await user.type(await screen.findByLabelText("קוד בן שש ספרות"), "123456");
+    await user.type(screen.getByLabelText("סיסמה חדשה"), "New-Password-12");
+    await user.click(screen.getByRole("button", { name: "שמירת הסיסמה" }));
+    return { alert: await screen.findByRole("alert"), calls };
+  }
+
+  async function refusedSignUp() {
+    const { user, calls } = setup({ SignUp: capReached }, "signup");
+    await signUp(user);
+    return { alert: await screen.findByRole("alert"), calls };
+  }
+
+  it.each([
+    ["an expired sign-up code", expiredSignUpCode, "הקוד פג", ["SignUp", "ConfirmSignUp", "ResendConfirmationCode"]],
+    [
+      "an expired reset code",
+      expiredResetCode,
+      "הקוד פג",
+      ["InitiateAuth", "ForgotPassword", "ConfirmForgotPassword", "ForgotPassword"],
+    ],
+    ["a refused sign-up", refusedSignUp, "יותר מדי ניסיונות", ["SignUp"]],
+  ] as const)("%s: the flow reaches its message", async (_, flow, text, expected) => {
+    const { alert, calls } = await flow();
+    expect(alert).toHaveTextContent(text);
+    expect(calls).toEqual(expected);
   });
 
-  it.fails("does not promise that a few minutes are enough", async () => {
-    const { user } = setup({ SignUp: capReached }, "signup");
-    await signUp(user);
-    expect(await screen.findByRole("alert")).not.toHaveTextContent("בעוד כמה דקות");
+  it.fails("an expired sign-up code: does not say that a new code was sent when it was not", async () => {
+    expect((await expiredSignUpCode()).alert).not.toHaveTextContent("שלחנו קוד חדש");
+  });
+
+  it.fails("an expired reset code: does not say that a new code was sent when it was not", async () => {
+    expect((await expiredResetCode()).alert).not.toHaveTextContent("שלחנו קוד חדש");
+  });
+
+  it.fails("a refused sign-up: does not promise that a few minutes are enough", async () => {
+    expect((await refusedSignUp()).alert).not.toHaveTextContent("בעוד כמה דקות");
   });
 });
