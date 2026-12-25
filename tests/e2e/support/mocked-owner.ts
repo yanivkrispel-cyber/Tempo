@@ -1,6 +1,6 @@
 import type { BrowserContext } from "@playwright/test";
 import { permissionsFor } from "../../../apps/admin-web/src/test/permissions";
-import { mockedMembershipId, mockedSlug, ownerAccount, serveConsole } from "./mocked-console";
+import { mockedMembershipId, mockedSlug, ownerAccount, serveConsole, systemRole } from "./mocked-console";
 import { mockedData } from "./mocked-data";
 
 // A used studio as its owner sees it: an answer for every read of the console.
@@ -44,13 +44,13 @@ const contactPoint = (n: number, type: string, value: string) => ({
   version: "1",
 });
 const child = { id: id(702), displayName: "Yoav Member" };
-const member = (n: number, role: string, displayName: string, email: string) => ({
+const member = (n: number, role: Parameters<typeof systemRole>[0], displayName: string, email: string) => ({
   id: n === 1 ? mockedMembershipId : id(80 + n),
   userAccountId: id(90 + n),
   displayName,
   email,
   role,
-  roles: [],
+  roles: [systemRole(role)],
   personId: null,
   status: "active",
   joinedAt: ago(40),
@@ -153,7 +153,13 @@ const answers: Record<string, unknown> = {
     ],
   },
   [`/people/${person.id}/consents`]: list(...consents),
-  [`/people/${person.id}/passes`]: list(...passes),
+  [`/people/${person.id}/passes`]: list(...passes, {
+    ...passes[0]!,
+    id: id(601),
+    product: { id: id(611), name: "מנוי חודשי", kind: "membership", weeklyCap: 2 },
+    entries: null,
+    entriesLeft: null,
+  }),
   [`/people/${person.id}/health-declaration`]: {
     status: "needs_medical_approval",
     declarationId: id(9),
@@ -198,6 +204,7 @@ const answers: Record<string, unknown> = {
     member(1, "owner", "Dana Owner", "owner@example.com"),
     member(2, "staff", longName, longEmail),
     member(3, "client", "Noa Member", "member@example.com"),
+    member(4, "admin", "Gal Manager", "manager@example.com"),
   ),
   "/invitations": list(
     ...["pending", "expired"].map((status, n) => ({
@@ -212,11 +219,8 @@ const answers: Record<string, unknown> = {
     })),
   ),
   "/roles": {
-    items: (["owner", "admin", "staff", "client"] as const).map((key, n) => ({
-      id: id(20 + n),
-      key,
-      displayName: ["בעלים", "מנהל", "צוות", "מתאמן"][n],
-      isSystem: true,
+    items: (["owner", "admin", "staff", "client"] as const).map((key) => ({
+      ...systemRole(key),
       permissions: key === "client" ? [] : permissionsFor[key === "staff" ? "staff" : "owner"],
     })),
   },
