@@ -15,6 +15,7 @@ import { measureFit } from "../../support/screens";
 const email = "a.very.long.address.for.a.member@some-company.example.com";
 const password = "Correct-Horse-9";
 const code = "קוד בן שש ספרות";
+const accents = ["sage", "olive", "ocean", "plum", "rose", "terracotta", "sand", "graphite"];
 
 const challenge = (name: string, more = {}): CognitoAnswer => ({
   ChallengeName: name,
@@ -184,7 +185,11 @@ for (const width of [390, 1280])
       expect.soft(fit.overflow, "no sideways scroll").toBe(0);
       expect.soft(fit.smallTargets, "every control is big enough for a finger").toEqual([]);
       await expectNoSeriousA11yViolations(page, testInfo, `client-web sign-in ${name} ${width}`);
-      expect.soft(await faintTexts(page), "every text is readable on what is really behind it").toEqual([]);
+      // The studio's accent colors the links: every accent on the steps with the most of them and with an error.
+      for (const accent of name === "wrong password" || name === "outage" ? accents : ["ocean"]) {
+        await page.getByRole("main").evaluate((main, value) => main.setAttribute("data-accent", value), accent);
+        expect.soft(await faintTexts(page), `every text is readable on what is behind it, ${accent}`).toEqual([]);
+      }
       expect(errors, "no script error on the page").toEqual([]);
       expect(unknown, "every call to Cognito has a made-up answer").toEqual([]);
       await context.close();

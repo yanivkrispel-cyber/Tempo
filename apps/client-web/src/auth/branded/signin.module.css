@@ -67,9 +67,12 @@
   color: var(--ink);
 }
 /* Less see-through than --glass: small links and notes sit on it, over a ground that turns dark at its foot. 85% keeps
-   4.5:1 for every accent and for the error text, on a black photo too. */
-.stage .sheet {
-  background: #fbfaf8d9;
+   4.5:1 for every accent and for the error text, on a black photo too. Without blur the sheet stays solid, as .tp-glass
+   does then. */
+@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
+  .stage .sheet {
+    background: color-mix(in srgb, var(--paper) 85%, transparent);
+  }
 }
 .form {
   display: flex;
