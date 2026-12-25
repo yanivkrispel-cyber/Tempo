@@ -15,6 +15,13 @@ await unwrap(api.POST("/api/v1/invitations/accept", { body: { token } })); // th
   with `authHeader: "X-Tempo-Authorization"` when the API is reached through CloudFront.
 - `TempoApiError` carries `status`, the Problem `code`, `correlationId` and `retryAfterSeconds` (on 429).
 
+## Error reports
+
+`@tempo/api-client/errors` tells the API about errors the app's user met (`POST /api/v1/client-errors`). Each app's
+`main.tsx` starts it in a built app only, so tests and a developer's machine send nothing. It sends the route's pattern,
+the error and its frames, five reports a page load at most. **Never put a person's data in an `Error`'s message:** quoted
+text, Hebrew, addresses, numbers and tokens are taken out, but a bare Latin name cannot be recognised.
+
 ## When the contract changes
 
 ```sh

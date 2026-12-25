@@ -15,15 +15,31 @@ afterEach(() => vi.restoreAllMocks());
 function open(path: string, broken: Record<string, unknown>) {
   const api = apiStub({ ...createStudio().routes, ...broken });
   const router = createMemoryRouter(routes, { initialEntries: [path] });
-  render(<App router={router} auth={signedInAuth()} apiUrl="https://api.test" fetch={api.fetch} now={testNow} />);
+  const onError = vi.fn();
+  render(
+    <App
+      router={router}
+      auth={signedInAuth()}
+      apiUrl="https://api.test"
+      fetch={api.fetch}
+      now={testNow}
+      onError={onError}
+    />,
+  );
+  return { api, onError };
 }
 
 const crashed = () => screen.findByRole("heading", { level: 1, name: "משהו השתבש" });
 
 describe("a screen that crashes", () => {
   it("says so in Hebrew inside the frame, and another tab still opens", async () => {
-    open("/book", { [`GET /api/v1/organizations/${organizationId}/sessions`]: { items: [{ id: "broken" }] } });
+    const { api, onError } = open("/book", {
+      [`GET /api/v1/organizations/${organizationId}/sessions`]: { items: [{ id: "broken" }] },
+    });
     expect(await crashed()).toHaveFocus();
+    // For the error report (#746 O1-1); a test, like a developer's machine, sends none.
+    expect(onError.mock.calls[0]![0]).toBeInstanceOf(TypeError);
+    expect(api.requests.some((request) => request.url.includes("client-errors"))).toBe(false);
     expect(screen.getByRole("main")).toHaveClass("tp-page--tabbar");
     expect(screen.queryByText(/Unexpected Application Error|TypeError/)).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "טעינה מחדש" })).toBeInTheDocument();
@@ -50,9 +66,11 @@ describe("a crash above the screens", () => {
       throw new TypeError("broken");
     });
     const router = createMemoryRouter(routes, { initialEntries: ["/"] });
+    const onError = vi.fn();
     render(
       <App
         router={router}
+        onError={onError}
         auth={auth}
         apiUrl="https://api.test"
         fetch={apiStub({}).fetch}
@@ -61,29 +79,7 @@ describe("a crash above the screens", () => {
       />,
     );
     expect(await crashed()).toHaveFocus();
-    expect(screen.getByRole("button", { name: "טעינה מחדש" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "לדף הבית" })).toHaveAttribute("href", "/s/mock/");
-  });
-});
-
-describe("a crash above the screens", () => {
-  it("says so in Hebrew too, not an empty page, with a way home that needs no router", async () => {
-    const auth = signedInAuth();
-    vi.spyOn(auth, "subscribe").mockImplementation(() => {
-      throw new TypeError("broken");
-    });
-    const router = createMemoryRouter(routes, { initialEntries: ["/"] });
-    render(
-      <App
-        router={router}
-        auth={auth}
-        apiUrl="https://api.test"
-        fetch={apiStub({}).fetch}
-        now={testNow}
-        studioSlug="mock"
-      />,
-    );
-    expect(await crashed()).toHaveFocus();
+    expect(onError).toHaveBeenCalledWith(expect.objectContaining({ message: "broken" }));
     expect(screen.getByRole("button", { name: "טעינה מחדש" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "לדף הבית" })).toHaveAttribute("href", "/s/mock/");
   });

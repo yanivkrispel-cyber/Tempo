@@ -109,7 +109,8 @@ GitHub stays on the Free plan (decided 2026-10-14), so branch protection is a te
   `returnTo` stays under `/s/<slug>/`. docs/37 section 12.9. Since board #746 (K3) the apps' error reports
   (`POST /client-errors`, no sign-in) have the same two layers: 60 an hour per address, and 1 a second for everyone
   together at the gateway. The API scrubs emails, phones, tokens, ids and query strings before it logs one line;
-  `tools/scripts/client-errors-report.mjs` counts them.
+  `tools/scripts/client-errors-report.mjs` counts them. The apps send them from a built app only (`@tempo/api-client/errors`, started in each
+  `main.tsx`). **Never put a person's data in an `Error`'s message**: a bare Latin name cannot be scrubbed.
 - **D25 share links by intent (approved 2026-10-19 night, built 2026-10-20 on board #404, SL-1 to SL-10):** a link
   leads to a class, the week, an offer or the prices, each with its own page in the studio's look and `?src=`; the
   owner lists products publicly with offers for newcomers; the offer join joins, grants and books in one
