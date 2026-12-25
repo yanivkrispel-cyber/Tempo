@@ -394,9 +394,10 @@ public sealed class ClosureService(IDataSourceProvider dataSources, TimeProvider
             extended = (int)(await hold.ExecuteScalarAsync(cancellationToken))!;
         }
 
+        // Freezes add and take whole days too, so the end cannot pass the start today; greatest() keeps it a rule.
         await using var shorten = unitOfWork.Command(
             """
-            UPDATE scheduling.passes ps SET ends_on = ps.ends_on - e.days, updated_at = now(), version = ps.version + 1
+            UPDATE scheduling.passes ps SET ends_on = greatest(ps.starts_on, ps.ends_on - e.days), updated_at = now(), version = ps.version + 1
             FROM scheduling.closure_pass_extensions e
             WHERE ps.organization_id = $1 AND e.organization_id = $1 AND e.closure_id = $2 AND e.pass_id = ps.id AND ps.status = 'active'
               AND NOT EXISTS (

@@ -103,6 +103,44 @@ public sealed class ClosureServiceTests(PostgresFixture postgres) : IClassFixtur
     }
 
     [Fact]
+    public async Task AClosure_StaysInItsOwnStudio()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var a = await StudioAsync(db);
+        var b = await StudioAsync(db, "other");
+        // Day 60 is past the eight weeks that exist today, so the daily job creates it, as the platform role.
+        var weeklyA = await WeeklyAsync(a, Day(60).DayOfWeek);
+        var weeklyB = await WeeklyAsync(b, Day(60).DayOfWeek);
+        var openInB = await SessionAsync(db, b, 59);
+        var closed = await a.Closures.CreateAsync(a.Owner, new NewClosure(Day(58), Day(62), "חופשה", true, null), CancellationToken.None);
+
+        (await db.AsMasterAsync("SELECT status FROM scheduling.sessions WHERE id = $1", openInB)).Should().Be("scheduled");
+        (await b.Closures.ListAsync(b.Owner, Day(0), Day(90), CancellationToken.None)).Should().BeEmpty();
+        (await CodeAsync(() => b.Closures.UndoAsync(b.Owner, closed.Id, null, CancellationToken.None))).Should().Be("closure.not_found");
+        (await db.AsMasterAsync("SELECT status FROM scheduling.closures WHERE id = $1", closed.Id)).Should().Be("active");
+
+        await new SchedulingDailyJob(db, new FixedClock(DateTimeOffset.UtcNow.AddDays(14))).RunAsync(CancellationToken.None);
+        (await db.AsMasterAsync("SELECT status FROM scheduling.sessions WHERE template_id = $1 AND local_date = $2", weeklyA, Day(60))).Should().Be("cancelled");
+        (await db.AsMasterAsync("SELECT status FROM scheduling.sessions WHERE template_id = $1 AND local_date = $2", weeklyB, Day(60))).Should().Be("scheduled");
+        await b.Closures.CreateAsync(b.Owner, new NewClosure(Day(58), Day(62), "חופשה", false, null), CancellationToken.None);
+    }
+
+    [Fact]
+    public async Task Undo_NeverEndsAPassBeforeItStarts()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var s = await StudioAsync(db);
+        var pass = await PassAsync(db, s, await PersonAsync(s, "noga"), 5, 12);
+        var closed = await s.Closures.CreateAsync(s.Owner, new NewClosure(Day(10), Day(17), "חג", true, null), CancellationToken.None);
+        (await EndAsync(db, pass)).Should().Be(Day(20));
+        await db.AsMasterAsync("UPDATE scheduling.passes SET ends_on = $2 WHERE id = $1", pass, Day(9)); // something else took days off since
+
+        (await s.Closures.UndoAsync(s.Owner, closed.Id, null, CancellationToken.None)).PassesShortened.Should().Be(1);
+
+        (await EndAsync(db, pass)).Should().Be(Day(5));
+    }
+
+    [Fact]
     public async Task ExtendingPasses_GivesTheClosedDaysBack_LessTheFrozenOnes()
     {
         await using var db = await MigratedDatabase.CreateAsync(postgres);
@@ -327,13 +365,13 @@ public sealed class ClosureServiceTests(PostgresFixture postgres) : IClassFixtur
 
     private static DateOnly Day(int fromToday) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, Israel).DateTime).AddDays(fromToday);
 
-    private static async Task<Studio> StudioAsync(MigratedDatabase db)
+    private static async Task<Studio> StudioAsync(MigratedDatabase db, string name = "main")
     {
         var id = Guid.CreateVersion7();
         await db.AsMasterAsync(
-            "INSERT INTO identity.user_accounts (id, status, email, email_verified, identity_synced_at, created_at, updated_at) VALUES ($1, 'active', 'owner@example.com', true, now(), now(), now())",
-            id);
-        var studio = await new OrganizationService(db).CreateAsync(new AccountSnapshot(id, AccountStatus.Active, true), new NewOrganization("Main", "studio-main", null, null), "c", CancellationToken.None);
+            "INSERT INTO identity.user_accounts (id, status, email, email_verified, identity_synced_at, created_at, updated_at) VALUES ($1, 'active', $2, true, now(), now(), now())",
+            id, $"owner-{name}@example.com");
+        var studio = await new OrganizationService(db).CreateAsync(new AccountSnapshot(id, AccountStatus.Active, true), new NewOrganization(name, $"studio-{name}", null, null), "c", CancellationToken.None);
         var membership = (await new MembershipDirectory(db).FindAsync(id, studio.Id, CancellationToken.None))!;
         var owner = new TenantContext(studio.Id, id, membership.MembershipId, MembershipRole.Owner, OrganizationStatus.Active, "test");
         var timetable = new TimetableService(db, TimeProvider.System);
