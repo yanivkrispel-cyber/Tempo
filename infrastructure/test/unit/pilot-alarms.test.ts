@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import cdkJson from "../../cdk.json";
 import developmentConfig from "../../config/development";
 import productionConfig from "../../config/production";
+import stagingConfig from "../../config/staging";
 import { TempoEnvironmentConfig, validateEnvironmentConfig } from "../../config/environment-config";
 import { TempoStage } from "../../lib/tempo-stage";
 import { dev, prod } from "./helpers/synth";
@@ -59,7 +60,7 @@ describe("Pilot alarms (board #746 K5)", () => {
     });
   });
 
-  it("a failing check stays in alarm until a later run has passed", () => {
+  it("a failing check stays in alarm until its next run: the window is longer than the interval", () => {
     const covered = (name: string) => alarm(name).Period * alarm(name).EvaluationPeriods;
     expect(alarm("canary-failure")).toMatchObject({ MetricName: "Errors", DatapointsToAlarm: 1 });
     expect(alarm("canary-failure").Dimensions).toEqual([{ Name: "FunctionName", Value: "tempo-dev-api-canary" }]);
@@ -86,6 +87,18 @@ describe("Pilot alarms (board #746 K5)", () => {
       resources(stage, "AWS::Lambda::Function").find((f) => f.FunctionName === "tempo-dev-api-canary")?.Environment.Variables.FAIL_WHEN_ALERTING;
     expect(flag(pilot)).toBe("true");
     expect(flag(dev)).toBeUndefined();
+  });
+
+  it("go off before production is there: the ten free alarms are shared by the whole organization", () => {
+    // Production's config always has its ten on, so what tells is its account: a placeholder until it is provisioned.
+    const ready = (config: TempoEnvironmentConfig) => !/^0+$/.test(config.accountId);
+    const sharesTheFreeTier = (development: TempoEnvironmentConfig, others: TempoEnvironmentConfig[]) =>
+      !development.observability.pilotAlarmsEnabled || !others.some((other) => ready(other) && other.observability.alarmsEnabled);
+
+    expect(sharesTheFreeTier(developmentConfig, [stagingConfig, productionConfig])).toBe(true);
+    // The check itself: with the flag on, it holds today and stops holding on the day production gets its account.
+    expect(sharesTheFreeTier(withPilotAlarms, [stagingConfig, productionConfig])).toBe(true);
+    expect(sharesTheFreeTier(withPilotAlarms, [{ ...productionConfig, accountId: "111111111111" }])).toBe(false);
   });
 
   it("cannot be on together with the full set, or without the canary", () => {

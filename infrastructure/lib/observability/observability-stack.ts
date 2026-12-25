@@ -215,8 +215,9 @@ export class ObservabilityStack extends Stack {
   private addPilotAlarms(config: TempoEnvironmentConfig, props: ObservabilityStackProps): void {
     const fiveMinutes = Duration.minutes(5);
     const topic = createAlarmTopic(this, "AlarmTopic", { topicName: resourceName(config, "alarms") });
-    // Failed runs of a function that runs on a schedule, over a little more than one interval: the alarm stays on until
-    // a later run has passed, instead of closing and opening again between runs.
+    // Failed runs of a function that runs on a schedule. The window is a little longer than the longest interval, so the
+    // alarm doesn't close and open again between runs, and it closes one window after the last failed run: 65 minutes
+    // for the canary, 7 hours for Neon. No runs at all is not an alarm here (missing data counts as fine), for Neon too.
     const failedRuns = (id: string, name: string, functionName: string, alarmDescription: string, period: Duration, periods: number) =>
       new Alarm(this, id, {
         alarmName: resourceName(config, name),
