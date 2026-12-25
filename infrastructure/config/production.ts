@@ -21,6 +21,7 @@ const productionConfig: TempoEnvironmentConfig = {
   domainName: undefined,
   hostedZoneId: undefined,
 
+  holdsPilot: true,
   enableDeletionProtection: true,
 
   operatorMfa: "required",

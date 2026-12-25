@@ -18,6 +18,7 @@ const stagingConfig: TempoEnvironmentConfig = {
   domainName: undefined,
   hostedZoneId: undefined,
 
+  holdsPilot: false,
   enableDeletionProtection: true,
 
   operatorMfa: "required",

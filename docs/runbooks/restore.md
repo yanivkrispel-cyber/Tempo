@@ -66,8 +66,9 @@ and gives every user a new `sub`. If nobody links them, the first sign-in create
 no memberships, no studios. The old account, with everything that belongs to it, is still there but unreachable.
 `user_accounts.email` is not unique, so nothing stops this.
 
-**When.** Production's pools are `RETAIN` with deletion protection, so this is for a pool that was deleted by hand,
-rebuilt in a new account or region, or for dev (its pools are `DESTROY`).
+**When.** The pools of every environment that holds the pilot (dev, and later production) are `RETAIN` with deletion
+protection (board #746, K1), so this is for a pool whose protection was turned off and that was then deleted, or one
+rebuilt in a new account or region.
 
 Cognito cannot export passwords or TOTP secrets: every user sets a new password and the owners enroll TOTP again.
 
