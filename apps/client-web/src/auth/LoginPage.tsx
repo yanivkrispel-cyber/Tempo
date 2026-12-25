@@ -5,6 +5,7 @@ import { useStudioBrand } from "../app/studioLook";
 import { useAuth } from "./AuthProvider";
 import { BrandedLoginPage } from "./BrandedLoginPage";
 import { brandedLoginEnabled } from "./config";
+import { AccessibilityLink } from "../features/legal/AccessibilityLink";
 import { SignInButtons } from "./SignInButtons";
 
 /**
@@ -43,9 +44,7 @@ export function LoginPage() {
         <h1>ברוכים הבאים ל־Tempo</h1>
         <p className="tp-muted">התחברו כדי לראות את השיעורים וההזמנות שלכם.</p>
         <SignInButtons returnTo={returnTo} />
-        <a href="/accessibility" className="tp-caption">
-          הצהרת נגישות
-        </a>
+        <AccessibilityLink />
       </div>
     </main>
   );

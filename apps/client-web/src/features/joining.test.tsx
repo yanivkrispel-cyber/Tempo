@@ -33,6 +33,8 @@ describe("/invite", () => {
     const redirect = vi.fn();
     const flowStorage = memoryStorage();
     const first = renderAt(`/invite#${token}`, signedOutAuth({ redirect, flowStorage }), {});
+    // The accessibility statement is a tap away before signing in (#746 O1-2).
+    expect(await screen.findByRole("link", { name: "הצהרת נגישות" })).toHaveAttribute("href", "/accessibility");
     await userEvent.click(await screen.findByRole("button", { name: "התחברות" }));
     await waitFor(() => expect(redirect).toHaveBeenCalledOnce());
     expect(JSON.parse(flowStorage.getItem("tempo.client-web.signin")!)).toMatchObject({ returnTo: "/invite" });
