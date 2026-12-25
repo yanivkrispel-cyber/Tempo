@@ -284,7 +284,9 @@ export class ApiStack extends Stack {
     // (board #404, S-A). API Gateway matches the most specific route, so the function sees the same requests.
     const publicRoutes = [
       ...this.httpApi.addRoutes({ path: "/api/v1/public/{proxy+}", methods: [HttpMethod.GET], integration }),
-      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration })
+      ...this.httpApi.addRoutes({ path: "/api/v1/public/studios/{slug}/join", methods: [HttpMethod.POST], integration }),
+      // The apps' error reports, also from a visitor who is not signed in (board #746 K3).
+      ...this.httpApi.addRoutes({ path: "/api/v1/client-errors", methods: [HttpMethod.POST], integration })
     ];
 
     const accessLogGroup = createLogGroup(this, "AccessLogGroup", config, {
@@ -304,10 +306,11 @@ export class ApiStack extends Stack {
         format: ACCESS_LOG_FORMAT
       }
     });
-    const { reads, join } = config.publicThrottle;
+    const { reads, join, clientErrors } = config.publicThrottle;
     (stage.node.defaultChild as CfnStage).routeSettings = {
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: reads.rateLimit, ThrottlingBurstLimit: reads.burstLimit },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit }
+      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: join.rateLimit, ThrottlingBurstLimit: join.burstLimit },
+      "POST /api/v1/client-errors": { ThrottlingRateLimit: clientErrors.rateLimit, ThrottlingBurstLimit: clientErrors.burstLimit }
     };
     // A stage's route settings must name routes that already exist.
     for (const route of publicRoutes) stage.node.addDependency(route);

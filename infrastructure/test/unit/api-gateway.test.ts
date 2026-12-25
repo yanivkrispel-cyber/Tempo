@@ -68,8 +68,8 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
   const template = stackTemplate("Api");
   const stage = () => Object.values(template.findResources("AWS::ApiGatewayV2::Stage"))[0].Properties;
 
-  it("routes public reads and the public join on their own route keys, to the same function, without an authorizer", () => {
-    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+  it("routes public reads, the public join and the apps' error reports on their own route keys, to the same function, without an authorizer", () => {
+    for (const key of ["GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join", "POST /api/v1/client-errors"]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });
@@ -78,7 +78,8 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     expect(stage().DefaultRouteSettings).toMatchObject({ ThrottlingRateLimit: 50, ThrottlingBurstLimit: 100 });
     expect(stage().RouteSettings).toEqual({
       "GET /api/v1/public/{proxy+}": { ThrottlingRateLimit: 10, ThrottlingBurstLimit: 12 },
-      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 }
+      "POST /api/v1/public/studios/{slug}/join": { ThrottlingRateLimit: 2, ThrottlingBurstLimit: 4 },
+      "POST /api/v1/client-errors": { ThrottlingRateLimit: 1, ThrottlingBurstLimit: 2 }
     });
   });
 
@@ -87,9 +88,9 @@ describe("The public routes have their own, lower throttle (board #404, S-A)", (
     const dependsOn = [template.toJSON().Resources[stageId].DependsOn ?? []].flat() as string[];
     const routes = template.findResources("AWS::ApiGatewayV2::Route");
     const throttled = Object.entries(routes)
-      .filter(([, r]) => (r.Properties.RouteKey as string).includes("/public/"))
+      .filter(([, r]) => (r.Properties.RouteKey as string) in stage().RouteSettings)
       .map(([id]) => id);
-    expect(throttled).toHaveLength(2);
+    expect(throttled).toHaveLength(3);
     expect(dependsOn).toEqual(expect.arrayContaining(throttled));
   });
 
@@ -155,7 +156,7 @@ describe("Phase 1 routes and database access (docs/26)", () => {
   });
 
   it("keeps the health check and the public routes anonymous", () => {
-    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join"]) {
+    for (const key of ["GET /api/v1/health", "GET /api/v1/public/{proxy+}", "POST /api/v1/public/studios/{slug}/join", "POST /api/v1/client-errors"]) {
       template.hasResourceProperties("AWS::ApiGatewayV2::Route", { RouteKey: key, AuthorizationType: "NONE" });
     }
   });

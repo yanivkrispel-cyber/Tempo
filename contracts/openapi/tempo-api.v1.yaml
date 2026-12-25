@@ -143,7 +143,6 @@ paths:
     post:
       tags: [Diagnostics]
       operationId: reportClientError
-      x-tempo-planned: true
       summary: An app reports an error its user met (no sign-in needed)
       description: |
         Board #746, K3. The apps send it from their crash screen and from `error` and `unhandledrejection`; it works
