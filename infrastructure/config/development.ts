@@ -20,7 +20,9 @@ const developmentConfig: TempoEnvironmentConfig = {
   domainName: undefined,
   hostedZoneId: undefined,
 
-  enableDeletionProtection: false,
+  // The pilot runs here unless Kris picks a separate environment (board #746, Q-1; protection on is Q-5's default).
+  holdsPilot: true,
+  enableDeletionProtection: true,
 
   // Testing phase (Kris, 2026-10-17): operators sign in with a password; TOTP stays available to whoever sets it up.
   operatorMfa: "optional",

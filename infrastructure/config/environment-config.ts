@@ -136,6 +136,16 @@ export interface TempoEnvironmentConfig {
   readonly domainName?: string;
   readonly hostedZoneId?: string;
 
+  /**
+   * Real studios' people live here: the pilot, and later every paying studio (board #746, Q-1). Such an environment
+   * must keep what cannot be rebuilt, so validation refuses it without enableDeletionProtection.
+   */
+  readonly holdsPilot: boolean;
+
+  /**
+   * The user pools refuse a delete call and stay behind when their stack or their definition goes. Cognito cannot
+   * export passwords, passkeys or TOTP secrets, so a deleted pool cannot be restored (docs/runbooks/restore.md).
+   */
   readonly enableDeletionProtection: boolean;
 
   /**
@@ -302,6 +312,10 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
 
   if (config.featureFlags.enableCustomDomain && (!config.domainName || !config.hostedZoneId)) {
     errors.push("domainName and hostedZoneId are required when featureFlags.enableCustomDomain is true");
+  }
+
+  if (config.holdsPilot && !config.enableDeletionProtection) {
+    errors.push(`${config.environmentName} holds the pilot, so it requires enableDeletionProtection = true`);
   }
 
   // Production must never silently inherit unsafe development defaults.
