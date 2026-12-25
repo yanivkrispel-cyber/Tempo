@@ -33,8 +33,8 @@ tasks (docs/12), and any health information.
 | Id | Decision |
 |---|---|
 | I-1 | `people.import` for the `owner` and `admin` system roles (migration 0024). Not `staff` or `client`. |
-| I-2 | CSV only (comma, semicolon or tab; RFC 4180 quotes; UTF-8 with or without BOM, or Windows-1255). Read **in the browser**; only JSON rows reach the API; the file is never uploaded or stored. At most 2 MB and 1,000 rows. No new npm dependency. |
-| I-3 | Fields: display name, given name, family name, phone, email, birth date. A row needs a name and a phone or an email (P-6). The console proposes the mapping from Hebrew and English headers; the person importing can change it. |
+| I-2 | CSV only (comma, semicolon or tab; RFC 4180 quotes; UTF-8 with or without BOM, Windows-1255, or UTF-16 with a BOM, which is Excel's "Unicode Text"; since board #746). Hidden direction marks are dropped. Read **in the browser**; only JSON rows reach the API; the file is never uploaded or stored. At most 2 MB and 1,000 rows. No new npm dependency. |
+| I-3 | Fields: display name, given name, family name, phone, email, birth date. A row needs a name and a phone or an email (P-6). The console proposes the mapping from Hebrew and English headers; the person importing can change it. "שם" beside "שם משפחה" is the given name. |
 | I-4 | `POST …/people/import { dryRun, rows, tagId? }`, at most 1,000 rows. One outcome per row: `valid`/`created`, `exists`, `duplicate_in_file`, `invalid`. A dry run writes nothing; a commit creates the good rows in one transaction with `source = import`. Set-based SQL, well inside the 30-second API limit. |
 | I-5 | Email or phone match: `exists`, nothing changes. Name and birth date only: created and flagged as a duplicate candidate. |
 | I-6 | No consent, no invitation, no email, no push. |
@@ -82,8 +82,9 @@ Per row, in this order (the first failure wins):
 1. **Name.** `displayName`, or `givenName` and `familyName` joined with a space. Empty: `invalid`,
    `display_name` / `required`. Over 100 characters: `too_long`.
 2. **Phone.** `ContactValues.Phone` (E.164, Israel by default, as `createPerson`). Unreadable: `phone` /
-   `phone.invalid`.
-3. **Email.** `ContactValues.Email` (lower case). Unreadable: `email` / `email.invalid`.
+   `phone.invalid`. A dropped leading zero (`502345678`) reads; a number that Excel shortened (`9.72502E+11`) has lost
+   its digits, so it is refused and the console says how to save the file again.
+3. **Email.** `ContactValues.Email` (lower case, without hidden direction marks). Unreadable: `email` / `email.invalid`.
 4. **Contact.** Neither phone nor email: `contact` / `contact.required` (P-6).
 5. **Birth date.** `dd/mm/yyyy`, `d/m/yyyy`, `d.m.yyyy` or `yyyy-mm-dd`, a real date, not in the future and not
    before 1900. Anything else: `birth_date` / `birth_date.invalid`. Empty is fine.

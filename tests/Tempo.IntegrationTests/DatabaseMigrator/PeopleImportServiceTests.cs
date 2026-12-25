@@ -109,6 +109,28 @@ public sealed class PeopleImportServiceTests(PostgresFixture postgres, ITestOutp
         (await db.AsMasterAsync("SELECT count(*) FROM people.people WHERE source = 'import'")).Should().Be(3L);
     }
 
+    // Board #746, O2-1: a list that was put together by hand repeats people, each time written differently.
+    [Fact]
+    public async Task OnePersonWrittenInEachWay_IsOnePerson()
+    {
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        var owner = await StudioAsync(db, "studio-a");
+        ImportRowInput[] rows =
+        [
+            new(2, "Maya Demo", null, null, "050-2345678", "maya@example.com", null),
+            new(3, "Maya Demo", null, null, "0502345678", null, null),
+            new(4, "Maya Demo", null, null, "+972 50 234 5678", null, null),
+            new(5, "Maya Demo", null, null, "972502345678", null, null),
+            new(6, "Maya Demo", null, null, "502345678", null, null),
+            new(7, "Maya Demo", null, null, null, "\u200eMaya@Example.com", null)
+        ];
+
+        var result = await Import(db).ImportAsync(owner, dryRun: false, rows, CancellationToken.None);
+
+        result.Totals.Should().Be(new ImportTotals(Rows: 6, Valid: 1, Created: 1, Exists: 0, DuplicateInFile: 5, Invalid: 0));
+        result.Rows.Skip(1).Should().OnlyContain(r => r.DuplicateOfLine == 2);
+    }
+
     [Fact]
     public async Task ANameAndBirthDateMatch_IsCreated_AndFlaggedAsAPossibleDuplicate()
     {

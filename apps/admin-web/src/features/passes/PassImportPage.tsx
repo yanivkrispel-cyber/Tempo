@@ -32,7 +32,7 @@ import {
   type ReadProblem,
 } from "../import/csv";
 import styles from "../import/import.module.css";
-import { FileCard, TotalsList } from "../import/parts";
+import { FileCard, TotalsList, phoneReason } from "../import/parts";
 import { allowance, kindLabels, usePassProducts } from "./queries";
 
 type PassRow = Schemas["ImportPassRow"];
@@ -372,7 +372,6 @@ const outcomeChip: Record<RowResult["outcome"], { text: string; tone: ChipTone }
 
 /** Every reason the API gives (docs/40 section 3), by field and code. */
 const invalidReasons: Record<string, string> = {
-  "phone phone.invalid": "מספר הטלפון לא תקין",
   "email email.invalid": "כתובת המייל לא תקינה",
   "contact contact.required": "חסר טלפון או מייל",
   "person person.not_found": "אין בסטודיו אדם עם הטלפון או המייל האלה. קודם מייבאים את האנשים.",
@@ -393,9 +392,10 @@ const invalidReasons: Record<string, string> = {
   "valid_from valid_from.after_until": "תאריך ההתחלה אחרי תאריך הסיום",
 };
 
-function reasonOf(row: RowResult): string | null {
+function reasonOf(row: RowResult, phone: string | null | undefined): string | null {
   switch (row.outcome) {
     case "invalid":
+      if (row.code === "phone.invalid") return phoneReason(phone);
       return invalidReasons[`${row.field} ${row.code}`] ?? "השורה לא תקינה";
     case "duplicate_in_file":
       return `אותו אדם ואותו מוצר כמו בשורה ${row.duplicateOfLine}`;
@@ -459,7 +459,7 @@ function Results({ result, rows }: { result: PassResult; rows: PassRow[] }) {
             {shown.map((row) => {
               const source = byLine.get(row.line);
               const contact = <bdi className="tp-ltr">{contactOf(source) ?? "אין טלפון או מייל"}</bdi>;
-              const reason = reasonOf(row);
+              const reason = reasonOf(row, source?.phone);
               return (
                 <tr key={row.line}>
                   <td>

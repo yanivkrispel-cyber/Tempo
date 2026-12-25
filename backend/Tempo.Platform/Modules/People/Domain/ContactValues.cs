@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Mail;
 using PhoneNumbers;
 using Tempo.Platform.BuildingBlocks.Errors;
@@ -40,7 +41,8 @@ public static class ContactValues
 
     public static string Email(string input)
     {
-        var value = input.Trim().ToLowerInvariant();
+        // Hidden direction marks come with text copied from a chat or a contact card, and MailAddress accepts them.
+        var value = string.Concat(input.Where(c => char.GetUnicodeCategory(c) != UnicodeCategory.Format)).Trim().ToLowerInvariant();
         if (value.Length is < 3 or > 254 || !MailAddress.TryCreate(value, out var parsed) || parsed.Address != value)
         {
             throw new DomainRuleViolationException(ViolationKind.Validation, "contact_point.invalid_email", "That email address is not valid.", "email");
