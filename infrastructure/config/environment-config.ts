@@ -41,6 +41,12 @@ export interface ObservabilityConfig {
    * production keeps them (ADR-0012 amendment, ADR-0021).
    */
   readonly alarmsEnabled: boolean;
+  /**
+   * The pilot's four alarms on development (board #746 K5): API 5xx rate, canary failure, Lambda throttles, a failed
+   * Neon usage check. They come out of the same ten free alarms, so turn this off before production's ten exist.
+   * Needs featureFlags.enableDevCanary, and cannot be on together with alarmsEnabled.
+   */
+  readonly pilotAlarmsEnabled?: boolean;
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
@@ -273,6 +279,13 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
   }
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmsEnabled) {
     errors.push("observability.alarmNotificationsEnabled requires observability.alarmsEnabled");
+  }
+
+  if (config.observability.pilotAlarmsEnabled && config.observability.alarmsEnabled) {
+    errors.push("observability.pilotAlarmsEnabled must be off where alarmsEnabled is on: together they pass the ten free alarms");
+  }
+  if (config.observability.pilotAlarmsEnabled && !config.featureFlags.enableDevCanary) {
+    errors.push("observability.pilotAlarmsEnabled requires featureFlags.enableDevCanary: one of the alarms watches the canary");
   }
 
   if (!(config.cost.monthlyBudgetUsd > 0)) {

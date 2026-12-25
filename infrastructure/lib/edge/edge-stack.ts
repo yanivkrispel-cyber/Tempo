@@ -21,11 +21,10 @@ import { Architecture, Code, Function as LambdaFunction, LoggingFormat, Runtime 
 import { BlockPublicAccess, Bucket, BucketEncryption } from "aws-cdk-lib/aws-s3";
 import { Schedule, ScheduleExpression } from "aws-cdk-lib/aws-scheduler";
 import { LambdaInvoke } from "aws-cdk-lib/aws-scheduler-targets";
-import { Topic } from "aws-cdk-lib/aws-sns";
-import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { CfnWebACL } from "aws-cdk-lib/aws-wafv2";
 import { Construct } from "constructs";
 import { TempoEnvironmentConfig, resourceName } from "../../config/environment-config";
+import { createAlarmTopic } from "../constructs/alarm-topic";
 import { createLogGroup } from "../constructs/log-group-defaults";
 import { applyStandardTags } from "../constructs/tagging";
 
@@ -331,8 +330,10 @@ export class EdgeStack extends Stack {
     });
 
     if (config.observability.alarmNotificationsEnabled && config.observability.alarmEmail) {
-      const topic = new Topic(this, "AlarmTopic", { topicName: resourceName(config, "edge-alarms"), enforceSSL: true });
-      topic.addSubscription(new EmailSubscription(config.observability.alarmEmail));
+      const topic = createAlarmTopic(this, "AlarmTopic", {
+        topicName: resourceName(config, "edge-alarms"),
+        email: config.observability.alarmEmail
+      });
       for (const alarm of [cloudFront5xx, canaryFailure]) {
         alarm.addAlarmAction(new SnsAction(topic));
       }

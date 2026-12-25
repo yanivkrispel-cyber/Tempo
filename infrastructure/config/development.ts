@@ -52,6 +52,8 @@ const developmentConfig: TempoEnvironmentConfig = {
     // ADR-0012 amendment: no alarms in development. The ten free alarms are
     // shared by the whole Organization and are kept for production.
     alarmsEnabled: false,
+    // Four alarms for the pilot (board #746 K5), ready and off: the topic has no subscriber until Q-4 is answered.
+    pilotAlarmsEnabled: false,
     // No approved alarm channel provided for dev yet; production requires this to be true.
     alarmNotificationsEnabled: false,
     alarmEmail: undefined
