@@ -4,6 +4,7 @@ import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { e2eRoot } from "../../support/env";
 import { mockedSlug, origins, ownerAccount, serveApp } from "../../support/mocked-console";
 import { mockedData, type MockedPath } from "../../support/mocked-data";
+import { permissionsFor } from "../../../../apps/admin-web/src/test/permissions";
 
 // Board #708: the console's settings and people screens on a computer, with the longest values a studio really has.
 // Nothing is cut off, at the narrowest computer width (1024) and at a laptop's (1280).
@@ -143,3 +144,28 @@ for (const width of [1024, 1280]) {
     expect(Math.abs(back.x + back.width - (title.x + title.width))).toBeLessThanOrEqual(24);
   });
 }
+
+// The longest menu there is: every section, for an owner of two studios.
+for (const height of [720, 800, 1000])
+  test(`the whole menu shows on a laptop, "sign out" too (1280 by ${height})`, async ({ browser }) => {
+    const owner = ownerAccount();
+    const first = { ...owner.memberships[0]!, permissions: permissionsFor.owner };
+    const second = {
+      ...first,
+      membershipId: "00000000-0000-4000-8000-000000000999",
+      organization: { ...first.organization, id: "00000000-0000-4000-8000-000000000998", slug: "second" },
+    };
+    const context = await browser.newContext({ viewport: { width: 1280, height }, locale: "he-IL" });
+    await serveApp(context, "admin-web", (route, url) =>
+      route.fulfill({ json: url.endsWith("/session") ? { ...owner, memberships: [first, second] } : { items: [] } }),
+    );
+    const page = await context.newPage();
+    await page.goto(`${origins["admin-web"]}/o/${mockedSlug}/help`);
+    const menu = page.locator("#console-menu");
+    await expect(menu.getByRole("link", { name: "החלפת סטודיו" })).toBeVisible();
+    if (process.env.E2E_SCREENSHOTS)
+      await page.screenshot({ path: join(e2eRoot, "test-results", "screens", `menu-${height}.png`) });
+    await expect(menu.getByRole("button", { name: "התנתקות" })).toBeInViewport({ ratio: 1 });
+    expect(await menu.evaluate((el) => el.scrollHeight - el.clientHeight), "the menu does not scroll").toBe(0);
+    await context.close();
+  });
