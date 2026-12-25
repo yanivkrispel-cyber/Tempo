@@ -1,5 +1,6 @@
 // Sentences about a pass. The pass's name is the studio's own text (any language), so it sits in its own <bdi> and
-// never takes a Hebrew prefix letter ("מ", "ב", "ל").
+// never takes a Hebrew prefix letter ("מ", "ב", "ל"). It opens the sentence, and the sentence does not say what kind of
+// pass it is: studios name a product by its kind, and "מהכרטיסייה כרטיסייה 10" says it twice.
 import type { ReactNode } from "react";
 import { addDays, formatDate, type IsoDate } from "../../shared/utilities/dates";
 import { entriesText } from "./bookingState";
@@ -22,14 +23,16 @@ export function passUseText(pass: PassSummary): ReactNode {
     const after = pass.entriesLeft! - 1;
     return (
       <>
-        תנוצל כניסה אחת מהכרטיסייה <bdi>{pass.name}</bdi>.{" "}
-        {after === 0 ? "זו הכניסה האחרונה בכרטיסייה." : `אחרי ההרשמה ${entriesText(after)}.`}
+        <bdi>{pass.name}</bdi>:{" "}
+        {after === 0
+          ? "תנוצל הכניסה האחרונה."
+          : `תנוצל כניסה אחת. אחרי ההרשמה ${after === 1 ? "תישאר כניסה אחת" : `יישארו ${after} כניסות`}.`}
       </>
     );
   }
   return (
     <>
-      כלול במנוי <bdi>{pass.name}</bdi>, בתוקף עד {formatDate(pass.endsOn)}.
+      <bdi>{pass.name}</bdi>: השיעור כלול. בתוקף עד {formatDate(pass.endsOn)}.
     </>
   );
 }
@@ -38,32 +41,32 @@ export function passUseText(pass: PassSummary): ReactNode {
 export function waitPassText(pass: PassSummary): ReactNode {
   return isCard(pass) ? (
     <>
-      בהמתנה לא נוצלת כניסה. אם יתפנה מקום, תנוצל כניסה אחת מהכרטיסייה <bdi>{pass.name}</bdi>.
+      <bdi>{pass.name}</bdi>: בהמתנה לא נוצלת כניסה. אם יתפנה מקום, תנוצל כניסה אחת.
     </>
   ) : (
     <>
-      בהמתנה לא נוצל דבר. אם יתפנה מקום, ההרשמה תהיה במנוי <bdi>{pass.name}</bdi>.
+      <bdi>{pass.name}</bdi>: בהמתנה לא נוצל דבר. אם יתפנה מקום, השיעור כלול.
     </>
   );
 }
 
-/** What a booking took, for the confirmation: "בכרטיסייה כרטיסיית 10 נשארו 6 כניסות." */
+/** What a booking took, for the confirmation: "כרטיסיית 10: נשארו 6 כניסות." */
 export function passTakenText(pass: PassSummary | null | undefined): ReactNode {
   if (!pass) return null;
   if (isCard(pass)) {
     return pass.entriesLeft === 0 ? (
       <>
-        זו הייתה הכניסה האחרונה בכרטיסייה <bdi>{pass.name}</bdi>.
+        <bdi>{pass.name}</bdi>: זו הייתה הכניסה האחרונה.
       </>
     ) : (
       <>
-        בכרטיסייה <bdi>{pass.name}</bdi> {entriesText(pass.entriesLeft!)}.
+        <bdi>{pass.name}</bdi>: {entriesText(pass.entriesLeft!)}.
       </>
     );
   }
   return (
     <>
-      ההרשמה במנוי <bdi>{pass.name}</bdi>.
+      <bdi>{pass.name}</bdi>: השיעור כלול.
     </>
   );
 }
