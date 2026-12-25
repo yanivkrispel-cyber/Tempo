@@ -4,6 +4,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { faintTexts } from "../../support/contrast";
 import { e2eRoot } from "../../support/env";
+import { serveCognito, type CognitoAnswer } from "../../support/mocked-cognito";
 import { mockedSlug, origins, serveApp } from "../../support/mocked-console";
 import { measureFit } from "../../support/screens";
 
@@ -15,33 +16,36 @@ const email = "a.very.long.address.for.a.member@some-company.example.com";
 const password = "Correct-Horse-9";
 const code = "קוד בן שש ספרות";
 
-type Answer = Record<string, unknown> | { error: string };
-const challenge = (name: string, more = {}): Answer => ({ ChallengeName: name, Session: "mocked-session", ...more });
+const challenge = (name: string, more = {}): CognitoAnswer => ({
+  ChallengeName: name,
+  Session: "mocked-session",
+  ...more,
+});
 const choose = (...factors: string[]) => challenge("SELECT_CHALLENGE", { AvailableChallenges: factors });
-const signedIn: Answer = {
+const signedIn: CognitoAnswer = {
   AuthenticationResult: { AccessToken: "mocked", RefreshToken: "mocked", ExpiresIn: 3600 },
 };
 
 const press = (page: Page, name: string) => page.getByRole("button", { name, exact: true }).click();
-const toPassword = async (page: Page, cognito: Map<string, Answer>, ...factors: string[]) => {
+const toPassword = async (page: Page, cognito: Map<string, CognitoAnswer>, ...factors: string[]) => {
   cognito.set("InitiateAuth", choose("PASSWORD", ...factors));
   await page.getByLabel("אימייל").fill(email);
   await press(page, "המשך");
 };
-const enterPassword = async (page: Page, cognito: Map<string, Answer>, answer: Answer) => {
+const enterPassword = async (page: Page, cognito: Map<string, CognitoAnswer>, answer: CognitoAnswer) => {
   await toPassword(page, cognito);
   cognito.set("RespondToAuthChallenge", answer);
   await page.getByLabel("סיסמה").fill(password);
   await press(page, "כניסה");
 };
-const signUp = async (page: Page, cognito: Map<string, Answer>, answer: Answer) => {
+const signUp = async (page: Page, cognito: Map<string, CognitoAnswer>, answer: CognitoAnswer) => {
   cognito.set("SignUp", answer);
   await press(page, "אין לכם חשבון? להרשמה");
   await page.getByLabel("אימייל").fill(email);
   await page.getByLabel("סיסמה").fill(password);
   await press(page, "יצירת חשבון");
 };
-const forgot = async (page: Page, cognito: Map<string, Answer>) => {
+const forgot = async (page: Page, cognito: Map<string, CognitoAnswer>) => {
   await toPassword(page, cognito);
   await press(page, "שכחתי סיסמה");
 };
@@ -51,7 +55,7 @@ const steps: {
   heading: string;
   /** What only this case shows, besides its heading. */
   shows?: string | RegExp;
-  reach?: (page: Page, cognito: Map<string, Answer>) => Promise<void>;
+  reach?: (page: Page, cognito: Map<string, CognitoAnswer>) => Promise<void>;
 }[] = [
   { name: "email", heading: "שמחים לראות אתכם" },
   {
@@ -144,8 +148,6 @@ const steps: {
   },
 ];
 
-const cors = { "access-control-allow-origin": "*", "access-control-allow-headers": "*" };
-
 for (const width of [390, 1280])
   for (const { name, heading, shows, reach } of steps)
     test(`sign-in ${name}: axe finds nothing serious, every text is readable (${width})`, async ({
@@ -163,21 +165,7 @@ for (const width of [390, 1280])
       await serveApp(context, "client-web", (route, url) =>
         route.fulfill({ json: url.endsWith("/brand") ? brand : { items: [] } }),
       );
-      const cognito = new Map<string, Answer>();
-      const unknown: string[] = [];
-      await context.route(/^https:\/\/cognito-idp\./, async (route) => {
-        if (route.request().method() === "OPTIONS") return route.fulfill({ status: 200, headers: cors });
-        const call = (route.request().headers()["x-amz-target"] ?? "").split(".").pop()!;
-        const answer = cognito.get(call);
-        if (!answer) unknown.push(call);
-        const error = answer ? (answer as { error?: string }).error : "InvalidParameterException";
-        return route.fulfill({
-          status: error ? 400 : 200,
-          headers: cors,
-          contentType: "application/x-amz-json-1.1",
-          body: JSON.stringify(error ? { __type: error } : answer),
-        });
-      });
+      const { answers: cognito, unknown } = await serveCognito(context);
       await context.addInitScript(() => window.localStorage.removeItem("tempo.client-web.session"));
       const page = await context.newPage();
       const errors: string[] = [];
