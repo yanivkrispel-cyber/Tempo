@@ -25,6 +25,11 @@ export type CognitoSignInErrorCode =
   | "invalid_parameter"
   /** Cognito's rate limits or lockout. */
   | "too_many_attempts"
+  /**
+   * Cognito's own sender used up its day: 50 emails for the whole AWS account, until 09:00 UTC (#304). Nobody can get a
+   * code until then.
+   */
+  | "daily_email_limit"
   | "delivery_failed"
   /**
    * The PreSignUp trigger refused the sign-up (on dev, sign-up is by invitation). Cognito makes no user first, so it
@@ -113,7 +118,9 @@ const errorCodes: Record<string, CognitoSignInErrorCode> = {
   UserLambdaValidationException: "sign_up_refused",
 };
 
-function codeFor(type: string): CognitoSignInErrorCode {
+function codeFor(type: string, message: string): CognitoSignInErrorCode {
+  // One exception for two things: a person's own tries, which pass in minutes, and the account's emails for the day.
+  if (type === "LimitExceededException" && /daily email limit/i.test(message)) return "daily_email_limit";
   if (type.startsWith("WebAuthn")) return "passkey_failed";
   return errorCodes[type] ?? "failed";
 }
@@ -383,6 +390,6 @@ export class CognitoSignIn {
       String(payload.__type ?? "")
         .split("#")
         .pop() || `Http${response.status}`;
-    throw new CognitoSignInError(codeFor(type), type);
+    throw new CognitoSignInError(codeFor(type, String(payload.message ?? "")), type);
   }
 }

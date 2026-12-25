@@ -11,6 +11,7 @@ function baseConfig(overrides: Partial<TempoEnvironmentConfig> = {}): TempoEnvir
     apiName: "tempo-dev-http-api",
     domainName: undefined,
     hostedZoneId: undefined,
+    holdsPilot: false,
     enableDeletionProtection: false,
     operatorMfa: "optional",
     neon: { projectId: "wild-darkness-22822656" },
@@ -28,7 +29,7 @@ function baseConfig(overrides: Partial<TempoEnvironmentConfig> = {}): TempoEnvir
     featureFlags: { enableCustomDomain: false, enableFrontendHosting: false, enableWaf: false },
     corsAllowedOrigins: ["http://localhost:5173"],
     passkeyRelyingPartyId: "localhost",
-    publicThrottle: { reads: { rateLimit: 5, burstLimit: 6 }, join: { rateLimit: 1, burstLimit: 2 } },
+    publicThrottle: { reads: { rateLimit: 5, burstLimit: 6 }, join: { rateLimit: 1, burstLimit: 2 }, clientErrors: { rateLimit: 1, burstLimit: 1 } },
     cognitoCallbackUrls: {
       adminWeb: ["http://localhost:5173/auth/callback"],
       clientWeb: ["http://localhost:5174/auth/callback"],
@@ -114,6 +115,15 @@ describe("validateEnvironmentConfig", () => {
   });
 
 
+
+  it("rejects an environment that holds the pilot without deletion protection (#746 K1)", () => {
+    expect(() => validateEnvironmentConfig(baseConfig({ holdsPilot: true }))).toThrow(/holds the pilot.*enableDeletionProtection/);
+    expect(() => validateEnvironmentConfig(baseConfig({ holdsPilot: true, enableDeletionProtection: true }))).not.toThrow();
+  });
+
+  it("dev holds the pilot until Kris moves it (#746 Q-1)", () => {
+    expect(development.holdsPilot).toBe(true);
+  });
 
   it("rejects production without an alarm notification channel", () => {
     expect(() =>
@@ -225,13 +235,13 @@ describe("the passkey's relying party is named, not derived (#386 review)", () =
 });
 
 describe("the public routes' throttle (board #404, S-A)", () => {
-  it("keeps both public bursts together below the API's reserved concurrency", () => {
-    const tooWide = baseConfig({ publicThrottle: { reads: { rateLimit: 10, burstLimit: 8 }, join: { rateLimit: 2, burstLimit: 2 } } });
+  it("keeps the public bursts together below the API's reserved concurrency", () => {
+    const tooWide = baseConfig({ publicThrottle: { reads: { rateLimit: 5, burstLimit: 6 }, join: { rateLimit: 2, burstLimit: 2 }, clientErrors: { rateLimit: 1, burstLimit: 2 } } });
     expect(() => validateEnvironmentConfig(tooWide)).toThrow(/publicThrottle/);
   });
 
   it("never lets a rate exceed its burst", () => {
-    const odd = baseConfig({ publicThrottle: { reads: { rateLimit: 5, burstLimit: 4 }, join: { rateLimit: 1, burstLimit: 1 } } });
+    const odd = baseConfig({ publicThrottle: { reads: { rateLimit: 1, burstLimit: 1 }, join: { rateLimit: 1, burstLimit: 1 }, clientErrors: { rateLimit: 2, burstLimit: 1 } } });
     expect(() => validateEnvironmentConfig(odd)).toThrow(/publicThrottle/);
   });
 

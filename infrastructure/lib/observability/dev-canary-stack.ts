@@ -38,9 +38,10 @@ export interface DevCanaryStackProps extends StackProps {
 /**
  * The development canary (Wave Q, Q10; ADR-0025). Production has its own
  * canary in the edge stack, behind CloudFront. This one calls the API directly,
- * because development runs without the edge. There is no CloudWatch alarm:
+ * because development runs without the edge. There is no CloudWatch alarm here:
  * development keeps zero alarms (the ten free ones are pooled across the
- * Organization; alarm-budget.test.ts). The function keeps the last three
+ * Organization; alarm-budget.test.ts), unless `pilotAlarmsEnabled` is on; the
+ * observability stack then watches this function's failed runs. The function keeps the last three
  * results of each check in an SSM parameter and emails the owner through SNS
  * when two of three fail, and again on recovery. No custom metrics.
  */
@@ -76,7 +77,9 @@ export class DevCanaryStack extends Stack {
         SMOKE_PARAMETER_PATH: smokePath,
         STATE_PARAMETER_PREFIX: statePrefix,
         TOPIC_ARN: topic.topicArn,
-        LOG_GROUP: logGroup.logGroupName
+        LOG_GROUP: logGroup.logGroupName,
+        // The pilot's canary alarm counts failed runs (board #746 K5).
+        ...(config.observability.pilotAlarmsEnabled && { FAIL_WHEN_ALERTING: "true" })
       }
     });
 

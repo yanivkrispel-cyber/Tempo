@@ -22,17 +22,39 @@ export async function waitForOperations(getOperation, operations, { tries = 60, 
   }
 }
 
+/** Rejects on the first Ctrl+C, so the caller's own cleanup runs; a second one ends the process as usual. */
+function onInterrupt(signals) {
+  let stop;
+  const interrupted = new Promise((_, reject) => {
+    stop = () => reject(new Error("interrupted"));
+  });
+  interrupted.catch(() => {}); // Raced below; before that it is not an unhandled rejection.
+  signals.once("SIGINT", stop);
+  return { interrupted, release: () => signals.removeListener("SIGINT", stop) };
+}
+
 /**
  * Creates the branch, waits for it and runs `body` with it, deleting it afterwards unless `keep`. The wait is inside
  * the same guard, so a failed or timed-out create still deletes the branch. When the body failed and the delete
  * fails too, the body's error stays the one thrown and the delete's travels with it (#208): a cleanup error must
- * never hide why the drill failed.
+ * never hide why the drill failed. Ctrl+C counts as a failed body, so it deletes the branch too.
  */
-export async function withBranch({ create, wait, remove, keep = false }, body) {
-  const created = await create();
+export async function withBranch({ create, wait, remove, keep = false, signals = process }, body) {
+  const { interrupted, release } = onInterrupt(signals);
+  const run = async (created) => {
+    await wait(created.operations);
+    return body(created);
+  };
+  try {
+    return await guarded(await create(), (created) => Promise.race([interrupted, run(created)]), { remove, keep });
+  } finally {
+    release();
+  }
+}
+
+async function guarded(created, body, { remove, keep }) {
   let result;
   try {
-    await wait(created.operations);
     result = await body(created);
   } catch (error) {
     if (!keep) {

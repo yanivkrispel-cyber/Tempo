@@ -47,18 +47,21 @@ export function HelpPage() {
   );
 }
 
-/** What everyone accepted on the way in (docs/43 section 2), to read again. */
+/** What everyone accepted on the way in (docs/43 section 2), to read again, and the accessibility statement (#746). */
 function LegalCard() {
   const [reading, setReading] = useState<LegalDocumentId | null>(null);
   return (
     <Card as="section" aria-labelledby="help-legal" className="tp-stack">
-      <CardTitle id="help-legal">תנאים ופרטיות</CardTitle>
+      <CardTitle id="help-legal">תנאים, פרטיות ונגישות</CardTitle>
       <div className="tp-row">
         <Button variant="secondary" size="sm" onClick={() => setReading("terms")}>
           תנאי השימוש
         </Button>
         <Button variant="secondary" size="sm" onClick={() => setReading("privacy")}>
           מדיניות הפרטיות
+        </Button>
+        <Button variant="secondary" size="sm" onClick={() => setReading("accessibility")}>
+          הצהרת נגישות
         </Button>
       </div>
       {reading && <LegalDialog document={reading} onClose={() => setReading(null)} />}

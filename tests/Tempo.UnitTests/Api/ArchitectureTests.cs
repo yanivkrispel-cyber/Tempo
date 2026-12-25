@@ -21,6 +21,8 @@ public sealed class ArchitectureTests
     [
         "/api/v1/health",
         "/openapi/{documentName}.json",
+        // What broke in an app, also before a sign-in (board #746 K3): one scrubbed log line, nothing is read back.
+        "/api/v1/client-errors",
         // A studio's installable app (docs/35 W-6): its manifest and icons carry its name, brand and slug, no person.
         "/api/v1/public/studios/{slug}/manifest.webmanifest",
         // The public page of docs/37 (MK2): the studio's face and its sessions as buckets, no person (M-10, M-14).

@@ -3,9 +3,10 @@ import "@tempo/design-system/base.css";
 import "@tempo/design-system/components.css";
 
 import { AuthClient } from "@tempo/api-client/auth";
+import { routePattern, startErrorReports } from "@tempo/api-client/errors";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, matchRoutes } from "react-router";
 import { createApi } from "./api/ApiProvider";
 import { App, createQueryClient } from "./app/App";
 import { startFirstReads } from "./app/firstReads";
@@ -29,6 +30,15 @@ const config = readAppConfig();
 // before the first render so the browser's install reads them.
 const studioSlug = studioSlugOf(window.location.pathname);
 const basename = studioSlug ? studioBasename(studioSlug) : undefined;
+// From here on: what fails while the app starts is reported too. A developer sees errors in the console instead.
+const reportError = import.meta.env.PROD
+  ? startErrorReports({
+      app: "client-web",
+      version: __APP_VERSION__,
+      apiUrl: config.apiUrl,
+      route: () => routePattern(matchRoutes(routes, window.location.pathname, basename), basename && "/s/:slug"),
+    })
+  : undefined;
 if (studioSlug) dressStudioHead(config.apiUrl, studioSlug);
 // A tab left open across a deploy asks for chunks the new deploy no longer has: load the new version once.
 window.addEventListener("vite:preloadError", (event) => {
@@ -54,6 +64,7 @@ createRoot(root).render(
       router={createBrowserRouter(routes, { basename })}
       auth={auth}
       apiUrl={config.apiUrl}
+      onError={reportError}
       studioSlug={studioSlug}
       queryClient={queryClient}
       api={api}

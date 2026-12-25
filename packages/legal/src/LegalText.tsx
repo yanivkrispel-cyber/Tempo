@@ -16,7 +16,11 @@ export function LegalText({ document, heading = 3 }: LegalTextProps) {
   return (
     <div className={styles.text}>
       <p className="tp-caption tp-muted">
-        גרסה <bdi>{termsVersion}</bdi>, עודכנה לאחרונה ב-{termsUpdated}
+        {legalDocuments[document].stamp ?? (
+          <>
+            גרסה <bdi>{termsVersion}</bdi>, עודכנה לאחרונה ב-{termsUpdated}
+          </>
+        )}
       </p>
       {legalDocuments[document].sections.map((section) => (
         <section key={section.title} className={styles.section}>

@@ -87,7 +87,7 @@ Organization ── BillingAccount ── Subscription ──< SubscriptionEvent
 
 - Restricted mode is a tenant-route rule, not a module rule: the tenant filter loads the subscription state with the
   membership and refuses writes with 402 `billing.restricted` except an allowlist (export, billing page, owner
-  transfer, leaving the studio). Reads stay open so nobody loses their data.
+  transfer, leaving the studio, and previewing a closure, which writes nothing). Reads stay open so nobody loses their data.
 - `organizations.status = suspended` (operator action, Phase 1) stays separate and wins over everything.
 - Every transition is a `SubscriptionEvent` and an audit event; transitions run in the worker, driven by provider
   events, operator actions and a daily job for time-based steps (trial end, grace end).

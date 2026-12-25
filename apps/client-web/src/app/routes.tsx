@@ -65,6 +65,11 @@ const screens: RouteObject[] = [
   { path: "/o/:productId", ...lazyScreen(() => import("../features/public/PublicOfferPage"), "PublicOfferPage") },
   { path: "/prices", ...lazyScreen(() => import("../features/public/PublicPricesPage"), "PublicPricesPage") },
   { path: "/login", ...lazyScreen(() => import("../auth/LoginPage"), "LoginPage") },
+  // Open to anyone, signed in or not: the sign-in screen links here (board #746, O1-2).
+  {
+    path: "/accessibility",
+    ...lazyScreen(() => import("../features/legal/AccessibilityPage"), "AccessibilityPage"),
+  },
   // Cognito's exact callback URL (infrastructure/config/<env>.ts, cognitoCallbackUrls.clientWeb).
   { path: "/auth/callback", element: <CallbackPage /> },
   // Links are <app>/invite#<token> and <app>/join#<code> (docs/26 section 5.3). Public: a visitor who is not

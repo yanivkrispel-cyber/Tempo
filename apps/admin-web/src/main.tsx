@@ -3,9 +3,10 @@ import "@tempo/design-system/base.css";
 import "@tempo/design-system/components.css";
 
 import { AuthClient } from "@tempo/api-client/auth";
+import { routePattern, startErrorReports } from "@tempo/api-client/errors";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
+import { createBrowserRouter, matchRoutes } from "react-router";
 import { App } from "./app/App";
 import { listenForInstall } from "./app/install";
 import { preloadScreen } from "./app/lazyScreen";
@@ -18,6 +19,15 @@ if (!root) throw new Error("#root is missing from index.html");
 // Before the first render: Chrome may offer the install before any screen mounts (board #347, P-3).
 listenForInstall();
 const config = readAppConfig();
+// From here on: what fails while the app starts is reported too. A developer sees errors in the console instead.
+const reportError = import.meta.env.PROD
+  ? startErrorReports({
+      app: "admin-web",
+      version: __APP_VERSION__,
+      apiUrl: config.apiUrl,
+      route: () => routePattern(matchRoutes(routes, window.location.pathname)),
+    })
+  : undefined;
 // A tab left open across a deploy asks for chunks the new deploy no longer has: load the new version once.
 window.addEventListener("vite:preloadError", (event) => {
   // Not over a form someone is filling: that chunk's own screen says it did not load.
@@ -31,7 +41,7 @@ const auth = config.auth ? new AuthClient({ config: config.auth, app: "admin-web
 
 createRoot(root).render(
   <StrictMode>
-    <App router={createBrowserRouter(routes)} auth={auth} apiUrl={config.apiUrl} />
+    <App router={createBrowserRouter(routes)} auth={auth} apiUrl={config.apiUrl} onError={reportError} />
   </StrictMode>,
 );
 

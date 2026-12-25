@@ -323,6 +323,7 @@ public sealed class TimetableService(IDataSourceProvider dataSources, TimeProvid
         var id = Guid.CreateVersion7();
 
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        await ClosureService.HoldClosuresAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         var zone = await StudioZoneAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         var today = Today(zone);
         var validFrom = weeklyClass.ValidFrom ?? today;
@@ -356,6 +357,7 @@ public sealed class TimetableService(IDataSourceProvider dataSources, TimeProvid
     public async Task<TemplateChange> UpdateTemplateAsync(TenantContext tenant, Guid templateId, TemplateChanges changes, long? expectedVersion, CancellationToken cancellationToken)
     {
         await using var unitOfWork = await BeginAsync(tenant, cancellationToken);
+        await ClosureService.HoldClosuresAsync(unitOfWork, tenant.OrganizationId, cancellationToken);
         var current = await TemplateAsync(unitOfWork, tenant.OrganizationId, templateId, cancellationToken, forUpdate: true)
             ?? throw NotFound("template.not_found", "Weekly class not found.");
         if (expectedVersion is { } expected && expected != current.Version)
@@ -514,7 +516,8 @@ public sealed class TimetableService(IDataSourceProvider dataSources, TimeProvid
     /// Creates the template's missing sessions from <paramref name="today"/> to the horizon. The occurrence key
     /// (template, local date) is unique, so running it twice adds nothing (docs/29 section 4.1). Rows are
     /// created only while the template still has the version that was read, so a job working from an older
-    /// snapshot never adds sessions for a rule staff have since changed (#108).
+    /// snapshot never adds sessions for a rule staff have since changed (#108). A date the studio is closed on gets its
+    /// class already cancelled (docs/44 HC-3); the caller holds <see cref="ClosureService.HoldClosuresAsync"/>.
     /// </summary>
     internal static async Task<int> MaterializeAsync(UnitOfWork unitOfWork, Guid organizationId, TemplateView template, TimeZoneInfo zone, DateOnly today, CancellationToken cancellationToken)
     {
@@ -525,9 +528,11 @@ public sealed class TimetableService(IDataSourceProvider dataSources, TimeProvid
             var startsAt = StudioTime.ToInstant(date, template.LocalStart, zone);
             await using var insert = unitOfWork.Command(
                 """
-                INSERT INTO scheduling.sessions (organization_id, id, template_id, local_date, class_type_id, starts_at, ends_at, instructor_membership_id, room_id, capacity, status, created_at, updated_at, member_note)
-                SELECT t.organization_id, $3, t.id, $4, t.class_type_id, $5, $6, t.instructor_membership_id, t.room_id, t.capacity, 'scheduled', now(), now(), t.member_note
+                INSERT INTO scheduling.sessions (organization_id, id, template_id, local_date, class_type_id, starts_at, ends_at, instructor_membership_id, room_id, capacity, status, created_at, updated_at, member_note, closure_id)
+                SELECT t.organization_id, $3, t.id, $4, t.class_type_id, $5, $6, t.instructor_membership_id, t.room_id, t.capacity,
+                       CASE WHEN c.id IS NULL THEN 'scheduled' ELSE 'cancelled' END, now(), now(), t.member_note, c.id
                 FROM scheduling.templates t
+                LEFT JOIN scheduling.closures c ON c.organization_id = t.organization_id AND c.status = 'active' AND $4 BETWEEN c.starts_on AND c.ends_on
                 WHERE t.organization_id = $1 AND t.id = $2 AND t.version = $7
                 ON CONFLICT (organization_id, template_id, local_date) WHERE template_id IS NOT NULL DO NOTHING
                 """,

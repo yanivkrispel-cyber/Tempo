@@ -20,6 +20,8 @@ export interface AppProps {
   auth: AuthClient | null;
   /** API origin; `""` for the same origin. */
   apiUrl?: string;
+  /** Hears every error that a crash screen covers; main.tsx reports it to the API (#746 K3). */
+  onError?: (error: unknown) => void;
   /** Tests pass a stub for the API. */
   fetch?: typeof globalThis.fetch;
   /** The member screens' clock; the device clock by default. Tests pass a fixed moment. */
@@ -33,13 +35,13 @@ export interface AppProps {
 
 export function App(props: AppProps) {
   return (
-    <CrashBoundary home={props.studioSlug ? `${studioBasename(props.studioSlug)}/` : "/"}>
+    <CrashBoundary home={props.studioSlug ? `${studioBasename(props.studioSlug)}/` : "/"} onError={props.onError}>
       <Providers {...props} />
     </CrashBoundary>
   );
 }
 
-function Providers({ router, auth, apiUrl = "", fetch, now, studioSlug = null, ...made }: AppProps) {
+function Providers({ router, auth, apiUrl = "", fetch, now, onError, studioSlug = null, ...made }: AppProps) {
   const [queryClient] = useState(() => made.queryClient ?? createQueryClient());
   // A session can end with no page load (a refused refresh, a 401), and someone else can sign in on the same page: what
   // was read for the last login, its accepted terms included, must not answer for the next one.
@@ -55,7 +57,7 @@ function Providers({ router, auth, apiUrl = "", fetch, now, studioSlug = null, .
               <ToastProvider>
                 {/* The pages outside the member layout (public pages, sign-in, invitation, join) load as chunks too. */}
                 <Suspense fallback={<ScreenSkeleton />}>
-                  <RouterProvider router={router} />
+                  <RouterProvider router={router} onError={onError} />
                 </Suspense>
               </ToastProvider>
             </StudioPathProvider>

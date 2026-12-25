@@ -41,6 +41,12 @@ export interface ObservabilityConfig {
    * production keeps them (ADR-0012 amendment, ADR-0021).
    */
   readonly alarmsEnabled: boolean;
+  /**
+   * The pilot's four alarms on development (board #746 K5): API 5xx rate, canary failure, Lambda throttles, a failed
+   * Neon usage check. They come out of the same ten free alarms, so turn this off before production's ten exist.
+   * Needs featureFlags.enableDevCanary, and cannot be on together with alarmsEnabled.
+   */
+  readonly pilotAlarmsEnabled?: boolean;
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
@@ -136,6 +142,16 @@ export interface TempoEnvironmentConfig {
   readonly domainName?: string;
   readonly hostedZoneId?: string;
 
+  /**
+   * Real studios' people live here: the pilot, and later every paying studio (board #746, Q-1). Such an environment
+   * must keep what cannot be rebuilt, so validation refuses it without enableDeletionProtection.
+   */
+  readonly holdsPilot: boolean;
+
+  /**
+   * The user pools refuse a delete call and stay behind when their stack or their definition goes. Cognito cannot
+   * export passwords, passkeys or TOTP secrets, so a deleted pool cannot be restored (docs/runbooks/restore.md).
+   */
   readonly enableDeletionProtection: boolean;
 
   /**
@@ -176,6 +192,8 @@ export interface TempoEnvironmentConfig {
   readonly publicThrottle: {
     readonly reads: RouteThrottle;
     readonly join: RouteThrottle;
+    /** The apps' error reports (board #746 K3): a report that is refused is lost, never retried. */
+    readonly clientErrors: RouteThrottle;
   };
 
   /** Exact, non-wildcard Cognito callback URLs, per app client. */
@@ -224,17 +242,17 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
     errors.push(`passkeyRelyingPartyId must be the host of a members app callback (${clientHosts.join(", ")}), got "${config.passkeyRelyingPartyId}"`);
   }
 
-  const { reads, join } = config.publicThrottle;
-  for (const [name, throttle] of [["reads", reads], ["join", join]] as const) {
+  for (const [name, throttle] of Object.entries(config.publicThrottle)) {
     if (!(throttle.rateLimit >= 1 && throttle.rateLimit <= throttle.burstLimit)) {
       errors.push(`publicThrottle.${name}: rateLimit must be at least 1 and at most burstLimit`);
     }
   }
   // Anonymous bursts must leave executions for everyone else: the API answers 503 once its reserved concurrency is
   // used up (board #404, S-A).
-  if (reads.burstLimit + join.burstLimit >= config.lambda.apiReservedConcurrency) {
+  const publicBursts = Object.values(config.publicThrottle).reduce((sum, throttle) => sum + throttle.burstLimit, 0);
+  if (publicBursts >= config.lambda.apiReservedConcurrency) {
     errors.push(
-      `publicThrottle: the two bursts (${reads.burstLimit + join.burstLimit}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
+      `publicThrottle: the bursts (${publicBursts}) must stay below lambda.apiReservedConcurrency (${config.lambda.apiReservedConcurrency})`
     );
   }
 
@@ -263,6 +281,13 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
   }
   if (config.observability.alarmNotificationsEnabled && !config.observability.alarmsEnabled) {
     errors.push("observability.alarmNotificationsEnabled requires observability.alarmsEnabled");
+  }
+
+  if (config.observability.pilotAlarmsEnabled && config.observability.alarmsEnabled) {
+    errors.push("observability.pilotAlarmsEnabled must be off where alarmsEnabled is on: together they pass the ten free alarms");
+  }
+  if (config.observability.pilotAlarmsEnabled && !config.featureFlags.enableDevCanary) {
+    errors.push("observability.pilotAlarmsEnabled requires featureFlags.enableDevCanary: one of the alarms watches the canary");
   }
 
   if (!(config.cost.monthlyBudgetUsd > 0)) {
@@ -302,6 +327,10 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
 
   if (config.featureFlags.enableCustomDomain && (!config.domainName || !config.hostedZoneId)) {
     errors.push("domainName and hostedZoneId are required when featureFlags.enableCustomDomain is true");
+  }
+
+  if (config.holdsPilot && !config.enableDeletionProtection) {
+    errors.push(`${config.environmentName} holds the pilot, so it requires enableDeletionProtection = true`);
   }
 
   // Production must never silently inherit unsafe development defaults.

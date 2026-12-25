@@ -92,6 +92,18 @@ describe("the import's way in", () => {
 });
 
 describe("importing a file", () => {
+  it("says what to do when Excel saved a phone as 9.72502E+11", async () => {
+    renderAt("/o/neshima/people/import", { [`POST ${base}/people/import`]: dryRun });
+    await userEvent.upload(await screen.findByLabelText("בחירת קובץ"), file(csv.replace(",12,", ",9.72502E+11,")));
+    await userEvent.click(await screen.findByRole("button", { name: "בדיקת 3 השורות" }));
+    expect(
+      await screen.findByText(
+        "אקסל קיצר את המספר. בקובץ המקורי מעצבים את העמודה כמספר בלי ספרות עשרוניות, ושומרים שוב.",
+      ),
+    ).toBeVisible();
+    expect(screen.queryByText("מספר הטלפון לא תקין")).not.toBeInTheDocument();
+  });
+
   it("reads the file here, proposes the columns, checks every row, then imports the good ones", async () => {
     const { api } = renderAt("/o/neshima/people/import", {
       [`POST ${base}/people/import`]: async (request: Request) =>
@@ -186,7 +198,9 @@ describe("importing a file", () => {
     const tagId = "0199e5a1-0000-7000-8000-000000000911";
     const { api } = renderAt("/o/neshima/people/import", {
       [`GET ${base}/tags`]: {
-        items: [{ id: tagId, name: "ייבוא 17.10", color: 2, peopleCount: 0, createdAt: "2026-10-17T08:00:00Z", version: "1" }],
+        items: [
+          { id: tagId, name: "ייבוא 17.10", color: 2, peopleCount: 0, createdAt: "2026-10-17T08:00:00Z", version: "1" },
+        ],
       },
       [`POST ${base}/people/import`]: async (request: Request) =>
         json(((await request.json()) as { dryRun: boolean }).dryRun ? dryRun : committed),

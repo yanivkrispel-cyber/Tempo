@@ -983,6 +983,34 @@ describe("promotion and the inbox", () => {
     expect(within(announcement!).getByText("בואו", { selector: "strong" })).toBeInTheDocument();
   });
 
+  it("tells a member who lost a place that the studio closes, in the owner's words (docs/44 section 3)", async () => {
+    renderAt("/inbox", {
+      inbox: [
+        {
+          id: "0199e5a1-0000-7000-8000-000000000a0c",
+          kind: "studio.closed",
+          data: {},
+          createdAt: "2026-10-13T08:30:00Z",
+          readAt: null,
+          title: "סגורים בחג",
+          text: "השיעורים בוטלו, נתראה **אחרי** החג",
+        },
+        {
+          id: "0199e5a1-0000-7000-8000-000000000a0d",
+          kind: "studio.closed",
+          data: {},
+          createdAt: "2026-10-13T08:20:00Z",
+          readAt: null,
+        },
+      ],
+    });
+    const list = await screen.findByRole("list", { name: "התראות" });
+    const [closed, wordless] = within(list).getAllByRole("listitem");
+    expect(closed).toHaveTextContent("סגורים בחג");
+    expect(within(closed!).getByText("אחרי", { selector: "strong" })).toBeInTheDocument();
+    expect(wordless).toHaveTextContent("הסטודיו סגור, והמקום שלך בוטל");
+  });
+
   it("tells a member the studio moved the place, linking the new class", async () => {
     renderAt("/inbox", {
       inbox: [
@@ -1326,6 +1354,13 @@ describe("bring a friend (MO5)", () => {
 });
 
 describe("profile", () => {
+  it("opens the accessibility statement from the settings (#746 O1-2)", async () => {
+    renderAt("/profile");
+    await userEvent.click(await screen.findByRole("button", { name: "הצהרת נגישות" }));
+    const dialog = await screen.findByRole("dialog", { name: "הצהרת נגישות" });
+    expect(await within(dialog).findByRole("heading", { level: 3, name: "5. נתקלת בבעיה?" })).toBeInTheDocument();
+  });
+
   it("shows the member, the plan and the settings", async () => {
     renderAt("/profile");
     expect(await screen.findByRole("heading", { level: 1, name: "נגה רוזן" })).toBeInTheDocument();

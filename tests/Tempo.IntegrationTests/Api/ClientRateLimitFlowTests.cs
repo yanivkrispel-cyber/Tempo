@@ -121,6 +121,32 @@ public sealed class ClientRateLimitFlowTests(PostgresFixture postgres) : IClassF
         (await RawAsync(client, HttpMethod.Get, read, Customer("owner"))).StatusCode.Should().Be(HttpStatusCode.OK, "a read still answers over the limit");
     }
 
+    [Fact]
+    public async Task ReportingAnError_NeedsNoSignIn_AndIsLimitedPerSourceAddress()
+    {
+        // Board #746, K3.
+        await using var db = await MigratedDatabase.CreateAsync(postgres);
+        using var factory = Factory(db, ("RateLimits:ClientErrorsPerIpPerHour", "2"));
+        var client = factory.CreateClient();
+
+        (await ReportAsync("198.51.100.7")).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        (await ReportAsync("198.51.100.7")).StatusCode.Should().Be(HttpStatusCode.Accepted);
+        var limited = await ReportAsync("198.51.100.7");
+
+        limited.StatusCode.Should().Be((HttpStatusCode)429);
+        (await limited.Content.ReadFromJsonAsync<JsonElement>()).GetProperty("code").GetString().Should().Be("rate_limited");
+        limited.Headers.RetryAfter!.Delta!.Value.Should().BeGreaterThan(TimeSpan.Zero);
+        (await ReportAsync("203.0.113.20")).StatusCode.Should().Be(HttpStatusCode.Accepted, "another address is its own count");
+
+        async Task<HttpResponseMessage> ReportAsync(string ip)
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/client-errors");
+            request.Headers.TryAddWithoutValidation(TestIpHeader, ip);
+            request.Content = JsonContent.Create(new { app = "client-web", version = "dev", route = "/", message = "boom" });
+            return await client.SendAsync(request);
+        }
+    }
+
     private async Task<(string StudioPath, string Slug)> StudioAsync(HttpClient client)
     {
         var slug = $"studio-{Guid.NewGuid():N}"[..20];

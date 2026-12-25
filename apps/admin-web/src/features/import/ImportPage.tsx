@@ -33,7 +33,7 @@ import {
   type ReadProblem,
 } from "./csv";
 import styles from "./import.module.css";
-import { FileCard, TotalsList } from "./parts";
+import { FileCard, TotalsList, phoneReason } from "./parts";
 
 type ImportRow = Schemas["ImportRow"];
 type ImportResult = Schemas["ImportPeopleResult"];
@@ -366,15 +366,15 @@ const outcomeChip: Record<RowResult["outcome"], { text: string; tone: ChipTone }
 const invalidReasons: Record<string, string> = {
   "display_name required": "חסר שם",
   "display_name too_long": "השם ארוך מ־100 תווים",
-  "phone phone.invalid": "מספר הטלפון לא תקין",
   "email email.invalid": "כתובת המייל לא תקינה",
   "contact contact.required": "חסר טלפון או מייל",
   "birth_date birth_date.invalid": "תאריך הלידה לא תקין. למשל 01/05/1990",
 };
 
-function reasonOf(row: RowResult): string | null {
+function reasonOf(row: RowResult, phone: string | null | undefined): string | null {
   switch (row.outcome) {
     case "invalid":
+      if (row.code === "phone.invalid") return phoneReason(phone);
       return invalidReasons[`${row.field} ${row.code}`] ?? "השורה לא תקינה";
     case "duplicate_in_file":
       return `אותו טלפון או מייל כמו בשורה ${row.duplicateOfLine}`;
@@ -432,7 +432,7 @@ function Results({ result, rows }: { result: ImportResult; rows: ImportRow[] }) 
           <tbody>
             {shown.map((row) => {
               const name = nameOf(byLine.get(row.line)) ?? "אין שם";
-              const reason = reasonOf(row);
+              const reason = reasonOf(row, byLine.get(row.line)?.phone);
               return (
                 <tr key={row.line}>
                   <td>

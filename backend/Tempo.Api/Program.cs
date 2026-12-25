@@ -98,6 +98,7 @@ try
     // The contract is public (contracts/openapi in a public repo); ArchitectureTests lists every anonymous route.
     app.MapOpenApi().AllowAnonymous();
     app.MapHealthEndpoints();
+    app.MapClientErrorEndpoints();
     app.MapAccountEndpoints();
     app.MapOrganizationEndpoints();
     app.MapBrandEndpoints();
@@ -113,6 +114,7 @@ try
     app.MapConsentEndpoints();
     app.MapPersonLifecycleEndpoints();
     app.MapScheduleEndpoints();
+    app.MapClosureEndpoints();
     app.MapPassEndpoints();
     app.MapBookingEndpoints();
     app.MapSpotEndpoints();

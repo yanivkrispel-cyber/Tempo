@@ -208,10 +208,16 @@ export function ProfileScreen() {
               <span className="tp-muted">עברית</span>
             </div>
             <hr className="tp-divider" />
-            {(["terms", "privacy"] as const).map((id) => (
+            {(
+              [
+                ["terms", "תנאי השימוש"],
+                ["privacy", "מדיניות הפרטיות"],
+                ["accessibility", "הצהרת נגישות"],
+              ] as const
+            ).map(([id, label]) => (
               <Fragment key={id}>
                 <button type="button" className="tp-setting" onClick={() => setReading(id)}>
-                  <span>{id === "terms" ? "תנאי השימוש" : "מדיניות הפרטיות"}</span>
+                  <span>{label}</span>
                   <Icon name="chevron-left" />
                 </button>
                 <hr className="tp-divider" />

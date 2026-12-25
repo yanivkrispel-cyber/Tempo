@@ -14,6 +14,7 @@ import { TermsGate } from "../legal/TermsGate";
 import { NameField, nameMissing, needsName } from "../../shared/NameField";
 import { chooseStudio } from "../member/studioChoice";
 import { formatDate, toIsoDate } from "../../shared/utilities/dates";
+import { AccessibilityLink } from "../legal/AccessibilityLink";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
 
 /** Invitation tokens are base64url (docs/26 section 5.2); the API takes 20 to 100 characters. */
@@ -32,6 +33,7 @@ export function InvitePage() {
           <h1>הוזמנת לסטודיו</h1>
           <p className="tp-muted">כדי לראות את ההזמנה ולאשר אותה, התחברו או הירשמו עם כתובת המייל שאליה נשלחה.</p>
           <SignInButtons returnTo="/invite" />
+          <AccessibilityLink />
         </div>
       </main>
     );

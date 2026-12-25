@@ -12,6 +12,7 @@ import { InvalidLink } from "../../shared/InvalidLink";
 import { NameField, nameMissing, needsName } from "../../shared/NameField";
 import { TermsGate } from "../legal/TermsGate";
 import { chooseStudio } from "../member/studioChoice";
+import { AccessibilityLink } from "../legal/AccessibilityLink";
 import { useLinkSecret } from "../../shared/utilities/linkSecret";
 
 /** Join codes are base64url (docs/26 section 5.3); the API takes 16 to 64 characters. */
@@ -32,6 +33,7 @@ export function JoinPage() {
           <h1>הצטרפות לסטודיו</h1>
           <p className="tp-muted">כדי להצטרף, התחברו או הירשמו.</p>
           <SignInButtons returnTo="/join" />
+          <AccessibilityLink />
         </div>
       </main>
     );
