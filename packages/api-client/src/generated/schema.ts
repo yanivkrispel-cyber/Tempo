@@ -2155,7 +2155,8 @@ export interface paths {
          * The studio's closures in a date range (`schedule.view`)
          * @description docs/44. Active closures that touch the range, earliest first; one that was undone is left out. Members see
          *     the dates and the title, and the member app shows them on those days in place of the cancelled classes.
-         *     `summary` is there only for a caller with `schedule.manage`.
+         *     `summary` is there only for a caller with `schedule.manage`. 400 `range.invalid`: a missing date, `to` before
+         *     `from`, or more than 400 days.
          */
         get: operations["listClosures"];
         put?: never;
@@ -2164,14 +2165,15 @@ export interface paths {
          * @description docs/44. In one transaction: cancels every class in the range that has not started, cancels its booked and
          *     waiting places and returns their entries as `cancelSession` does, extends passes when `extendPasses` is true,
          *     and sends `announcement` once to every active member. A weekly class that falls in the range later is created
-         *     already cancelled. Members get no notice per class: one who lost a place gets `studio.closed`, everyone else
-         *     `studio.announcement`, with the same text.
+         *     already cancelled. Members get no notice per class: one who lost a place gets `studio.closed` (the `bookings`
+         *     group), everyone else `studio.announcement` (the `studio` group), with the same text.
          *     400 codes (`errors`): `startsOn.invalid` (missing, before today or more than 365 days ahead),
          *     `endsOn.invalid` (missing, before `startsOn`, or more than 60 days), `title.invalid`,
          *     `announcement.invalid`, `closure.announcement_required` (places would be cancelled and there is no message).
          *     409 codes: `closure.overlap` (another active closure touches these dates), `announcement.too_many_recipients`
          *     (as in `sendAnnouncement`). On any error nothing is closed and nothing is sent. The message counts toward the
-         *     day's announcements but is never refused for them.
+         *     day's announcements but is never refused for them. A restricted studio cannot close (402
+         *     `billing.restricted`); it can still cancel its bookings one by one.
          */
         post: operations["createClosure"];
         delete?: never;
@@ -2193,9 +2195,9 @@ export interface paths {
         put?: never;
         /**
          * What closing these dates would cancel; writes nothing (`schedule.manage`)
-         * @description docs/44. The classes with their places, the people and passes it touches and who the message would reach. Same
-         *     date rules and codes as `createClosure`, and 409 `closure.overlap`. Bookings may still change before the
-         *     studio is closed.
+         * @description docs/44. The classes with their places, the people and passes it touches and who the message would reach. It
+         *     reads only, so a restricted studio may ask too. 400 codes: `startsOn.invalid` and `endsOn.invalid`, by the
+         *     rules of `createClosure`. 409 `closure.overlap`. Bookings may still change before the studio is closed.
          */
         post: operations["previewClosure"];
         delete?: never;
@@ -2220,7 +2222,9 @@ export interface paths {
          * Take a closure back before its first day (`schedule.manage`)
          * @description docs/44 section 5. The classes it cancelled open again, empty: cancelled places are not restored. Days given to
          *     passes are taken back, except from a pass that already holds a place, or whose owner waits for one, in those
-         *     days. With `announcement`, one message goes to every active member.
+         *     days. With `announcement`, one `studio.announcement` goes to every active member; like the closing message, it
+         *     counts toward the day's announcements but is never refused for them. 400 `announcement.invalid`. A restricted
+         *     studio cannot undo (402 `billing.restricted`).
          *     404 `closure.not_found`. 409 codes: `closure.started` (its first day has come), `closure.undone` (already
          *     taken back), `announcement.too_many_recipients`.
          */
@@ -2852,7 +2856,7 @@ export interface paths {
         };
         /**
          * Every kind a studio can word, by group, and whether it has its own words (`organization.settings.manage`)
-         * @description One row per templated kind of docs/30 section 5. `session.message` and `studio.announcement` carry the staff's own text and have no template.
+         * @description One row per templated kind of docs/30 section 5. `session.message`, `studio.announcement` and `studio.closed` (docs/44) carry the staff's own text and have no template.
          */
         get: operations["listNotificationTemplates"];
         put?: never;
@@ -5517,7 +5521,7 @@ export interface components {
             text?: string | null;
             /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement` and `studio.closed`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
             title?: string | null;
-            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
+            /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` / `studio.closed` (see `text`). */
             body?: string | null;
             /** @description The class the notice is about, so a list needs no request per item (S-1, board #511); null when it has none, or when the class is no longer there. It shows only what `GET /sessions/{sessionId}` would show the same caller. */
             session?: {
@@ -10097,7 +10101,6 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
-            402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
