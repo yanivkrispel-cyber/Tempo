@@ -82,7 +82,63 @@ const rosterEntry = (n: number, more = {}) => ({
   ...more,
 });
 
+const today = new Date(now).toISOString().slice(0, 10);
+const suggestion = (kind: string, count: number, more = {}) => ({
+  kind,
+  count,
+  people: [{ id: person.id, displayName: longName }],
+  amountAgorot: null,
+  ...more,
+});
+const inClass = { className: session.classType.name, startsAt: session.startsAt, sessionId: session.id };
+
 const answers: Record<string, unknown> = {
+  "/insights/sales": {
+    month: today.slice(0, 7),
+    timeZone: "Asia/Jerusalem",
+    soFarAgorot: 1_250_000,
+    previousToDateAgorot: 1_100_000,
+    forecastAgorot: 2_400_000,
+    passesSold: 14,
+    unpricedCount: 2,
+    days: [1, 2, 3, 4, 5].map((day) => ({ day: `${today.slice(0, 8)}0${day}`, cumulativeAgorot: day * 250_000 })),
+  },
+  "/insights/occupancy": {
+    weekStart: "2026-12-20",
+    timeZone: "Asia/Jerusalem",
+    places: 130,
+    capacity: 210,
+    previousPlaces: 120,
+    previousCapacity: 210,
+    // From an empty part of the day to a full one: every shade the heat map has.
+    cells: ["2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23", "2026-12-24"].flatMap((day, n) =>
+      ["morning", "noon", "evening"].map((part, m) => ({
+        day,
+        part,
+        places: Math.min(12, n * 2 + m * 2),
+        capacity: 12,
+        fullWithWaitlist: n === 4 && m === 2,
+      })),
+    ),
+  },
+  "/insights/suggestions": {
+    items: [
+      suggestion("passes_ending", 3, { amountAgorot: 180_000 }),
+      suggestion("members_at_risk", 2),
+      suggestion("waitlist_pressure", 4, inClass),
+    ],
+  },
+  "/insights/activity": {
+    items: ["booking.created", "booking.cancelled", "pass.granted", "health.declaration.signed"].map((kind, n) => ({
+      kind,
+      at: ago(n / 10),
+      person: { id: person.id, displayName: n ? "Noa Member" : longName },
+      className: kind.startsWith("booking") ? session.classType.name : null,
+      classStartsAt: kind.startsWith("booking") ? session.startsAt : null,
+      productName: kind === "pass.granted" ? "כרטיסייה 10" : null,
+      priceAgorot: kind === "pass.granted" ? 60_000 : null,
+    })),
+  },
   "/support-contact": { contact: "support@example.com", kind: "email" },
   [`/public/studios/${mockedSlug}/manifest.webmanifest`]: { name: "Mock Studio", icons: [] },
   "/people": { items: [person, ...data["/people"]().items], nextBefore: id(701) },
@@ -292,6 +348,7 @@ for (const [name, path] of screens)
       await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
       await settle(page);
       await expect(page.getByText("משהו השתבש")).toHaveCount(0);
+      await expect(page.getByText(/^אין לך (גישה|הרשאה)/), "the screen itself, not the no-access page").toHaveCount(0);
       if (name === "today") await expect(page.getByText("מתחיל בעוד 60 דק׳")).toBeVisible();
       await expect(page.getByRole("main")).toHaveCount(1);
       await expectNoSeriousA11yViolations(page, testInfo, `admin-web ${name} ${width}`);
@@ -303,6 +360,10 @@ for (const [name, path] of screens)
       expect
         .soft(await page.evaluate(() => document.documentElement.scrollWidth), `no sideways scroll at ${width}`)
         .toBeLessThanOrEqual(width);
+      const cut = await page
+        .locator(".tp-table-wrap")
+        .evaluateAll((wraps) => wraps.filter((el) => el.scrollWidth > el.clientWidth + 1).map((el) => el.ariaLabel));
+      expect.soft(cut, `no table hides columns behind a sideways scroll at ${width}`).toEqual([]);
       expect.soft(await faintTexts(page), `every text is readable at ${width}`).toEqual([]);
     }
     expect(errors, "no script error on the screen").toEqual([]);

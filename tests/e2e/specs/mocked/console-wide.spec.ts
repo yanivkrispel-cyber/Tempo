@@ -146,7 +146,7 @@ for (const width of [1024, 1280]) {
 }
 
 // The longest menu there is: every section, for an owner of two studios.
-for (const height of [720, 800, 1000])
+for (const height of [720, 800, 1000, 1100])
   test(`the whole menu shows on a laptop, "sign out" too (1280 by ${height})`, async ({ browser }) => {
     const owner = ownerAccount();
     const first = { ...owner.memberships[0]!, permissions: permissionsFor.owner };
@@ -163,6 +163,7 @@ for (const height of [720, 800, 1000])
     await page.goto(`${origins["admin-web"]}/o/${mockedSlug}/help`);
     const menu = page.locator("#console-menu");
     await expect(menu.getByRole("link", { name: "החלפת סטודיו" })).toBeVisible();
+    await expect(menu.getByRole("navigation").getByRole("link"), "every section").toHaveCount(15);
     if (process.env.E2E_SCREENSHOTS)
       await page.screenshot({ path: join(e2eRoot, "test-results", "screens", `menu-${height}.png`) });
     await expect(menu.getByRole("button", { name: "התנתקות" })).toBeInViewport({ ratio: 1 });
