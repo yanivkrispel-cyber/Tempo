@@ -3,7 +3,7 @@ using Tempo.Contracts.Api.Common;
 
 namespace Tempo.Api.Endpoints;
 
-/// <summary>GET /api/v1/health: public, unauthenticated, no downstream dependency calls.</summary>
+/// <summary>GET /api/v1/health - public, unauthenticated, no downstream dependency calls.</summary>
 public static class HealthEndpoints
 {
     public static IEndpointRouteBuilder MapHealthEndpoints(this IEndpointRouteBuilder endpoints)
