@@ -500,7 +500,7 @@ section "The pilot bar"). Built and reviewed by day, merged after Kris's GO (18:
   Four pilot alarms are on dev behind a flag that is off (#754): the channel is Kris's Q-4.
 - **Changing a live system:** `tools/scripts/migration-compat-check.mjs` fails a new migration that the code before it cannot run on (drops, renames, type changes, NOT NULL) unless it carries a `-- compat:` reason, and
   `docs/runbooks/rollback.md` says how to go back a version (#753). The deploy runs the new code before the migrator,
-  so a migration must work with the code before it (that is why #762 went in a deploy ahead of #758). Rehearsed with #759 and its revert #770: 15 minutes from pushing a revert to a healthy dev (the table in `rollback.md`).
+  so new code must run on the old schema, or its migration goes in an earlier deploy (as #762 before #758). A migration must also work with the code before it, or a revert breaks. Rehearsed with #759 and its revert #770: 15 minutes from pushing a revert to a healthy dev (the table in `rollback.md`).
 - **Closing the studio for a day or a range (docs/44, #749 #750 #762 #758 #761 #766):** migration 0047, one action
   cancels the classes, gives entries back, sends one message and can extend passes; undo until the first closed day.
   Known limits are in docs/44 (the daily job holds the lock per studio until it commits; a moved weekly class).
