@@ -31,6 +31,20 @@ describe("the accessibility statement (#746 O1-2)", () => {
     expect(screen.getByText(/טיוטה שעוד לא אושרה משפטית/)).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/accessibility");
   });
+
+  it("keeps a studio's path on the way to it", async () => {
+    const router = createMemoryRouter(routes, {
+      basename: "/s/neshima",
+      initialEntries: ["/s/neshima/login"],
+    });
+    render(
+      <App router={router} auth={signedOutAuth()} apiUrl="https://api.test" fetch={apiStub(signedInRoutes).fetch} />,
+    );
+    expect(await screen.findByRole("link", { name: "הצהרת נגישות" })).toHaveAttribute(
+      "href",
+      "/s/neshima/accessibility",
+    );
+  });
 });
 
 describe("protected routes", () => {
