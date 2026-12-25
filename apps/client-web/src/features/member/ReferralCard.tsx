@@ -40,7 +40,7 @@ export function ReferralCard({ organizationId, studioName }: { organizationId: s
   }
 
   return (
-    <Card as="section" className={styles.settings} aria-labelledby="referral">
+    <Card as="section" className={`${styles.settings} ${styles.withActions}`} aria-labelledby="referral">
       <h2 id="referral" className={`tp-label tp-muted ${styles.settingsTitle}`}>
         הביאי חברה
       </h2>

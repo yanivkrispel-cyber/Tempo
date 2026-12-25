@@ -9,6 +9,10 @@ Each of these cost time once.
   with `/var/run/docker.sock` mounted and `TESTCONTAINERS_HOST_OVERRIDE=host.docker.internal` for the integration tests.
 - **Stacked PRs close when their base branch is deleted.** `gh pr merge --delete-branch` on a PR that others are
   stacked on closes them (2026-10-18: #359 and #360). Retarget them to `main` before merging the base.
+- **Stacked branches and squash merges:** after the lower PR is squashed, merging `main` into the upper branch conflicts
+  in every file both touched. Check `git diff <lower PR's head> origin/main -- <files>`: when it is empty, `main` has
+  nothing new there and the upper branch's version is right. A clean merge can still bring back a rule the upper branch
+  removed: compare `git diff origin/main HEAD` with what the PR means to change.
 - **A push to a draft PR skips CI**; marking it ready doesn't re-run it. Push an empty commit after "ready".
 - **Git Bash path rewriting:** arguments like `/tempo/dev/...` or `origin/branch:.github/...` get rewritten into
   Windows paths. Prefix the command with `MSYS_NO_PATHCONV=1`.

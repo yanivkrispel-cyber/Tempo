@@ -13,6 +13,11 @@ export interface DialogProps {
   actions?: ReactNode;
   /** Escape and a click on the backdrop close it. Turn off for a dialog that must be answered. */
   dismissible?: boolean;
+  /**
+   * Once something was typed or chosen in it, a click on the backdrop no longer closes it; Escape and its buttons do.
+   * On by default with `actions`, where a button closes it. A dialog with a cancel button of its own turns it on.
+   */
+  keepsTyped?: boolean;
   /** What gets focus on open; by default the first focusable element. */
   initialFocus?: RefObject<HTMLElement | null>;
 }
@@ -25,8 +30,18 @@ export function Dialog(props: DialogProps) {
   return props.open ? createPortal(<OpenDialog {...props} />, document.body) : null;
 }
 
-function OpenDialog({ onClose, title, description, children, actions, dismissible = true, initialFocus }: DialogProps) {
+function OpenDialog({
+  onClose,
+  title,
+  description,
+  children,
+  actions,
+  dismissible = true,
+  keepsTyped = Boolean(actions),
+  initialFocus,
+}: DialogProps) {
   const dialog = useRef<HTMLDivElement>(null);
+  const typed = useRef(false);
   const titleId = useId();
   const descriptionId = useId();
 
@@ -72,7 +87,10 @@ function OpenDialog({ onClose, title, description, children, actions, dismissibl
       className="tp-scrim"
       onMouseDown={(event) => {
         // mousedown, not click: a drag that starts inside the dialog and ends outside must not close it.
-        if (dismissible && event.target === event.currentTarget) onClose();
+        if (event.target !== event.currentTarget) return;
+        if (dismissible && !(keepsTyped && typed.current)) onClose();
+        // The click does nothing, so the focus stays in the dialog, and with it Escape and Tab.
+        else event.preventDefault();
       }}
     >
       {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keydown handler is the dialog's focus trap (WAI-ARIA modal dialog pattern). */}
@@ -85,6 +103,9 @@ function OpenDialog({ onClose, title, description, children, actions, dismissibl
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
         onKeyDown={onKeyDown}
+        onInput={() => {
+          typed.current = true;
+        }}
       >
         <div className="tp-dialog__handle" aria-hidden="true" />
         <h2 id={titleId} className="tp-dialog__title">

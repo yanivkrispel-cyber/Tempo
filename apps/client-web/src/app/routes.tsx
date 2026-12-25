@@ -3,7 +3,7 @@ import { RequireAccount } from "../account/RequireAccount";
 import { CallbackPage } from "../auth/CallbackPage";
 import { RequireAuth } from "../auth/RequireAuth";
 import { MemberLayout } from "../features/member/MemberLayout";
-import { CrashPage } from "./CrashPage";
+import { CrashPage, OuterCrashPage } from "./CrashPage";
 import { lazyScreen } from "./lazyScreen";
 import { memberScreens } from "./memberScreens";
 import { NotFoundPage } from "./NotFoundPage";
@@ -75,4 +75,4 @@ const screens: RouteObject[] = [
 ];
 
 /** The outer catch: the guards, the frame itself and the pages outside it. */
-export const routes: RouteObject[] = [{ errorElement: <CrashPage />, children: screens }];
+export const routes: RouteObject[] = [{ errorElement: <OuterCrashPage />, children: screens }];

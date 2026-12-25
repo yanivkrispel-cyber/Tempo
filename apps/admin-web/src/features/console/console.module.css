@@ -109,3 +109,32 @@ html:has(.scrim) {
   outline: none;
   box-shadow: var(--shadow-sunken), var(--shadow-focus);
 }
+
+/* A laptop's window is shorter than the full menu, which hid its last links, "sign out" among them. With a mouse, the
+   rows share the height that is left: 15 sections at most, and 282px for the rest (the studio, the search, the four
+   links at the bottom and the gaps). */
+@media (min-width: 1024px) and (max-height: 1060px) and (pointer: fine) {
+  .side {
+    top: var(--space-3);
+    gap: 10px;
+    max-height: calc(100dvh - 2 * var(--space-3));
+  }
+  .side :global(.tp-nav) {
+    gap: 0;
+  }
+  .side :global(.tp-nav__item) {
+    min-height: clamp(29px, calc((100dvh - 282px) / 15), 44px);
+  }
+  .studio {
+    padding-block: 8px;
+  }
+  .search {
+    min-height: 38px;
+  }
+  .sideFoot {
+    gap: 0;
+  }
+  .sideFoot > * {
+    min-height: 29px;
+  }
+}

@@ -22,12 +22,20 @@ interface Text {
  * axe leaves out text on a gradient, a photo or glass ("incomplete"), which is where the member app puts its largest
  * cards. This measures it: every visible text's colour, then a screenshot with the text made transparent, and the
  * contrast with the pixels really behind it (the faintest tenth of them). Left out: text for screen readers only,
- * disabled controls, chart labels (SVG text is painted with fill, not color), and what `accepted` matches.
+ * disabled controls, chart labels (SVG text is painted with fill, not color), and what `accepted` matches. The page is
+ * left as it was, so it can be measured again.
  */
 export async function faintTexts(page: Page, accepted?: string): Promise<FaintText[]> {
-  const width = page.viewportSize()!.width;
+  const viewport = page.viewportSize()!;
+  const { width } = viewport;
   // The whole page in one viewport, so nothing sits under the tab bar.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  // A tall dialog scrolls inside itself, so the viewport has to be as high as all of it too.
+  const height = await page.evaluate(() =>
+    Math.max(
+      document.documentElement.scrollHeight,
+      ...[...document.querySelectorAll("[role=dialog]")].map((d) => d.scrollHeight),
+    ),
+  );
   await page.setViewportSize({ width, height: Math.min(height + 120, 8_000) });
   // The entrance animations end before anything is measured.
   await page.waitForTimeout(600);
@@ -82,11 +90,13 @@ export async function faintTexts(page: Page, accepted?: string): Promise<FaintTe
     return found;
   }, accepted);
 
-  await page.addStyleTag({
+  const transparent = await page.addStyleTag({
     content:
       "*, *::before, *::after { color: transparent !important; text-shadow: none !important; transition: none !important; animation: none !important; }",
   });
   const picture = (await page.screenshot({ scale: "css" })).toString("base64");
+  await transparent.evaluate((style) => (style as unknown as Element).remove());
+  await page.setViewportSize(viewport);
   return page.evaluate(
     async ({ picture, texts }) => {
       const image = new Image();

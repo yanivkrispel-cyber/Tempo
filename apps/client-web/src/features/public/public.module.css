@@ -103,6 +103,12 @@
   flex-direction: column;
   gap: 10px;
   margin-top: 18px;
+  /* A long email address stays inside the sheet. */
+  overflow-wrap: anywhere;
+}
+/* The sign-up form is a body inside the sheet's own. */
+.sheetBody .sheetBody {
+  margin-top: 0;
 }
 .when {
   font-size: 14px;

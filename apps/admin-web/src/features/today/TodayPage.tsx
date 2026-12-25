@@ -742,7 +742,7 @@ function suggestionText(
         icon: "trending-up",
         tile: "var(--brand-soft)",
         ink: "var(--brand-ink)",
-        title: `${suggestion.className ?? "שיעור"} מלא, ${suggestion.count} ממתינים`,
+        title: `${suggestion.className ?? "שיעור"} מלא, ${suggestion.count} בהמתנה`,
         body: suggestion.slot
           ? `יש זמן פנוי באותו יום ב־${clockTime(suggestion.slot.startsAt, timeZone)}${suggestion.slot.roomName ? `, ${suggestion.slot.roomName}` : ""}. שיעור נוסף יכניס אותם.`
           : null,

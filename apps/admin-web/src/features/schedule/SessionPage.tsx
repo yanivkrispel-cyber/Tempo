@@ -390,7 +390,7 @@ function CancelSessionDialog({ session, onClose }: { session: Session; onClose: 
       description={
         people === 0
           ? "אין רשומים לשיעור. אי אפשר לבטל את הפעולה."
-          : `${session.bookedCount} הרשומים ו־${session.waitlistCount} הממתינים יקבלו הודעה, וכניסות מכרטיסייה יוחזרו להם. אי אפשר לבטל את הפעולה.`
+          : `רשומים: ${session.bookedCount}${session.waitlistCount > 0 ? `, ממתינים: ${session.waitlistCount}` : ""}. תישלח הודעה, וכניסות מכרטיסייה יוחזרו. אי אפשר לבטל את הפעולה.`
       }
       actions={
         <>

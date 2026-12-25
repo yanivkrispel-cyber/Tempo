@@ -31,6 +31,11 @@
   flex: 1;
   min-width: 0;
 }
+/* An email under the name reads left to right, but keeps to the page's right edge, like the name. */
+.heading > :global(.tp-ltr) {
+  text-align: end;
+  overflow-wrap: anywhere;
+}
 /* The studio switcher stands where the studio's name was, a quiet button whose text lines up with the date. */
 .switcher {
   align-self: flex-start;
@@ -185,6 +190,13 @@
 }
 .settingsTitle {
   padding-top: 10px;
+}
+/* A settings card with buttons and fields under its rows: only a .tp-setting row brings its own space. */
+.withActions {
+  padding-block-end: 18px;
+}
+.withActions > :not(h2, p, :global(.tp-setting)) {
+  margin-block-start: 12px;
 }
 /* At 320px the text wraps and the switch keeps its size. */
 .settingText {

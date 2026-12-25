@@ -29,6 +29,19 @@ const repoRoot = join(e2eRoot, "..", "..");
 const built = new Map<MockedApp, string>();
 
 /**
+ * What the published apps are built with (deploy-development.yml), with made-up addresses; `published-flags.spec.ts`
+ * compares the flags. The domain names a region, as Cognito's own do: without one both apps hide their Cognito screens.
+ */
+export function buildEnv(app: MockedApp): Record<string, string> {
+  return {
+    VITE_API_URL: "",
+    VITE_COGNITO_DOMAIN: "https://tempo-mocked.auth.eu-central-1.amazoncognito.com",
+    VITE_COGNITO_CLIENT_ID: "e2e-mocked",
+    ...(app === "admin-web" ? { VITE_COGNITO_MFA_SETUP: "true" } : { VITE_BRANDED_LOGIN: "true" }),
+  };
+}
+
+/**
  * Builds an app once per run into the temp folder (a few seconds); `E2E_MOCKED_DIST` (admin-web) and
  * `E2E_MOCKED_CLIENT_DIST` (client-web) reuse a build.
  */
@@ -45,12 +58,7 @@ export function appBuild(app: MockedApp): string {
     cwd: repoRoot,
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: {
-      ...process.env,
-      VITE_API_URL: "",
-      VITE_COGNITO_DOMAIN: "https://auth.tempo.test",
-      VITE_COGNITO_CLIENT_ID: "e2e-mocked",
-    },
+    env: { ...process.env, ...buildEnv(app) },
   });
   built.set(app, outDir);
   return outDir;
@@ -174,6 +182,14 @@ export function memberAccount(timeZone = "Asia/Jerusalem") {
   return account("client", timeZone, []);
 }
 
+/** A built-in role as the API names it; the console decides by `roles`, not by the older `role`. */
+export const systemRole = (key: "owner" | "admin" | "staff" | "client") => ({
+  id: { owner: "20", admin: "21", staff: "22", client: "23" }[key].padStart(36, "00000000-0000-4000-8000-000000000000"),
+  key,
+  displayName: { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" }[key],
+  isSystem: true,
+});
+
 function account(role: "owner" | "client", timeZone: string, permissions: string[]) {
   return {
     id: "00000000-0000-4000-8000-000000000003",
@@ -187,7 +203,7 @@ function account(role: "owner" | "client", timeZone: string, permissions: string
       {
         membershipId: mockedMembershipId,
         role,
-        roles: [],
+        roles: [systemRole(role)],
         permissions,
         status: "active",
         organization: {

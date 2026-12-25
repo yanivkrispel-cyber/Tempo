@@ -54,6 +54,9 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
         var alpha = await StudioAsync(client, db, "alpha", "סטודיו אלפא", "Alfa");
         var bravo = await StudioAsync(client, db, "bravo", "סטודיו בראבו", "Brvo");
         await RegisterOperatorAsync(db);
+        // The studio's own contact goes back with it in README.txt; the other studio's stays out.
+        await db.AsMasterAsync("UPDATE organizations.organizations SET contact_phone = '+97231234567', contact_email = 'desk-alfa@example.com' WHERE id = $1", alpha);
+        await db.AsMasterAsync("UPDATE organizations.organizations SET contact_email = 'desk-brvo@example.com' WHERE id = $1", bravo);
 
         var response = await RawAsync(client, HttpMethod.Post, $"/api/v1/platform/organizations/{alpha}/export", Operator("kris", freshSignIn: true));
 
@@ -112,6 +115,7 @@ public sealed partial class StudioExportFlowTests(PostgresFixture postgres) : IC
         text["people.csv"].Should().Contain("\r\nP1,");
         text["bookings.csv"].Should().MatchRegex(",S\\d+,P\\d+,");
         text["README.txt"].Should().Contain("סטודיו אלפא").And.Contain("people.csv").And.Contain("הצהרות בריאות");
+        text["README.txt"].Should().Contain("פרטי הקשר של הסטודיו: טלפון: +97231234567, מייל: desk-alfa@example.com");
 
         // The audit records who and how many, never the content.
         var audit = (string)(await db.AsMasterAsync(
