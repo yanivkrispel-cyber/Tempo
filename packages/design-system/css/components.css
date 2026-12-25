@@ -1650,6 +1650,14 @@ img.tp-rail__logo {
   font-size: 15px;
   line-height: 22px;
 }
+/* What follows the text (a field, a list) keeps its distance; the actions bring their own. */
+.tp-dialog__body + :not(.tp-dialog__actions) {
+  margin-block-start: 16px;
+}
+/* Fields that share a row start on the same line as the fields above and below them. */
+.tp-dialog .tp-row:has(> .tp-field) {
+  padding: 0;
+}
 .tp-dialog__actions {
   display: flex;
   gap: 10px;

@@ -150,7 +150,7 @@ function HistoryDialog({ personId, onClose }: { personId: string; onClose: () =>
       ) : (
         <ul
           className="tp-stack"
-          style={{ listStyle: "none", padding: 0, margin: 0, gap: 8 }}
+          style={{ listStyle: "none", padding: 0, marginBlockEnd: 0, gap: 8 }}
           aria-label="הבחירות, מהחדשה לישנה"
         >
           {history.data.items.map((consent) => (

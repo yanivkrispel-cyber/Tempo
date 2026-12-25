@@ -3,7 +3,9 @@ import { join } from "node:path";
 import { devices, expect, test } from "@playwright/test";
 import { expectNoSeriousA11yViolations } from "../../support/axe";
 import { faintTexts } from "../../support/contrast";
+import { expectDialogReads } from "../../support/dialogs";
 import { e2eRoot } from "../../support/env";
+import { serveCognito } from "../../support/mocked-cognito";
 import { memberAccount, mockedOrganizationId, mockedSlug, origins, serveApp } from "../../support/mocked-console";
 
 // The pages before sign-in (board #708): what a person sees first, from a shared link, with no account. The screens
@@ -161,3 +163,73 @@ for (const { name, path, signedIn = false, photo = false, longName } of pages)
     expect([...unknown], "every read the page makes has a made-up answer").toEqual([]);
     await context.close();
   });
+
+test("visitor sheet: signing up, its code, joining and a taken offer read, fit and can be tapped (390, 1280)", async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(90_000);
+  const known = answers(null);
+  const context = await browser.newContext({
+    locale: "he-IL",
+    timezoneId: "Asia/Jerusalem",
+    reducedMotion: "reduce",
+    hasTouch: true,
+  });
+  let terms: object = memberAccount().terms;
+  let next: string | null = null;
+  await serveApp(context, "client-web", async (route, url, method) => {
+    if (url === "/api/v1/session") return route.fulfill({ json: { ...memberAccount(), terms, memberships: [] } });
+    if (method === "POST" && url.endsWith("/join"))
+      return route.fulfill({
+        json: {
+          organizationId: mockedOrganizationId,
+          membershipId: id(600),
+          created: true,
+          introPass: { passId: id(601), productName: "3 שיעורי ניסיון", toPayAtStudio: true },
+          next,
+          booking: next ? null : { bookingId: id(602), sessionId: id(301), status: "waitlisted" },
+        },
+      });
+    await route.fulfill({ json: known.get(url) ?? { items: [] } });
+  });
+  const cognito = await serveCognito(context);
+  cognito.answers.set("SignUp", { UserConfirmed: false, UserSub: id(603), Session: "mocked" });
+
+  const visitor = await context.newPage();
+  await visitor.addInitScript(() => window.localStorage.removeItem("tempo.client-web.session"));
+  await visitor.goto(`${origins["client-web"]}${app}/c/${id(301)}?reserve=1`);
+  const signUp = visitor.getByRole("dialog");
+  await expect(signUp.getByLabel("שם מלא")).toBeVisible();
+  await expectDialogReads(visitor, testInfo, "client-web sheet sign-up", signUp);
+  await signUp.getByLabel("שם מלא").fill("Noa Member");
+  await signUp.getByRole("textbox", { name: /מייל/ }).fill("a.long.address.of.a.new.member@example.com");
+  await signUp.getByLabel("סיסמה").fill("Mocked-password-1");
+  await signUp.getByRole("checkbox").check({ force: true });
+  await signUp.getByRole("button", { name: "שלחו קוד ושריינו" }).click();
+  await expect(signUp.getByRole("button", { name: "אישור ושריון" })).toBeVisible();
+  await expectDialogReads(visitor, testInfo, "client-web sheet code", signUp);
+  const gap = await signUp.evaluate((box) => {
+    const [title, body] = [".tp-dialog__body", "form"].map((part) => box.querySelector(part)!.getBoundingClientRect());
+    return body!.top - title!.bottom;
+  });
+  expect(gap, "the form follows the title's text at one distance, not two").toBeLessThan(24);
+  expect(cognito.unknown, "every call to the made-up Cognito has an answer").toEqual([]);
+  await visitor.close();
+
+  const page = await context.newPage();
+  terms = { ...memberAccount().terms, accepted: false, acceptedAt: null };
+  await page.goto(`${origins["client-web"]}${app}/c/${id(301)}?reserve=1`);
+  const sheet = page.getByRole("dialog");
+  await expect(sheet.getByRole("button", { name: "הצטרפות לסטודיו והמשך" })).toBeVisible();
+  await expectDialogReads(page, testInfo, "client-web sheet join", sheet);
+
+  terms = memberAccount().terms;
+  for (const answer of [null, "health_declaration"]) {
+    next = answer;
+    await page.goto(`${origins["client-web"]}${app}/o/${id(401)}?reserve=1`);
+    await sheet.getByRole("button", { name: "לקחת את המבצע ולשריין" }).click();
+    await expect(sheet.getByRole("heading", { name: "המבצע שלכם" })).toBeVisible();
+    await expectDialogReads(page, testInfo, `client-web sheet offer ${answer ?? "waitlisted"}`, sheet);
+  }
+  await context.close();
+});

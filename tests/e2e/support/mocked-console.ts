@@ -182,6 +182,14 @@ export function memberAccount(timeZone = "Asia/Jerusalem") {
   return account("client", timeZone, []);
 }
 
+/** A built-in role as the API names it; the console decides by `roles`, not by the older `role`. */
+export const systemRole = (key: "owner" | "admin" | "staff" | "client") => ({
+  id: { owner: "20", admin: "21", staff: "22", client: "23" }[key].padStart(36, "00000000-0000-4000-8000-000000000000"),
+  key,
+  displayName: { owner: "בעלים", admin: "מנהל", staff: "צוות", client: "מתאמן" }[key],
+  isSystem: true,
+});
+
 function account(role: "owner" | "client", timeZone: string, permissions: string[]) {
   return {
     id: "00000000-0000-4000-8000-000000000003",
@@ -195,7 +203,7 @@ function account(role: "owner" | "client", timeZone: string, permissions: string
       {
         membershipId: mockedMembershipId,
         role,
-        roles: [],
+        roles: [systemRole(role)],
         permissions,
         status: "active",
         organization: {

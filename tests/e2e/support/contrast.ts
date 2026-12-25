@@ -29,7 +29,13 @@ export async function faintTexts(page: Page, accepted?: string): Promise<FaintTe
   const viewport = page.viewportSize()!;
   const { width } = viewport;
   // The whole page in one viewport, so nothing sits under the tab bar.
-  const height = await page.evaluate(() => document.documentElement.scrollHeight);
+  // A tall dialog scrolls inside itself, so the viewport has to be as high as all of it too.
+  const height = await page.evaluate(() =>
+    Math.max(
+      document.documentElement.scrollHeight,
+      ...[...document.querySelectorAll("[role=dialog]")].map((d) => d.scrollHeight),
+    ),
+  );
   await page.setViewportSize({ width, height: Math.min(height + 120, 8_000) });
   // The entrance animations end before anything is measured.
   await page.waitForTimeout(600);
