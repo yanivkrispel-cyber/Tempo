@@ -20,7 +20,9 @@ const developmentConfig: TempoEnvironmentConfig = {
   domainName: undefined,
   hostedZoneId: undefined,
 
-  enableDeletionProtection: false,
+  // The pilot runs here unless Kris picks a separate environment (board #746, Q-1; protection on is Q-5's default).
+  holdsPilot: true,
+  enableDeletionProtection: true,
 
   // Testing phase (Kris, 2026-10-17): operators sign in with a password; TOTP stays available to whoever sets it up.
   operatorMfa: "optional",
@@ -50,6 +52,8 @@ const developmentConfig: TempoEnvironmentConfig = {
     // ADR-0012 amendment: no alarms in development. The ten free alarms are
     // shared by the whole Organization and are kept for production.
     alarmsEnabled: false,
+    // Four alarms for the pilot (board #746 K5), ready and off: the topic has no subscriber until Q-4 is answered.
+    pilotAlarmsEnabled: false,
     // No approved alarm channel provided for dev yet; production requires this to be true.
     alarmNotificationsEnabled: false,
     alarmEmail: undefined

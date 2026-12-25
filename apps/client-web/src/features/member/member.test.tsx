@@ -939,6 +939,34 @@ describe("promotion and the inbox", () => {
     expect(within(announcement!).getByText("בואו", { selector: "strong" })).toBeInTheDocument();
   });
 
+  it("tells a member who lost a place that the studio closes, in the owner's words (docs/44 section 3)", async () => {
+    renderAt("/inbox", {
+      inbox: [
+        {
+          id: "0199e5a1-0000-7000-8000-000000000a0c",
+          kind: "studio.closed",
+          data: {},
+          createdAt: "2026-10-13T08:30:00Z",
+          readAt: null,
+          title: "סגורים בחג",
+          text: "השיעורים בוטלו, נתראה **אחרי** החג",
+        },
+        {
+          id: "0199e5a1-0000-7000-8000-000000000a0d",
+          kind: "studio.closed",
+          data: {},
+          createdAt: "2026-10-13T08:20:00Z",
+          readAt: null,
+        },
+      ],
+    });
+    const list = await screen.findByRole("list", { name: "התראות" });
+    const [closed, wordless] = within(list).getAllByRole("listitem");
+    expect(closed).toHaveTextContent("סגורים בחג");
+    expect(within(closed!).getByText("אחרי", { selector: "strong" })).toBeInTheDocument();
+    expect(wordless).toHaveTextContent("הסטודיו סגור, והמקום שלך בוטל");
+  });
+
   it("tells a member the studio moved the place, linking the new class", async () => {
     renderAt("/inbox", {
       inbox: [

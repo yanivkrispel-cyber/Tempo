@@ -41,6 +41,12 @@ export interface ObservabilityConfig {
    * production keeps them (ADR-0012 amendment, ADR-0021).
    */
   readonly alarmsEnabled: boolean;
+  /**
+   * The pilot's four alarms on development (board #746 K5): API 5xx rate, canary failure, Lambda throttles, a failed
+   * Neon usage check. They come out of the same ten free alarms, so turn this off before production's ten exist.
+   * Needs featureFlags.enableDevCanary, and cannot be on together with alarmsEnabled.
+   */
+  readonly pilotAlarmsEnabled?: boolean;
   readonly alarmNotificationsEnabled: boolean;
   /** Email subscribed to the alarm SNS topic. Required when alarmNotificationsEnabled is true. */
   readonly alarmEmail?: string;
@@ -136,6 +142,16 @@ export interface TempoEnvironmentConfig {
   readonly domainName?: string;
   readonly hostedZoneId?: string;
 
+  /**
+   * Real studios' people live here: the pilot, and later every paying studio (board #746, Q-1). Such an environment
+   * must keep what cannot be rebuilt, so validation refuses it without enableDeletionProtection.
+   */
+  readonly holdsPilot: boolean;
+
+  /**
+   * The user pools refuse a delete call and stay behind when their stack or their definition goes. Cognito cannot
+   * export passwords, passkeys or TOTP secrets, so a deleted pool cannot be restored (docs/runbooks/restore.md).
+   */
   readonly enableDeletionProtection: boolean;
 
   /**
@@ -267,6 +283,13 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
     errors.push("observability.alarmNotificationsEnabled requires observability.alarmsEnabled");
   }
 
+  if (config.observability.pilotAlarmsEnabled && config.observability.alarmsEnabled) {
+    errors.push("observability.pilotAlarmsEnabled must be off where alarmsEnabled is on: together they pass the ten free alarms");
+  }
+  if (config.observability.pilotAlarmsEnabled && !config.featureFlags.enableDevCanary) {
+    errors.push("observability.pilotAlarmsEnabled requires featureFlags.enableDevCanary: one of the alarms watches the canary");
+  }
+
   if (!(config.cost.monthlyBudgetUsd > 0)) {
     errors.push("cost.monthlyBudgetUsd must be > 0");
   } else if (firstCentAlertPercent(config.cost.monthlyBudgetUsd) < MIN_BUDGET_THRESHOLD) {
@@ -304,6 +327,10 @@ export function validateEnvironmentConfig(config: TempoEnvironmentConfig): Tempo
 
   if (config.featureFlags.enableCustomDomain && (!config.domainName || !config.hostedZoneId)) {
     errors.push("domainName and hostedZoneId are required when featureFlags.enableCustomDomain is true");
+  }
+
+  if (config.holdsPilot && !config.enableDeletionProtection) {
+    errors.push(`${config.environmentName} holds the pilot, so it requires enableDeletionProtection = true`);
   }
 
   // Production must never silently inherit unsafe development defaults.

@@ -11,6 +11,7 @@ function baseConfig(overrides: Partial<TempoEnvironmentConfig> = {}): TempoEnvir
     apiName: "tempo-dev-http-api",
     domainName: undefined,
     hostedZoneId: undefined,
+    holdsPilot: false,
     enableDeletionProtection: false,
     operatorMfa: "optional",
     neon: { projectId: "wild-darkness-22822656" },
@@ -114,6 +115,15 @@ describe("validateEnvironmentConfig", () => {
   });
 
 
+
+  it("rejects an environment that holds the pilot without deletion protection (#746 K1)", () => {
+    expect(() => validateEnvironmentConfig(baseConfig({ holdsPilot: true }))).toThrow(/holds the pilot.*enableDeletionProtection/);
+    expect(() => validateEnvironmentConfig(baseConfig({ holdsPilot: true, enableDeletionProtection: true }))).not.toThrow();
+  });
+
+  it("dev holds the pilot until Kris moves it (#746 Q-1)", () => {
+    expect(development.holdsPilot).toBe(true);
+  });
 
   it("rejects production without an alarm notification channel", () => {
     expect(() =>

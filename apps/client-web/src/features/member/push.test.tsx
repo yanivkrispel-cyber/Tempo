@@ -295,6 +295,11 @@ describe("the service worker", () => {
     expect(announcement?.title).toBe("הודעה חדשה מהסטודיו");
     expect(announcement?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
     expect(announcement?.options.data.url).toBe("/inbox?studio=org-1");
+    // A closure's push carries the kind only too (docs/44 section 3).
+    const closed = notice({ kind: "studio.closed", organizationId: "org-1", data: {} });
+    expect(closed?.title).toBe("הסטודיו סגור, והמקום שלך בוטל");
+    expect(closed?.options.body).toBe("הפרטים בתיבת ההודעות באפליקציה.");
+    expect(closed?.options.data.url).toBe("/inbox?studio=org-1");
   });
 
   it("listens for push and notification clicks", () => {
