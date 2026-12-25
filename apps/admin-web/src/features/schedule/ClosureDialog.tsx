@@ -40,7 +40,13 @@ export function closureDates(startsOn: IsoDate, endsOn: IsoDate): string {
 const count = (n: number, one: string, many: string) => (n === 1 ? one : `${n} ${many}`);
 const classes = (n: number) => count(n, "שיעור אחד", "שיעורים");
 const people = (n: number) => count(n, "אדם אחד", "אנשים");
-const places = (n: number) => count(n, "מקום אחד", "מקומות");
+
+/** "7 מקומות שמורים ו־1 בהמתנה", "3 בהמתנה", "מקום אחד שמור": never a zero. */
+function placesLine(booked: number, waitlisted: number): string {
+  const held = booked === 0 ? null : booked === 1 ? "מקום אחד שמור" : `${booked} מקומות שמורים`;
+  const waiting = waitlisted === 0 ? null : `${waitlisted} בהמתנה`;
+  return [held, waiting].filter(Boolean).join(" ו־");
+}
 
 function dayCount(startsOn: IsoDate, endsOn: IsoDate): number {
   return Math.round((Date.parse(endsOn) - Date.parse(startsOn)) / 86_400_000) + 1;
@@ -49,7 +55,7 @@ function dayCount(startsOn: IsoDate, endsOn: IsoDate): number {
 /** The message the console offers, from the title and the dates; the owner edits it (docs/44 section 3). */
 function draftMessage(title: string, startsOn: IsoDate, endsOn: IsoDate, cancels: boolean, extend: boolean) {
   const lines = [`הסטודיו סגור ${closureDates(startsOn, endsOn)}${title ? ` (${title})` : ""}.`];
-  if (cancels) lines.push("השיעורים בימים האלה בוטלו, ומי שהיה רשום קיבל את הכניסה בחזרה.");
+  if (cancels) lines.push("השיעורים בימים האלה בוטלו. מי שנרשם עם כרטיסייה קיבל את הכניסה בחזרה.");
   if (extend) lines.push("הכרטיסיות והמנויים הוארכו בימים הסגורים.");
   return { subject: title || "הסטודיו סגור", body: lines.join(" ") };
 }
@@ -343,9 +349,8 @@ function PreviewSection({
           <b>{classes(totals.sessions)}</b> יתבטלו
           {totals.booked + totals.waitlisted > 0 ? (
             <>
-              , עם {places(totals.booked)} שמורים
-              {totals.waitlisted > 0 && ` ו־${totals.waitlisted} בהמתנה`}, של <b>{people(totals.people)}</b>. הכניסות
-              יחזרו לכרטיסיות, ואף ביטול לא ייחשב מאוחר.
+              , עם {placesLine(totals.booked, totals.waitlisted)}, של <b>{people(totals.people)}</b>. כניסות מכרטיסיות
+              יחזרו, ואף ביטול לא ייחשב מאוחר.
             </>
           ) : (
             ". אף אחד עוד לא נרשם אליהם."
@@ -421,7 +426,7 @@ export function UndoClosureDialog({ closure, onClose }: { closure: Closure; onCl
   const range = closureDates(closure.startsOn, closure.endsOn);
   const draft = {
     subject: "הסטודיו פתוח",
-    body: `בסוף הסטודיו פתוח ${range}. השיעורים חזרו ללוח, ומי שהיה רשום צריך להירשם אליהם שוב.`,
+    body: `הסטודיו יהיה פתוח בכל זאת ${range}. השיעורים חזרו ללוח, ומי שהיה רשום צריך להירשם אליהם שוב.`,
   };
   const [sendMessage, setSendMessage] = useState(true);
   const [subject, setSubject] = useState(draft.subject);

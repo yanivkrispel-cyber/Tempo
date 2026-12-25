@@ -307,6 +307,22 @@ describe("booking a class", () => {
     expect(screen.queryByText("השיעור בוטל")).not.toBeInTheDocument();
   });
 
+  it("writes the years of a closure over the new year", async () => {
+    const { studio } = renderAt("/book?day=2026-10-14");
+    studio.routes[`GET /api/v1/organizations/${organizationId}/closures`] = {
+      items: [
+        {
+          id: "0199e5a1-0000-7000-8000-000000000951",
+          startsOn: "2026-10-14",
+          endsOn: "2027-01-02",
+          title: "שיפוץ",
+          summary: null,
+        },
+      ],
+    };
+    expect(await screen.findByText("מ־14.10.2026 עד 02.01.2027, כולל.", { exact: false })).toBeInTheDocument();
+  });
+
   it("warns in the sheet when booking now is already past the free-cancel time", async () => {
     renderAt("/book");
     await userEvent.click(await screen.findByRole("button", { name: "הרשמה לשיעור פילאטיס מזרן ב-17:30" }));

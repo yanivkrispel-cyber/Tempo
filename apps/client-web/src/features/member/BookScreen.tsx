@@ -11,7 +11,7 @@ import {
   TimeSlot,
   WeekStrip,
 } from "../../shared/design-system";
-import { addDays, daysBetween, type IsoDate } from "../../shared/utilities/dates";
+import { addDays, daysBetween, formatDate, type IsoDate } from "../../shared/utilities/dates";
 import { BookingSheet, useBookingFlow } from "./BookingSheet";
 import { categoryName, freeSpots, myState, spotsText, waitlistOpen, waitText } from "./bookingState";
 import { relativeDay } from "./format";
@@ -283,5 +283,8 @@ function StudioBook({ studio }: { studio: Studio }) {
 function closedDates(closure: Closure): string {
   return closure.startsOn === closure.endsOn
     ? `רק ביום ${shortDate(closure.startsOn)}.`
-    : `מ־${shortDate(closure.startsOn)} עד ${shortDate(closure.endsOn)}, כולל.`;
+    : closure.startsOn.slice(0, 4) === closure.endsOn.slice(0, 4)
+      ? `מ־${shortDate(closure.startsOn)} עד ${shortDate(closure.endsOn)}, כולל.`
+      : // Over the new year the year tells which January.
+        `מ־${formatDate(closure.startsOn)} עד ${formatDate(closure.endsOn)}, כולל.`;
 }
