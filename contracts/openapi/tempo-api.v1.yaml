@@ -66,6 +66,8 @@ security:
 tags:
   - name: Health
     description: Liveness, no authentication.
+  - name: Diagnostics
+    description: "What the apps report about their own failures, no person's data (board #746 K3)."
   - name: Public
     description: A studio's public face by its slug, no authentication (docs/35 W-6, docs/37).
   - name: Marketing
@@ -136,6 +138,43 @@ paths:
               schema: { $ref: "#/components/schemas/Health" }
         "429": { $ref: "#/components/responses/TooManyRequests" }
         "500": { $ref: "#/components/responses/Problem" }
+
+  /api/v1/client-errors:
+    post:
+      tags: [Diagnostics]
+      operationId: reportClientError
+      x-tempo-planned: true
+      summary: An app reports an error its user met (no sign-in needed)
+      description: |
+        Board #746, K3. The apps send it from their crash screen and from `error` and `unhandledrejection`; it works
+        before sign-in, so it takes no token and a token sent with it is ignored. The API writes one structured log
+        line and answers 202; the database keeps only a hashed hourly count per address, and the line carries no account,
+        person, studio or address.
+
+        **What to send.** The route's pattern (`/o/:slug/people/:personId`), never the URL: no ids, no query, no
+        fragment. No email, name, phone or token anywhere. The API scrubs what it recognises (email addresses, phone
+        numbers, tokens, ids, query strings) from every text field before it logs, as a second line of defence.
+
+        **Limits.** The body is at most 8 KB (413 `client_error.too_large`). A text longer than its `maxLength` is
+        cut, not refused. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
+        source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
+        never retries a refused report and never shows its failure.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClientErrorReport" }
+      responses:
+        "202":
+          description: Taken. No body.
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "413":
+          description: "The body is larger than 8 KB (`client_error.too_large`)."
+          content:
+            application/problem+json:
+              schema: { $ref: "#/components/schemas/Problem" }
+        "429": { $ref: "#/components/responses/TooManyRequests" }
 
   /api/v1/public/studios/{slug}:
     parameters:
@@ -5286,6 +5325,39 @@ components:
         code:
           type: [string, "null"]
           description: "`invalid`: `required`, `too_long`, `phone.invalid`, `email.invalid`, `birth_date.invalid` or `contact.required`."
+
+    ClientErrorReport:
+      type: object
+      description: "One error an app's user met. No person's data in any field (board #746 K3)."
+      required: [app, version, route, message]
+      properties:
+        app:
+          type: string
+          enum: [admin-web, client-web]
+        version:
+          type: string
+          minLength: 1
+          maxLength: 64
+          description: The app's build, for example the commit it was built from; `dev` on a developer's machine.
+        route:
+          type: string
+          minLength: 1
+          maxLength: 200
+          description: The route's pattern, not the URL; `unknown` when no route matched.
+          examples: ["/o/:slug/people/:personId"]
+        message:
+          type: string
+          minLength: 1
+          maxLength: 500
+          description: The error's message, for example `TypeError - x is undefined`.
+        stack:
+          type: [string, "null"]
+          maxLength: 4000
+          description: The error's stack; the first 4,000 characters are kept.
+        userAgent:
+          type: [string, "null"]
+          maxLength: 300
+          description: The browser's `navigator.userAgent`.
 
     SupportContact:
       type: object
