@@ -155,8 +155,9 @@ paths:
         fragment. No email, name, phone or token anywhere. The API scrubs what it recognises (email addresses, phone
         numbers, tokens, ids, query strings) from every text field before it logs, as a second line of defence.
 
-        **Limits.** The body is at most 8 KB (413 `client_error.too_large`). A text longer than its `maxLength` is
-        cut, not refused. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
+        **Limits.** The body is at most 8 KB (413 `client_error.too_large`), so an app cuts its texts to the lengths
+        below before it sends; the API cuts whatever is still longer and does not refuse it. A field that is not listed
+        here is dropped and never logged. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
         source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
         never retries a refused report and never shows its failure.
       security: []
@@ -5337,27 +5338,22 @@ components:
         version:
           type: string
           minLength: 1
-          maxLength: 64
-          description: The app's build, for example the commit it was built from; `dev` on a developer's machine.
+          description: The app's build, for example the commit it was built from; `dev` on a developer's machine. The first 64 characters are kept.
         route:
           type: string
           minLength: 1
-          maxLength: 200
-          description: The route's pattern, not the URL; `unknown` when no route matched.
+          description: "The route's pattern, not the URL; `unknown` when no route matched. The first 200 characters are kept, and everything from a `?` or a `#` on is dropped."
           examples: ["/o/:slug/people/:personId"]
         message:
           type: string
           minLength: 1
-          maxLength: 500
-          description: The error's message, for example `TypeError - x is undefined`.
+          description: The error's message, for example `TypeError - x is undefined`. The first 500 characters are kept.
         stack:
           type: [string, "null"]
-          maxLength: 4000
           description: The error's stack; the first 4,000 characters are kept.
         userAgent:
           type: [string, "null"]
-          maxLength: 300
-          description: The browser's `navigator.userAgent`.
+          description: The browser's `navigator.userAgent`; the first 300 characters are kept.
 
     SupportContact:
       type: object

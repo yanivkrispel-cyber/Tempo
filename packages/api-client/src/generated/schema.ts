@@ -39,8 +39,9 @@ export interface paths {
          *     fragment. No email, name, phone or token anywhere. The API scrubs what it recognises (email addresses, phone
          *     numbers, tokens, ids, query strings) from every text field before it logs, as a second line of defence.
          *
-         *     **Limits.** The body is at most 8 KB (413 `client_error.too_large`). A text longer than its `maxLength` is
-         *     cut, not refused. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
+         *     **Limits.** The body is at most 8 KB (413 `client_error.too_large`), so an app cuts its texts to the lengths
+         *     below before it sends; the API cuts whatever is still longer and does not refuse it. A field that is not listed
+         *     here is dropped and never logged. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
          *     source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
          *     never retries a refused report and never shows its failure.
          */
@@ -3965,18 +3966,18 @@ export interface components {
         ClientErrorReport: {
             /** @enum {string} */
             app: "admin-web" | "client-web";
-            /** @description The app's build, for example the commit it was built from; `dev` on a developer's machine. */
+            /** @description The app's build, for example the commit it was built from; `dev` on a developer's machine. The first 64 characters are kept. */
             version: string;
             /**
-             * @description The route's pattern, not the URL; `unknown` when no route matched.
+             * @description The route's pattern, not the URL; `unknown` when no route matched. The first 200 characters are kept, and everything from a `?` or a `#` on is dropped.
              * @example /o/:slug/people/:personId
              */
             route: string;
-            /** @description The error's message, for example `TypeError - x is undefined`. */
+            /** @description The error's message, for example `TypeError - x is undefined`. The first 500 characters are kept. */
             message: string;
             /** @description The error's stack; the first 4,000 characters are kept. */
             stack?: string | null;
-            /** @description The browser's `navigator.userAgent`. */
+            /** @description The browser's `navigator.userAgent`; the first 300 characters are kept. */
             userAgent?: string | null;
         };
         SupportContact: {
