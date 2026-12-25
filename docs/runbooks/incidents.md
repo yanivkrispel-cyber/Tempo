@@ -10,6 +10,10 @@ lawyer** (#548): the duties below follow our reading of the 2017 Data Security R
 The repo is public, so this file names **roles, not people**. The contact list (names, phones, the lawyer, the
 studios' contacts) lives outside the repo, in the owner's password manager, and is printed nowhere.
 
+**From the first real member (board #746):** the pilot runs with real people's data, so this runbook applies to the
+pilot, not only to production. The tabletop below is due before the first real studio invites its members. The
+security procedure draft (`docs/legal/security-procedure.md`) points here.
+
 ## Roles
 
 | Role | Who | Does |

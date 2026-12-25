@@ -54,8 +54,8 @@ does not wait for Kris; the rest waits for his answers there (Q-1 to Q-7).
 | The summer-time switch (2027-03-26) has a unit test only | K6 | open |
 | Real-world import files (encodings, phone formats) | O2-1 | open |
 | No accessibility statement | O1-2; who owes it is a question for the lawyer | open |
-| A written security procedure and database definitions | L2 (drafts for the lawyer) | open |
-| Incident and breach notification | `incidents.md` exists (#545, proposed); it now applies from the first real member, and its tabletop is still to do | waits for Kris |
+| A written security procedure and database definitions | L2: `docs/legal/security-procedure.md` and `database-definitions.md`, drafts; questions 43 to 45 for the lawyer | drafts done (L2) |
+| Incident and breach notification | `incidents.md` exists (#545, proposed); it now applies from the first real member (note added by L2), and its tabletop with Kris is still to do | waits for Kris |
 | An owner who lost their authenticator | `lost-authenticator.md`; the pilot offer asks for two admins per studio | done (L3) |
 | Real phones (push, install) | `docs/pilot/phone-checklist.md`; a person runs it (#305) | checklist done (L4) |
 | How the pilot's success is judged | `docs/pilot/scorecard.md`, targets for Kris to set | done (L4) |
