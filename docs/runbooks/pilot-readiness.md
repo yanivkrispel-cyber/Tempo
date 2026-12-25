@@ -11,6 +11,29 @@ The pilot runs on the development environment. Production waits for revenue (ADR
 
 ## Verdict
 
+**Board #708 (night of 2026-12-24):** the three gaps that board #584 left open are built and live on dev:
+- **Terms acceptance:** a record per login and version, migration 0045 (#710), with a gate in both apps (#716).
+- **The studio's own contact:** migration 0046 (#712), in the console's settings and the member's profile (#720).
+- **The whole-studio export for the operator:** #713, no migration, SR-16 kept.
+
+The member's health form now shows the full health notice, consent 1 (#714). Fixing #720 also found and fixed an older bug: for a member of two studios, the profile, the health declaration, the notification preferences and the paused-booking state followed the member's first studio, not the one open.
+
+The final checks ran on main `da1cc41` (T3, 2026-12-25 00:08Z to 00:46Z), all green:
+
+| Run | Result |
+|---|---|
+| mocked | 132 passed |
+| sync2 | 1 passed, 10 skipped (as before: they need a saved smoke-user session) |
+| sync3, sync4, sync5 | all passed |
+| pilot-n24 | 6/6 at phone and at computer width |
+| pilot-n26 | 8 passed at each width, 1 skipped (the operator export needs an operator token) |
+| pilot-p3, sync6 on local servers | 6/6 each |
+| premium and health live checks | all passed |
+
+Speed held against 2026-12-24: first-load LCP from 2.46 to 3.72 s across the 10 screens, the member app's JavaScript 6.6 KB larger (the legal text), and the worst layout shift 0.024. A cross-PR review of the night's 23 merges found nothing important; its nits went into #736 to #739.
+
+A new rehearsal, `pilot-n26`, walks the owner and the member through all of it on dev. What stops a real studio is still the lawyer (P-2, P-4, now with questions 40 to 42) and Kris's short steps below. The texts in `packages/legal` are drafts (`2026-12-draft-1`) until the lawyer answers.
+
 **Board #584 (2026-11-03):** the P3 dry run (owner and member, phone and computer, against dev) found **no blocker
 and no API error**: 1,199 API requests, none failed. What stops a real studio is still not code, and each piece is
 now a short step for Kris in `docs/runbooks/kris-pilot-steps.md` (#596): the lawyer session with the drafts in
@@ -56,6 +79,9 @@ a suspended studio. The last two close P2 F6 and F4 once Kris registers as opera
 | 13g | The setup checklist on the console's home: nine first steps, each read from a list the console already loads (PL-3) | done on dev | O2 #586 |
 | 13h | Pass import: the passes a studio's members already paid for, from a CSV file, a check first, then the import (migration 0041) | done on dev: API #598, console page #611; PI-8 (a frozen imported pass is found by a re-run) #624 | docs/40 #591, contract #592, #598 |
 | 13i | "עזרה ויצירת קשר": the Tempo team's contact and the FAQ in the console (PL-4) | done on dev: API #597, console page #606; the contact is read from SSM `/tempo/dev/support/contact`, which Kris sets. The page reads `docs/pilot/faq.md` at build, and `paths-ignore` skips `docs/**`, so a FAQ edit reaches the app only with the next app deploy | #595, #597; `docs/pilot/faq.md` |
+| 13j | Terms of use and privacy policy accepted per login and version; nothing else opens until then; the date on the person's details (migration 0045) | done on dev: API #710, both apps #716; every existing login is asked once | docs/43 section 2; `packages/legal` |
+| 13k | The studio's own contact (phone, WhatsApp, email, address) in the console's settings and on the member's profile (migration 0046) | done on dev: API #712, apps #720 | docs/43 section 3 |
+| 13l | The whole studio's data as one zip of CSV files, for the operator, when a studio leaves; health answers, the audit log and sign-in identifiers are left out; at most 4 MB (413 above) | built #713; **needs the operator** for the live check (Kris's list) | docs/41, docs/43 section 4, `tools/scripts/studio-export.mjs`, `pilot-onboarding.md` "A studio leaves" |
 | 14  | Consent texts shown to members | **blocked on Kris**: P-4; the draft for the lawyer is in `docs/legal/` | docs/27 sections 4.3 and 14 (there is no section 15); #594 |
 | 15  | The apps on the internet (Cloudflare Pages, ADR-0027; AWS refused CloudFront on 2026-10-17)                                                                                    | done on dev: `deploy-web` publishes and smoke-tests both apps on every deploy since the secrets were set | #310                                    |
 
@@ -171,15 +197,18 @@ visit none, so `docs/39`'s default stands.
 
 ## Open follow-ups (not blocking a pilot)
 
-From board #584:
+From board #708:
 
-- **No whole-studio export**, only one person at a time. The pilot offer promises the data back at the end, so for
-  now the team prepares it by hand.
-- **No screen records that a member accepted the terms** (`docs/legal/questions-for-lawyer.md`, question 20).
-- The member app shows no **studio's own contact**: it needs a settings field, a contract and a migration, so it
-  waits until after the pilot (O4, member side).
-- From the #600 review: `find_account_profiles` could give removed or suspended members' names without their email,
-  which needs a migration, so it is on Kris's list. The invitation preview read by a caller outside the studio has its integration test (#619).
+- **CI does not check an edit to `docs/legal/` alone** (it runs no frontend job and deploys nothing), and a backend-only bump of the terms version skips the guard that compares it with `packages/legal/src/version.ts`. Both are workflow changes, so they wait for Kris: #717. Until then, raise the terms version only together with `version.ts`.
+- **"Booking is paused" in the shared member app** can carry over from a paused studio to the next one until the cache clears, because the problem code is not scoped by studio. [A]'s follow-up on board #708.
+- The day and hour line on the hero photo is checked on the mocked photo only; over a bright real photo it can drop under 4.5:1 (#726).
+- White on the rose card (`OpenInBrowserCard`, 2.56 to 3.06) and white on the taupe pass card (2.84 to 3.69) stay below 4.5:1 until Kris chooses (#722).
+- The whole-studio export answers 413 above 4 MB (the Lambda's 6 MB answer, base64). A larger studio needs an export in parts, which is not built.
+- A health declaration that a member of two studios signed on dev before #720 sits in the first studio. Dev has only test people.
+
+From board #584, still open:
+
+- The invitation preview read by a caller outside the studio has its integration test (#619). (`find_account_profiles` was closed by migration 0042, #631.)
 - On dev a suspended studio can be removed after 0 days (`TEMPO_STUDIO_REMOVAL_MIN_DAYS`).
 
 - Staff notes go into a person's export (docs/34 section 9, a **(reading)**): confirm with the lawyer under P-2.
@@ -215,3 +244,4 @@ Since board #584 each step below has its exact commands in `docs/runbooks/kris-p
    default outside dev) before production.
 9. The support contact: one `aws ssm put-parameter` (`kris-pilot-steps.md` step 2).
 10. Three candidate studios (kept outside the repo), the pilot offer (`docs/pilot/pilot-offer.md`), and P3 F8.
+11. Board #708: run the whole-studio export once on an e2e studio (`kris-pilot-steps.md` step 5a); "workflow OK" for #717; A or B for the pass card (#722).

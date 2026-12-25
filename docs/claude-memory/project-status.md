@@ -1,6 +1,6 @@
 # Project status
 
-Updated 2026-12-10, day (board #686, DAY-PLAN-25: the load test, #560 on dev, the layout shifts and their guard, the fonts served with the apps, see "Board #686"), after board #667 (2026-12-09 evening, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
+Updated 2026-12-25, night (board #708: terms acceptance, the studio contact, the whole-studio export, see "Board #708"), after 2026-12-10, day (board #686, DAY-PLAN-25: the load test, #560 on dev, the layout shifts and their guard, the fonts served with the apps, see "Board #686"), after board #667 (2026-12-09 evening, NIGHT-PLAN-24 run as an evening board: 0043 and 0044, SR-19 and SR-28, the weekly scan green, the pilot rehearsal and the after numbers, see "Board #667"), after board #651 (2026-12-08, DAY-PLAN-23: Kris back, the workflow fixes #558, #559 and #567, #631, #97 option B and F8 option A, see "Kris back: board #651"), after board #627 (2026-11-07, DAY-PLAN-22: Dependabot, #626, #628 and the papers around Kris's decisions, see "The day after the sprint"), after board #612 (2026-11-06, DAY-PLAN-21: the queue of #584 landed, see "The pilot sprint landed"), after board #553 (2026-11-01, DAY-PLAN-19: the #537 queue landed, the security review of main (#541)
 and its fixes, SLOs and the incident runbook, the same-origin note), after board #530 (2026-10-27, DAY-PLAN-17: the member app's time zone from the session, the tab prefetch,
 the profile in two rounds), after board #523 (2026-10-26 day, DAY-PLAN-16: the speed queue landed, the session carries
 the studio's time zone, the console's today and reports in one round), after board #511 (2026-10-25/26, DAY-PLAN-15, the speed night:
@@ -453,6 +453,21 @@ links D25 and the public surface's protections D24 in its section 12). Epic #432
   and 3 `e2e-n24-owner-*` logins wait for the operator token.
 
 ## Board #708 (2026-12-24 night)
+
+- **Server side (docs/43):** migration 0045 keeps terms acceptances per login (`identity.terms_acceptances`, its own
+  RLS on `app.user_account_id`; staff read a person's through the SECURITY DEFINER `terms_acceptances_of_person`).
+  `/me` and `/session` carry `terms`, and `POST /me/terms` accepts only the current version (409 otherwise).
+  `TermsVersion` is resolved at startup (#736), so a `TEMPO_TERMS_VERSION` longer than 64 fails the deploy. 0046 adds
+  the studio's four contact columns on `organizations.organizations`; the public studio routes do not send them.
+- **The whole-studio export (docs/41, #713):** `POST /platform/organizations/{id}/export` (operator with a fresh
+  sign-in) returns a zip of UTF-8 CSVs plus `README.txt` (with the studio's contact since #736). It is read with the
+  app role and `app.organization_id`, never an identity table, refused as 413 `export.too_large` above 4,000,000
+  bytes (Lambda's 6 MB after base64), and run with `tools/scripts/studio-export.mjs`, whose `--out` must lie outside
+  the checkout.
+- **gzip (#719):** `ResponseCompression` with gzip only (the Lambda adapter base64-encodes gzip and deflate by
+  `Content-Encoding` but has no `br`); zip and problem+json are never compressed.
+- **Checks on the final main (T3, `da1cc41`):** every e2e project green on dev at phone and computer widths, local
+  pilot-p3 and sync6 6/6, both live checks, and perf within noise of 2026-12-24 (member JS +6.6 KB for the legal text).
 
 - **`packages/legal` (`@tempo/legal`)** renders the user-facing parts of `docs/legal/terms-members.md` and
   `privacy-policy.md` at build. Lawyer notes and the preface stay out of the screen, and every `[blank]` has its text in
