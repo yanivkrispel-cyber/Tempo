@@ -37,6 +37,15 @@ async function serveMember(context: BrowserContext) {
       };
       return route.fulfill({ status: 201, json: booking });
     }
+    if (key === "/me/checkin-code")
+      return route.fulfill({
+        json: {
+          code: "mocked-checkin-code",
+          validForSeconds: 30,
+          openClass: { ...booked, className: booked.classType.name, opensAt: booked.startsAt, spotLabel: "7" },
+          nextClass: null,
+        },
+      });
     const session = sessions.find(({ id }) => key === `/sessions/${id}`);
     if (session) return route.fulfill({ json: session });
     await route.fulfill({ json: key in data ? data[key as MockedPath]() : { items: [] } });
@@ -66,10 +75,10 @@ test("member profile: every dialog reads, fits and can be tapped (390, 1280)", a
   await context.close();
 });
 
-test("member booking: the sheet, its confirmation and the cancellation read, fit and can be tapped (390, 1280)", async ({
+test("member booking: the sheet, its confirmation, the entry pass and the cancellation read, fit and can be tapped (390, 1280)", async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(60_000);
+  test.setTimeout(90_000);
   const context = await browser.newContext(phone);
   await serveMember(context);
   const page = await context.newPage();
@@ -92,6 +101,11 @@ test("member booking: the sheet, its confirmation and the cancellation read, fit
 
   await page.goto(`${origins["client-web"]}/classes/${booked.id}`);
   await settle(page);
+  await page.getByRole("main").getByRole("button", { name: "כרטיס כניסה" }).click();
+  const entry = page.getByRole("dialog", { name: "כרטיס כניסה" });
+  await expect(entry.getByRole("img", { name: /קוד לסריקה/ })).toBeVisible();
+  await expectDialogReads(page, testInfo, "client-web entry pass", entry);
+  await page.keyboard.press("Escape");
   await page.getByRole("main").getByRole("button", { name: "ביטול הרשמה" }).click();
   const cancel = page.getByRole("dialog", { name: "לבטל את ההרשמה?" });
   await expect(cancel).toBeVisible();

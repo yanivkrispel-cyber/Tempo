@@ -32,10 +32,20 @@ export async function expectDialogReads(
       if (edge.top < 0 || edge.bottom > window.innerHeight) problems.push("runs off the screen");
       if (box.scrollWidth > box.clientWidth) problems.push("scrolls sideways");
       for (const control of box.querySelectorAll("button, input:not([type=hidden]), select, textarea")) {
+        // Inside a sentence it is as high as its line (WCAG 2.5.8's exception, as in `measureFit`).
+        if (control.parentElement!.matches("p") && control.parentElement!.textContent !== control.textContent) continue;
         const target = (control.matches("[type=checkbox], [type=radio]") && control.closest("label")) || control;
         const { width: w, height: h } = target.getBoundingClientRect();
         if (w > 0 && !control.closest(".tp-sr-only") && (w < min || h < min))
           problems.push(`${Math.round(w)}x${Math.round(h)} ${control.ariaLabel ?? control.textContent}`);
+      }
+      for (const line of box.querySelectorAll("p, li, label")) {
+        const words = document.createRange();
+        words.selectNodeContents(line);
+        const { left, right } = words.getBoundingClientRect();
+        const room = line.getBoundingClientRect();
+        if (left < room.left - 1 || right > room.right + 1)
+          problems.push(`runs past its line: ${line.textContent!.slice(0, 60)}`);
       }
       const parts = [...box.children].filter((part) => part.getBoundingClientRect().height > 0);
       const text = parts.findIndex((part) => part.matches(".tp-dialog__body"));
