@@ -27,7 +27,7 @@ export function BuddiesCard({ organizationId }: { organizationId: string }) {
   }
 
   return (
-    <Card as="section" className={styles.settings} aria-labelledby="buddies">
+    <Card as="section" className={`${styles.settings} ${styles.withActions}`} aria-labelledby="buddies">
       <h2 id="buddies" className={`tp-label tp-muted ${styles.settingsTitle}`}>
         חברות בסטודיו
       </h2>
