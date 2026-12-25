@@ -66,6 +66,11 @@
   border-radius: 28px 28px 0 0;
   color: var(--ink);
 }
+/* Less see-through than --glass: small links and notes sit on it, over a ground that turns dark at its foot. 85% keeps
+   4.5:1 for every accent and for the error text, on a black photo too. */
+.stage .sheet {
+  background: #fbfaf8d9;
+}
 .form {
   display: flex;
   flex-direction: column;
@@ -125,6 +130,7 @@
 }
 .link {
   align-self: center;
+  min-width: 44px;
   min-height: 44px;
   padding: 0 4px;
   border: 0;
@@ -138,7 +144,6 @@
 }
 .link:disabled {
   color: var(--ink-muted);
-  opacity: 0.6;
   text-decoration: none;
   cursor: default;
 }
@@ -147,7 +152,7 @@
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  border-top: 1px solid var(--line);
+  border-top: 1px solid color-mix(in srgb, var(--ink) 14%, transparent);
   padding-top: 8px;
 }
 .footer .link {
@@ -185,6 +190,8 @@
    right-to-left line then reorders. */
 .inlineEmail {
   display: inline-block;
+  /* A long one wraps: its lines keep to the page's right edge, like the sentence above them. */
+  text-align: end;
   max-width: 100%;
   overflow-wrap: anywhere;
 }

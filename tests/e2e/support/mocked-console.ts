@@ -48,8 +48,10 @@ export function appBuild(app: MockedApp): string {
     env: {
       ...process.env,
       VITE_API_URL: "",
-      VITE_COGNITO_DOMAIN: "https://auth.tempo.test",
+      // A domain that names a region, and the flag: the member app then has its own sign-in screen, as published.
+      VITE_COGNITO_DOMAIN: "https://tempo-mocked.auth.eu-central-1.amazoncognito.com",
       VITE_COGNITO_CLIENT_ID: "e2e-mocked",
+      VITE_BRANDED_LOGIN: "true",
     },
   });
   built.set(app, outDir);

@@ -447,11 +447,10 @@ export function BrandedSignIn({
                   title="בדקו את המייל"
                   lead={
                     <>
-                      שלחנו קוד בן שש ספרות אל{" "}
+                      שלחנו קוד בן שש ספרות אל:{" "}
                       <bdi dir="ltr" className={styles.inlineEmail}>
                         {email}
                       </bdi>
-                      .
                     </>
                   }
                 />

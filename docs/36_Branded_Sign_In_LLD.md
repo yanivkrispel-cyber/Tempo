@@ -121,6 +121,10 @@ from the query on the login URL, checked once, and never taken from another sour
 Hosted UI as today. On: `/login` and `/s/<slug>/login` show our screen, with a small "כניסה בדרך הרגילה" link to the
 Hosted UI path. Dev turns it on only after K's review of O3 and a green live check (K6). No production exists.
 
+The mocked Playwright project builds the member app with the flag on, as published, and `sign-in.spec.ts` walks every step
+at 390 and 1280 (axe, contrast on what is really behind the text, touch targets). The sheet is 85% opaque, not `--glass`:
+that keeps 4.5:1 for every accent, on a black photo too.
+
 ## 7. Threats and answers (L-7)
 
 | # | Threat | Answer |
