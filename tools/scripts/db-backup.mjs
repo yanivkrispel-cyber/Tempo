@@ -48,12 +48,9 @@ const { values: args } = parseArgs({
   },
 });
 
-/** Where backups go besides this machine is Kris's choice (#746 Q-3: Cloudflare R2 or S3). Until then this refuses. */
-function upload() {
-  throw new Error("--upload has no destination yet (#746 Q-3); the backup is in the local folder only");
-}
-
 async function backup() {
+  // Where backups go besides this machine is Kris's choice (#746 Q-3: Cloudflare R2 or S3).
+  if (args.upload) throw new Error("--upload has no destination yet (#746 Q-3); run without it for a local backup");
   const started = Date.now();
   const key = readKey(process.env[KEY_VARIABLE]);
   const folder = outsideRepo(process.env[FOLDER_VARIABLE] || join(homedir(), "tempo-backups"), "the backup folder");
@@ -81,7 +78,7 @@ async function backup() {
   const dumpSeconds = (Date.now() - dumping) / 1000;
 
   const after = await inspect(uri);
-  const dumpBytes = await verify(path, key);
+  const { bytes: dumpBytes } = await verify(path, key);
   const manifest = { environment: args.environment, project: neon.id, branch: main.id, createdAt: now.toISOString(), dumpBytes, before, after };
   writeFileSync(path.replace(/\.dump\.enc$/, ".json"), `${JSON.stringify(manifest, null, 2)}\n`, { mode: 0o600 });
 
@@ -89,7 +86,6 @@ async function backup() {
   console.log(`BACKUP DONE: ${path}`);
   console.log(`  ${(statSync(path).size / 1e6).toFixed(1)} MB, ${Object.keys(after.counts).length} tables, ${rows} rows, ${after.journal.applied} migrations`);
   console.log(`  dump ${dumpSeconds.toFixed(1)} s, whole run ${((Date.now() - started) / 1000).toFixed(1)} s; read back and checked`);
-  if (args.upload) upload(path);
 }
 
 try {

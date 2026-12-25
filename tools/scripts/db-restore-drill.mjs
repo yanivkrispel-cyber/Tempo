@@ -35,6 +35,7 @@ import {
   outsideRepo,
   pgEnvironment,
   readKey,
+  restoreCommand,
   verify,
 } from "./lib/db-backup.mjs";
 import { neonProject, sql } from "./lib/neon-api.mjs";
@@ -42,8 +43,6 @@ import { withBranch } from "./lib/neon-branch.mjs";
 
 const DATABASE = "restored";
 const MIGRATOR = "tempo_migrator";
-/** Most of the time is round trips to Frankfurt, one per statement; the pieces after the tables run side by side. */
-const JOBS = 8;
 const { values: args } = parseArgs({
   options: {
     file: { type: "string" },
@@ -63,11 +62,10 @@ async function timed(what, work) {
   return result;
 }
 
-async function restore(path, key, uri) {
+async function restore(path, key, sha256, uri) {
   const env = pgEnvironment(uri);
-  // Parallel jobs need a file to seek in: /dev/shm is the container's memory, so the dump still never reaches a disk.
-  const command = `cat > /dev/shm/dump && pg_restore --jobs=${JOBS} --role=${MIGRATOR} --exit-on-error --dbname=${DATABASE} /dev/shm/dump`;
-  const run = spawn("docker", ["run", "--shm-size=1g", ...dockerArgs(env, "sh", "-c", command).slice(1)], {
+  const command = ["sh", "-c", restoreCommand(sha256, DATABASE, MIGRATOR)];
+  const run = spawn("docker", ["run", "--shm-size=1g", ...dockerArgs(env, ...command).slice(1)], {
     env: { ...process.env, ...env },
     stdio: ["pipe", "inherit", "inherit"],
   });
@@ -75,10 +73,10 @@ async function restore(path, key, uri) {
     run.on("error", failed);
     run.on("close", (code) => (code === 0 ? done() : failed(new Error(`pg_restore ended with ${code}`))));
   });
-  // When pg_restore stops early the pipe breaks too; its own exit says why.
   const [piped, ended] = await Promise.allSettled([pipeline(Readable.from(decrypted(path, key)), run.stdin), finished]);
+  // When pg_restore stops early the pipe breaks too (EPIPE), and its exit says why; any other pipe error came first.
+  if (piped.status === "rejected" && piped.reason.code !== "EPIPE") throw piped.reason;
   if (ended.status === "rejected") throw ended.reason;
-  if (piped.status === "rejected") throw piped.reason;
 }
 
 async function drill() {
@@ -88,7 +86,7 @@ async function drill() {
   const path = args.file ?? newestBackup(folder, args.environment);
   const manifest = JSON.parse(readFileSync(path.replace(/\.dump\.enc$/, ".json"), "utf8"));
   console.log(`restoring ${path} (taken ${manifest.createdAt})`);
-  await timed("check the file", () => verify(path, key));
+  const { sha256 } = await timed("check the file", () => verify(path, key));
 
   const neon = neonProject(args);
   const main = await neon.mainBranch();
@@ -115,7 +113,7 @@ async function drill() {
         await sql(created, `GRANT CREATE ON DATABASE ${DATABASE} TO ${MIGRATOR}`);
         return created;
       });
-      await timed("pg_restore", () => restore(path, key, uri));
+      await timed("pg_restore", () => restore(path, key, sha256, uri));
       const restored = await timed("read the restored copy", () => inspect(uri));
       const live = await inspect(await neon.connectionUri(main.id));
       const changed = Object.keys(live.counts).filter((table) => live.counts[table] !== restored.counts[table]);

@@ -76,8 +76,8 @@ TEMPO_BACKUP_KEY_FILE=<file> TEMPO_BACKUP_DIR=<folder> node tools/scripts/db-bac
   health answers as ciphertext only: reading them needs `/tempo/<env>/health/data-key/<version>` too.
 - **Not decided or built:** where the file goes besides that machine (`--upload` refuses until #746 Q-3), what runs the
   script every day, and how long old dumps are kept. Until then a backup exists only when someone runs it.
-- Each run downloads the dump from Neon, and the Free plan gives 5 GB a month. At today's size a daily run uses about
-  60 MB of that.
+- Each run reads every row out of Neon uncompressed: 6.9 MB on 2026-12-25, so a daily run uses about 210 MB of the Free
+  plan's 5 GB a month. It grows with the data.
 
 ### What the drill showed (dev, 2026-12-25, from Kris's machine)
 
@@ -133,6 +133,8 @@ Cognito cannot export passwords or TOTP secrets: every user sets a new password 
    restricted mode or reserved concurrency 0 (as in "A real restore", step 1). Dev: tell the board.
 2. **Deploy the new pool** (CDK, `IdentityStack`). The API and the gateway's authorizers read the new issuer and
    client ids from the deploy. Note the old issuer and the new issuer for each pool, customer and operator.
+   A protected pool outlives its stack (`RETAIN`): after a deleted stack, a new deploy makes a **second** pool with the same
+   name. Tell them apart by id, and if the old one is still there, import it (`cdk import`) instead of going on here.
 3. **Create the users in the new pool** from the old pool's list if it still exists
    (`aws cognito-idp list-users`, paginated). If it does not exist, use the database's own list
    (`SELECT email FROM identity.user_accounts WHERE status = 'active' AND email_verified`). For each user, run

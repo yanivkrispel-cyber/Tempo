@@ -7,9 +7,11 @@ import { execFileSync } from "node:child_process";
 import { waitForOperations } from "./neon-branch.mjs";
 
 const NEON_API = "https://console.neon.tech/api/v2";
+const ENVIRONMENTS = ["dev", "stg", "prod"];
 const DEFAULT_PROJECT = { dev: "wild-darkness-22822656" };
 
 export function neonProject({ environment = "dev", project, profile = "tempo", region = "eu-central-1" } = {}) {
+  if (!ENVIRONMENTS.includes(environment)) throw new Error(`unknown environment ${environment}; one of ${ENVIRONMENTS.join(", ")}`);
   const projectId = project ?? DEFAULT_PROJECT[environment];
   if (!projectId) throw new Error(`no Neon project known for environment ${environment}; pass --project`);
   const name = `/tempo/${environment}/neon/api-key`;

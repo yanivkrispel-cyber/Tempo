@@ -1,6 +1,6 @@
 // node --test tools/scripts/lib/db-backup.test.mjs
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
@@ -18,8 +18,10 @@ import {
   nothingInPublic,
   pgEnvironment,
   readKey,
+  restoreCommand,
   verify,
 } from "./db-backup.mjs";
+import { neonProject } from "./neon-api.mjs";
 
 const folder = mkdtempSync(join(tmpdir(), "tempo-backup-test-"));
 after(() => rmSync(folder, { recursive: true, force: true }));
@@ -34,7 +36,7 @@ test("a dump comes back byte for byte, and the file does not hold it in the clea
   const stored = readFileSync(path);
   assert.equal(stored.includes(Buffer.from("PGDMP")), false);
   assert.equal(stored.includes(dump.subarray(1000, 1032)), false);
-  assert.equal(await verify(path, key), dump.length);
+  assert.deepEqual(await verify(path, key), { bytes: dump.length, sha256: createHash("sha256").update(dump).digest("hex") });
   assert.deepEqual(await read(path, key), dump);
 });
 
@@ -92,6 +94,16 @@ test("the connection reaches the container through its environment, never the co
     PGDATABASE: "neondb",
     PGSSLMODE: "require",
   });
+});
+
+test("only a known environment is accepted", () => {
+  assert.throws(() => neonProject({ environment: "../dev" }), /unknown environment/);
+  assert.throws(() => neonProject({ environment: "prod" }), /pass --project/);
+});
+
+test("the container restores only a dump that arrived whole", () => {
+  const command = restoreCommand("ab12", "restored", "tempo_migrator");
+  assert.match(command, /^cat > \/dev\/shm\/dump && echo "ab12 {2}\/dev\/shm\/dump" \| sha256sum --check --status && pg_restore /);
 });
 
 test("the newest backup is the one to restore", () => {

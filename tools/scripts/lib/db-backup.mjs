@@ -5,7 +5,7 @@
  * File: the magic, a 12-byte nonce, the AES-256-GCM ciphertext, a 16-byte tag. The magic is authenticated too. The dump
  * goes from pg_dump to the cipher and from the cipher to pg_restore through pipes, so it is never on disk in the clear.
  */
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 import { closeSync, createReadStream, createWriteStream, openSync, readdirSync, readFileSync, readSync, renameSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { pipeline } from "node:stream/promises";
@@ -120,12 +120,30 @@ export async function* decrypted(path, key) {
   }
 }
 
-/** Reads the whole file and checks its tag; returns the dump's size. */
+/** Reads the whole file and checks its tag; returns the dump's size and digest. */
 export async function verify(path, key) {
+  const hash = createHash("sha256");
   let bytes = 0;
-  for await (const chunk of decrypted(path, key)) bytes += chunk.length;
-  return bytes;
+  for await (const chunk of decrypted(path, key)) {
+    hash.update(chunk);
+    bytes += chunk.length;
+  }
+  return { bytes, sha256: hash.digest("hex") };
 }
+
+/** Side by side, because most of the time is round trips to Frankfurt, one per statement. */
+const RESTORE_JOBS = 8;
+
+/**
+ * What the container runs. Parallel jobs need a file to seek in: /dev/shm is the container's memory, so the dump never
+ * reaches a disk. The digest is the one {@link verify} saw, so a transfer cut in the middle restores nothing.
+ */
+export const restoreCommand = (sha256, database, role) =>
+  [
+    "cat > /dev/shm/dump",
+    `echo "${sha256}  /dev/shm/dump" | sha256sum --check --status`,
+    `pg_restore --jobs=${RESTORE_JOBS} --role=${role} --exit-on-error --dbname=${database} /dev/shm/dump`,
+  ].join(" && ");
 
 export const backupName = (environment, now) =>
   `tempo-${environment}-${now.toISOString().replace(/[-:]|\.\d+/g, "")}.dump.enc`;
