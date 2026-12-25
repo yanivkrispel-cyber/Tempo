@@ -34,6 +34,9 @@ const tabScreens = [
 /**
  * The member app's frame. On a phone or an upright tablet: the page, then the fixed bottom tab bar. On a computer or a
  * tablet held sideways: the same tabs in a column at the start and the page beside it (D15, #317).
+ *
+ * The page keeps one place in the tree in both, so turning a tablet or resizing a window moves it and does not build it
+ * again: a half-filled health form and an open dialog stay (#708).
  */
 export function MemberLayout() {
   useOpenedNotification();
@@ -44,39 +47,31 @@ export function MemberLayout() {
   useStudioAccent(path ? null : studio?.slug);
   const logoUrl = useStudioBrand(wide ? studio?.slug : null).data?.logoUrl;
 
-  if (!wide) {
-    return (
-      <>
-        <Suspense fallback={<ScreenSkeleton />}>
-          <Outlet />
-          <PrefetchScreens loads={tabScreens} />
-        </Suspense>
-        <TabBar items={tabs} action={book} />
-      </>
-    );
-  }
   return (
-    <div className="tp-app">
-      <SideNav
-        items={sideTabs}
-        action={book}
-        header={
-          <div className="tp-sidenav__head">
-            {logoUrl ? (
-              <img className="tp-rail__logo tp-rail__logo--sm" src={logoUrl} alt="" />
-            ) : (
-              <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
-                {(studio?.name ?? "Tempo").replace(/^סטודיו\s+/, "").charAt(0)}
-              </span>
-            )}
-            <strong>{studio?.name ?? "Tempo"}</strong>
-          </div>
-        }
-      />
+    <div className={wide ? "tp-app" : undefined} style={wide ? undefined : { display: "contents" }}>
+      {wide && (
+        <SideNav
+          items={sideTabs}
+          action={book}
+          header={
+            <div className="tp-sidenav__head">
+              {logoUrl ? (
+                <img className="tp-rail__logo tp-rail__logo--sm" src={logoUrl} alt="" />
+              ) : (
+                <span className="tp-rail__logo tp-rail__logo--sm" aria-hidden="true">
+                  {(studio?.name ?? "Tempo").replace(/^סטודיו\s+/, "").charAt(0)}
+                </span>
+              )}
+              <strong>{studio?.name ?? "Tempo"}</strong>
+            </div>
+          }
+        />
+      )}
       <Suspense fallback={<ScreenSkeleton />}>
         <Outlet />
         <PrefetchScreens loads={tabScreens} />
       </Suspense>
+      {!wide && <TabBar items={tabs} action={book} />}
     </div>
   );
 }
