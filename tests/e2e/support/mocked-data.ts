@@ -14,7 +14,7 @@ const dateIn = (at: number) => new Intl.DateTimeFormat("en-CA", { timeZone: zone
 const classTypes = [
   { id: id(101), name: "פילאטיס מכשירים", category: "pilates", color: "sage" },
   { id: id(102), name: "יוגה זרימה", category: "yoga", color: "rose" },
-  { id: id(103), name: "אימון כוח", category: "strength", color: "amber" },
+  { id: id(103), name: "אימון כוח", category: "fitness", color: "amber" },
 ];
 const names = ["נועה לוי", "מאיה כהן", "יעל מזרחי", "תמר פרץ", "שירה ביטון", "רוני אברהם", "ליה דהן", "עדי אוחיון"];
 

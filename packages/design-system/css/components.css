@@ -2789,7 +2789,9 @@ a.tp-row:focus-visible {
     line-height: 24px;
     font-weight: 600;
     margin-bottom: 6px;
+    /* Room for the row's button; an email with no place to break must wrap before it. */
     padding-inline-end: 96px;
+    overflow-wrap: anywhere;
   }
   .tp-table.tp-table--stack tr > * + * {
     margin-top: 2px;
