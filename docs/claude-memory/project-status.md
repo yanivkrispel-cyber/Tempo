@@ -515,6 +515,7 @@ section "The pilot bar"). Built and reviewed by day, merged after Kris's GO (18:
 - **Papers (#747, #760):** the lost-authenticator runbook and the new-Cognito-pool section of `restore.md`, the phone checklist, the pilot scorecard,
   drafts of the security procedure and the database definitions for the lawyer, questions 43 to 45.
 - **Tests:** axe waits for a screen at rest (#765), which removed a flake that could fail any app PR.
+- **The member app's first screen is at about 139.8 KiB of its 140 KiB budget** after #764 and #767 ([K]'s build of the whole queue). The next change that adds to it fails the build, and so the deploy: move something out of the first screen first, or raise the budget on purpose.
 
 ## Apps
 
@@ -559,7 +560,6 @@ the plan card). Since 2026-10-17 nothing is sample data: the home goal and strea
 | A second load-test run (W-3) | Public reads only, now that #687 turns the public page on; needs Kris's go and the `e2e-load-` studios removed first |
 | `docs/41` whole-studio export (#632); the pilot offer's weekly 20-minute call in the first month (`docs/pilot/pilot-offer.md`) | `docs/41` is a proposal: nothing hands a leaving studio its data yet. The other is a product question. F8 is option A (EV-3, #658) |
 | Found on 2026-11-07 while writing the papers (board #627) | Nothing changes a subscription after it is created, and there is no paid plan (`billing-operations.md`). `session_messages` are never deleted, and the 7-year retention is not built. The drafts mention email, which is not built |
-
 | Board #746 Q-1 to Q-7 (defaults hold until Kris answers) | Q-1 the pilot on hardened dev or a separate environment; Q-2 a domain (also ends the 50-emails-a-day cap, #304); Q-3 where the daily dump goes; Q-4 the alarms' channel; Q-5 deletion protection (yes); Q-6 no operator step; Q-7 `workflow OK` for #717 and for the migrations path in `pull-request.yml`'s Infrastructure filter |
 | The lawyer: questions 40 to 45 and the drafts in `docs/legal/` | The security procedure, the database definitions, the accessibility statement |
 
