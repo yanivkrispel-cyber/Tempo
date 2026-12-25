@@ -1,22 +1,17 @@
 import { join } from "node:path";
 import { expect, type Locator, type Page, type TestInfo } from "@playwright/test";
-import { expectNoSeriousA11yViolations } from "./axe";
+import { atRest, expectNoSeriousA11yViolations } from "./axe";
 import { faintTexts } from "./contrast";
 import { e2eRoot } from "./env";
 import { settle, TOUCH_MIN } from "./screens";
 
-/**
- * Waits until the page has the size it was given and nothing on it is moving or changing colour. On a slow machine a
- * button that has just been enabled still has its disabled background for a moment, and axe measures that.
- */
+/** Waits until the page has the size it was given and is at rest. */
 async function still(page: Page) {
-  await page.waitForFunction(({ width, height }) => {
-    const moving = document
-      .getAnimations()
-      .some((one) => one.playState === "running" && one.effect?.getComputedTiming().endTime !== Infinity);
-    return window.innerWidth === width && window.innerHeight === height && !moving;
-  }, page.viewportSize()!);
-  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await page.waitForFunction(
+    ({ width, height }) => window.innerWidth === width && window.innerHeight === height,
+    page.viewportSize()!,
+  );
+  await atRest(page);
 }
 
 /**
