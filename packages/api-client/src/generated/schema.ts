@@ -19,6 +19,39 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/client-errors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * An app reports an error its user met (no sign-in needed)
+         * @description Board #746, K3. The apps send it from their crash screen and from `error` and `unhandledrejection`; it works
+         *     before sign-in, so it takes no token and a token sent with it is ignored. The API writes one structured log
+         *     line and answers 202; the database keeps only a hashed hourly count per address, and the line carries no account,
+         *     person, studio or address.
+         *
+         *     **What to send.** The route's pattern (`/o/:slug/people/:personId`), never the URL: no ids, no query, no
+         *     fragment. No email, name, phone or token anywhere. The API scrubs what it recognises (email addresses, phone
+         *     numbers, tokens, ids, query strings) from every text field before it logs, as a second line of defence.
+         *
+         *     **Limits.** The body is at most 8 KB (413 `client_error.too_large`), so an app cuts its texts to the lengths
+         *     below before it sends; the API cuts whatever is still longer and does not refuse it. A field that is not listed
+         *     here is dropped and never logged. `app`, `version`, `route` and `message` are required (400 `client_error.invalid`). Per
+         *     source address and hour (429 `rate_limited` with `Retry-After`), and a gateway throttle of its own. An app
+         *     never retries a refused report and never shows its failure.
+         */
+        post: operations["reportClientError"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/public/studios/{slug}": {
         parameters: {
             query?: never;
@@ -4022,6 +4055,24 @@ export interface components {
             /** @description `invalid`: `required`, `too_long`, `phone.invalid`, `email.invalid`, `birth_date.invalid` or `contact.required`. */
             code?: string | null;
         };
+        /** @description One error an app's user met. No person's data in any field (board #746 K3). */
+        ClientErrorReport: {
+            /** @enum {string} */
+            app: "admin-web" | "client-web";
+            /** @description The app's build, for example the commit it was built from; `dev` on a developer's machine. The first 64 characters are kept. */
+            version: string;
+            /**
+             * @description The route's pattern, not the URL; `unknown` when no route matched. The first 200 characters are kept, and everything from a `?` or a `#` on is dropped.
+             * @example /o/:slug/people/:personId
+             */
+            route: string;
+            /** @description The error's message, for example `TypeError - x is undefined`. The first 500 characters are kept. */
+            message: string;
+            /** @description The error's stack; the first 4,000 characters are kept. */
+            stack?: string | null;
+            /** @description The browser's `navigator.userAgent`; the first 300 characters are kept. */
+            userAgent?: string | null;
+        };
         SupportContact: {
             /** @description An email address or an https link; null when none is set, and then `kind` is null too. */
             contact: string | null;
@@ -6400,6 +6451,39 @@ export interface operations {
             };
             429: components["responses"]["TooManyRequests"];
             500: components["responses"]["Problem"];
+        };
+    };
+    reportClientError: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClientErrorReport"];
+            };
+        };
+        responses: {
+            /** @description Taken. No body. */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            /** @description The body is larger than 8 KB (`client_error.too_large`). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getPublicStudio: {

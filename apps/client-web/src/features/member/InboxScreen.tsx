@@ -107,7 +107,17 @@ const kinds: Record<NoticeKind, { title: string; body: string; icon: IconName; t
     icon: "info",
     tone: "info",
   },
+  // The same message, for someone whose place a closure cancelled (docs/44 section 3).
+  "studio.closed": {
+    title: "הסטודיו סגור, והמקום שלך בוטל",
+    body: "",
+    icon: "calendar",
+    tone: "warning",
+  },
 };
+
+/** The kinds that carry a whole announcement: its subject as `title` and its text as `text`. */
+const announces = (kind: NoticeKind) => kind === "studio.announcement" || kind === "studio.closed";
 
 /** The heading over a day's notices: "היום", "אתמול" or "יום שלישי 13.10". */
 function dayHeading(date: IsoDate, today: IsoDate): string {
@@ -215,10 +225,10 @@ function Notice({ studio, item, heading }: { studio: Studio; item: KnownNotice; 
           <span dir="auto" className={styles.noticeText}>
             {item.text}
           </span>
-        ) : item.kind === "studio.announcement" || item.body ? (
+        ) : announces(item.kind) || item.body ? (
           <span dir="auto" className={styles.noticeText}>
             {/* A card that is itself a link cannot hold another one. */}
-            <RichText text={(item.kind === "studio.announcement" ? item.text : item.body) ?? ""} links={!to} />
+            <RichText text={(announces(item.kind) ? item.text : item.body) ?? ""} links={!to} />
           </span>
         ) : (
           <span className="tp-caption">{kind.body}</span>
