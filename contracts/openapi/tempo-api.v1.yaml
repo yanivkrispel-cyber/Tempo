@@ -2881,6 +2881,140 @@ paths:
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
 
+  /api/v1/organizations/{organizationId}/closures:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    get:
+      tags: [Schedule]
+      operationId: listClosures
+      x-tempo-planned: true
+      summary: "The studio's closures in a date range (`schedule.view`)"
+      description: |
+        docs/44. Active closures that touch the range, earliest first; one that was undone is left out. Members see
+        the dates and the title, and the member app shows them on those days in place of the cancelled classes.
+        `summary` is there only for a caller with `schedule.manage`.
+      parameters:
+        - name: from
+          in: query
+          required: true
+          description: "First local date, in the studio's time zone."
+          schema: { type: string, format: date }
+        - name: to
+          in: query
+          required: true
+          description: "Last local date, inclusive. At most 400 days after `from`."
+          schema: { type: string, format: date }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClosureList" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+    post:
+      tags: [Schedule]
+      operationId: createClosure
+      x-tempo-planned: true
+      summary: "Close the studio for a day or a range (`schedule.manage`)"
+      description: |
+        docs/44. In one transaction: cancels every class in the range that has not started, cancels its booked and
+        waiting places and returns their entries as `cancelSession` does, extends passes when `extendPasses` is true,
+        and sends `announcement` once to every active member. A weekly class that falls in the range later is created
+        already cancelled. Members get no notice per class: one who lost a place gets `studio.closed`, everyone else
+        `studio.announcement`, with the same text.
+        400 codes (`errors`): `startsOn.invalid` (missing, before today or more than 365 days ahead),
+        `endsOn.invalid` (missing, before `startsOn`, or more than 60 days), `title.invalid`,
+        `announcement.invalid`, `closure.announcement_required` (places would be cancelled and there is no message).
+        409 codes: `closure.overlap` (another active closure touches these dates), `announcement.too_many_recipients`
+        (as in `sendAnnouncement`). On any error nothing is closed and nothing is sent. The message counts toward the
+        day's announcements but is never refused for them.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateClosureRequest" }
+      responses:
+        "201":
+          description: Closed.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Closure" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/closures/preview:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+    post:
+      tags: [Schedule]
+      operationId: previewClosure
+      x-tempo-planned: true
+      summary: "What closing these dates would cancel; writes nothing (`schedule.manage`)"
+      description: |
+        docs/44. The classes with their places, the people and passes it touches and who the message would reach. Same
+        date rules and codes as `createClosure`, and 409 `closure.overlap`. Bookings may still change before the
+        studio is closed.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/ClosureDates" }
+      responses:
+        "200":
+          description: OK.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClosurePreview" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
+  /api/v1/organizations/{organizationId}/closures/{closureId}/undo:
+    parameters:
+      - $ref: "#/components/parameters/OrganizationId"
+      - name: closureId
+        in: path
+        required: true
+        schema: { type: string, format: uuid }
+    post:
+      tags: [Schedule]
+      operationId: undoClosure
+      x-tempo-planned: true
+      summary: "Take a closure back before its first day (`schedule.manage`)"
+      description: |
+        docs/44 section 5. The classes it cancelled open again, empty: cancelled places are not restored. Days given to
+        passes are taken back, except from a pass that already holds a place, or whose owner waits for one, in those
+        days. With `announcement`, one message goes to every active member.
+        404 `closure.not_found`. 409 codes: `closure.started` (its first day has come), `closure.undone` (already
+        taken back), `announcement.too_many_recipients`.
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/UndoClosureRequest" }
+      responses:
+        "200":
+          description: Taken back.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ClosureUndone" }
+        "400": { $ref: "#/components/responses/BadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "402": { $ref: "#/components/responses/Restricted" }
+        "403": { $ref: "#/components/responses/Forbidden" }
+        "404": { $ref: "#/components/responses/NotFound" }
+        "409": { $ref: "#/components/responses/Conflict" }
+
   /api/v1/organizations/{organizationId}/sessions/{sessionId}/roster:
     parameters:
       - $ref: "#/components/parameters/OrganizationId"
@@ -6972,7 +7106,7 @@ components:
         kind:
           type: string
           description: Clients must ignore kinds they do not know.
-          examples: [booking.promoted, booking.promotion_failed, booking.moved, session.message, session.cancelled, waitlist.expired, pass.frozen, reminder.class_tomorrow, reminder.class_soon, reminder.pass_ending, reminder.entries_low]
+          examples: [booking.promoted, booking.promotion_failed, booking.moved, session.message, session.cancelled, waitlist.expired, pass.frozen, studio.closed, reminder.class_tomorrow, reminder.class_soon, reminder.pass_ending, reminder.entries_low]
         data:
           type: object
           description: >-
@@ -6989,12 +7123,12 @@ components:
           type: [string, "null"]
           description: >-
             For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30
-            step 7), the announcement's Markdown-light body. Null for every other kind.
+            step 7) and `studio.closed` (docs/44), the announcement's Markdown-light body. Null for every other kind.
         title:
           type: [string, "null"]
           description: >-
             The subject rendered from the studio's template (or the default) when the item was written (docs/30
-            step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on
+            step 7); the announcement's subject for `studio.announcement` and `studio.closed`. Absent or null on older items and on
             `session.message`: show the app's own text for the kind.
         body:
           type: [string, "null"]
@@ -7302,6 +7436,111 @@ components:
       properties:
         subject: { type: string, minLength: 1, maxLength: 80 }
         body: { type: string, minLength: 1, maxLength: 1000, description: "Markdown-light, no variables." }
+
+    ClosureDates:
+      type: object
+      required: [startsOn, endsOn]
+      properties:
+        startsOn: { type: string, format: date, description: "First closed day, in the studio's time zone; today or later." }
+        endsOn: { type: string, format: date, description: "Last closed day, inclusive; the same as `startsOn` for one day. 1 to 60 days." }
+
+    CreateClosureRequest:
+      allOf:
+        - $ref: "#/components/schemas/ClosureDates"
+        - type: object
+          required: [title]
+          properties:
+            title: { type: string, minLength: 1, maxLength: 80, description: "One line that members see on the closed days.", examples: ["חג הפסח"] }
+            extendPasses: { type: boolean, default: false, description: "Give each pass its closed days back (docs/44 section 4)." }
+            announcement:
+              description: Required when the closure cancels at least one booked or waiting place.
+              oneOf:
+                - $ref: "#/components/schemas/AnnouncementInput"
+                - type: "null"
+
+    UndoClosureRequest:
+      type: object
+      properties:
+        announcement:
+          oneOf:
+            - $ref: "#/components/schemas/AnnouncementInput"
+            - type: "null"
+
+    Closure:
+      type: object
+      required: [id, startsOn, endsOn, title]
+      properties:
+        id: { type: string, format: uuid }
+        startsOn: { type: string, format: date }
+        endsOn: { type: string, format: date, description: Inclusive. }
+        title: { type: string }
+        summary:
+          description: "What closing did, when it was made; only for a caller with `schedule.manage`, else null."
+          oneOf:
+            - $ref: "#/components/schemas/ClosureSummary"
+            - type: "null"
+
+    ClosureSummary:
+      type: object
+      required: [sessions, booked, waitlisted, passesExtended, extendPasses, canUndo, createdAt]
+      properties:
+        sessions: { type: integer, description: "Classes cancelled when the studio was closed; classes created later inside the range are not counted." }
+        booked: { type: integer, description: "Booked places that were cancelled." }
+        waitlisted: { type: integer, description: "Waiting places that were cancelled." }
+        passesExtended: { type: integer }
+        extendPasses: { type: boolean }
+        canUndo: { type: boolean, description: "True until the first closed day comes." }
+        createdAt: { type: string, format: date-time }
+
+    ClosureList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items: { $ref: "#/components/schemas/Closure" }
+
+    ClosurePreview:
+      type: object
+      required: [sessions, totals, scheduledThrough, recipients, maxRecipients]
+      properties:
+        sessions:
+          type: array
+          description: "Classes that would be cancelled, in time order."
+          items: { $ref: "#/components/schemas/ClosurePreviewSession" }
+        totals:
+          type: object
+          required: [sessions, booked, waitlisted, people, withoutLogin, passes]
+          properties:
+            sessions: { type: integer }
+            booked: { type: integer }
+            waitlisted: { type: integer }
+            people: { type: integer, description: "People with at least one booked or waiting place." }
+            withoutLogin: { type: integer, description: "How many of them have no active login, so no message reaches them." }
+            passes: { type: integer, description: "Passes that `extendPasses` would extend." }
+        scheduledThrough: { type: string, format: date, description: "Weekly classes exist up to this date; later ones are created already cancelled." }
+        recipients: { type: integer, description: "Active members a message would reach now." }
+        maxRecipients: { type: integer, examples: [500] }
+
+    ClosurePreviewSession:
+      type: object
+      required: [sessionId, startsAt, localDate, classTypeName, instructorName, booked, waitlisted]
+      properties:
+        sessionId: { type: string, format: uuid }
+        startsAt: { type: string, format: date-time }
+        localDate: { type: string, format: date }
+        classTypeName: { type: string, description: "The event's title for an event." }
+        instructorName: { type: [string, "null"] }
+        booked: { type: integer }
+        waitlisted: { type: integer }
+
+    ClosureUndone:
+      type: object
+      required: [sessionsReopened, passesShortened, passesKept]
+      properties:
+        sessionsReopened: { type: integer }
+        passesShortened: { type: integer }
+        passesKept: { type: integer, description: "Passes that keep their extra days because a place falls in them." }
 
     Announcement:
       type: object

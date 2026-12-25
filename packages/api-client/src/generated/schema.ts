@@ -2142,6 +2142,95 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/organizations/{organizationId}/closures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The studio's closures in a date range (`schedule.view`)
+         * @description docs/44. Active closures that touch the range, earliest first; one that was undone is left out. Members see
+         *     the dates and the title, and the member app shows them on those days in place of the cancelled classes.
+         *     `summary` is there only for a caller with `schedule.manage`.
+         */
+        get: operations["listClosures"];
+        put?: never;
+        /**
+         * Close the studio for a day or a range (`schedule.manage`)
+         * @description docs/44. In one transaction: cancels every class in the range that has not started, cancels its booked and
+         *     waiting places and returns their entries as `cancelSession` does, extends passes when `extendPasses` is true,
+         *     and sends `announcement` once to every active member. A weekly class that falls in the range later is created
+         *     already cancelled. Members get no notice per class: one who lost a place gets `studio.closed`, everyone else
+         *     `studio.announcement`, with the same text.
+         *     400 codes (`errors`): `startsOn.invalid` (missing, before today or more than 365 days ahead),
+         *     `endsOn.invalid` (missing, before `startsOn`, or more than 60 days), `title.invalid`,
+         *     `announcement.invalid`, `closure.announcement_required` (places would be cancelled and there is no message).
+         *     409 codes: `closure.overlap` (another active closure touches these dates), `announcement.too_many_recipients`
+         *     (as in `sendAnnouncement`). On any error nothing is closed and nothing is sent. The message counts toward the
+         *     day's announcements but is never refused for them.
+         */
+        post: operations["createClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/closures/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * What closing these dates would cancel; writes nothing (`schedule.manage`)
+         * @description docs/44. The classes with their places, the people and passes it touches and who the message would reach. Same
+         *     date rules and codes as `createClosure`, and 409 `closure.overlap`. Bookings may still change before the
+         *     studio is closed.
+         */
+        post: operations["previewClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/organizations/{organizationId}/closures/{closureId}/undo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a closure back before its first day (`schedule.manage`)
+         * @description docs/44 section 5. The classes it cancelled open again, empty: cancelled places are not restored. Days given to
+         *     passes are taken back, except from a pass that already holds a place, or whose owner waits for one, in those
+         *     days. With `announcement`, one message goes to every active member.
+         *     404 `closure.not_found`. 409 codes: `closure.started` (its first day has come), `closure.undone` (already
+         *     taken back), `announcement.too_many_recipients`.
+         */
+        post: operations["undoClosure"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/organizations/{organizationId}/sessions/{sessionId}/roster": {
         parameters: {
             query?: never;
@@ -5404,6 +5493,7 @@ export interface components {
              * @example session.cancelled
              * @example waitlist.expired
              * @example pass.frozen
+             * @example studio.closed
              * @example reminder.class_tomorrow
              * @example reminder.class_soon
              * @example reminder.pass_ending
@@ -5423,9 +5513,9 @@ export interface components {
             createdAt: string;
             /** Format: date-time */
             readAt?: string | null;
-            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7), the announcement's Markdown-light body. Null for every other kind. */
+            /** @description For `session.message`, the staff message (docs/29 section 16.2); for `studio.announcement` (docs/30 step 7) and `studio.closed` (docs/44), the announcement's Markdown-light body. Null for every other kind. */
             text?: string | null;
-            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
+            /** @description The subject rendered from the studio's template (or the default) when the item was written (docs/30 step 7); the announcement's subject for `studio.announcement` and `studio.closed`. Absent or null on older items and on `session.message`: show the app's own text for the kind. */
             title?: string | null;
             /** @description The template's Markdown-light body with the variables filled when the item was written. A backslash escapes `\`, `*`, `[`, `]`, `(` and `)` that came from a value, so a name never bolds or links. Links are app paths (`/classes/{id}`, `/profile/notifications`). Absent or null on older items and on `session.message` / `studio.announcement` (see `text`). */
             body?: string | null;
@@ -5633,6 +5723,109 @@ export interface components {
             subject: string;
             /** @description Markdown-light, no variables. */
             body: string;
+        };
+        ClosureDates: {
+            /**
+             * Format: date
+             * @description First closed day, in the studio's time zone; today or later.
+             */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Last closed day, inclusive; the same as `startsOn` for one day. 1 to 60 days.
+             */
+            endsOn: string;
+        };
+        CreateClosureRequest: components["schemas"]["ClosureDates"] & {
+            /**
+             * @description One line that members see on the closed days.
+             * @example חג הפסח
+             */
+            title: string;
+            /**
+             * @description Give each pass its closed days back (docs/44 section 4).
+             * @default false
+             */
+            extendPasses: boolean;
+            /** @description Required when the closure cancels at least one booked or waiting place. */
+            announcement?: components["schemas"]["AnnouncementInput"] | null;
+        };
+        UndoClosureRequest: {
+            announcement?: components["schemas"]["AnnouncementInput"] | null;
+        };
+        Closure: {
+            /** Format: uuid */
+            id: string;
+            /** Format: date */
+            startsOn: string;
+            /**
+             * Format: date
+             * @description Inclusive.
+             */
+            endsOn: string;
+            title: string;
+            /** @description What closing did, when it was made; only for a caller with `schedule.manage`, else null. */
+            summary?: components["schemas"]["ClosureSummary"] | null;
+        };
+        ClosureSummary: {
+            /** @description Classes cancelled when the studio was closed; classes created later inside the range are not counted. */
+            sessions: number;
+            /** @description Booked places that were cancelled. */
+            booked: number;
+            /** @description Waiting places that were cancelled. */
+            waitlisted: number;
+            passesExtended: number;
+            extendPasses: boolean;
+            /** @description True until the first closed day comes. */
+            canUndo: boolean;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        ClosureList: {
+            items: components["schemas"]["Closure"][];
+        };
+        ClosurePreview: {
+            /** @description Classes that would be cancelled, in time order. */
+            sessions: components["schemas"]["ClosurePreviewSession"][];
+            totals: {
+                sessions: number;
+                booked: number;
+                waitlisted: number;
+                /** @description People with at least one booked or waiting place. */
+                people: number;
+                /** @description How many of them have no active login, so no message reaches them. */
+                withoutLogin: number;
+                /** @description Passes that `extendPasses` would extend. */
+                passes: number;
+            };
+            /**
+             * Format: date
+             * @description Weekly classes exist up to this date; later ones are created already cancelled.
+             */
+            scheduledThrough: string;
+            /** @description Active members a message would reach now. */
+            recipients: number;
+            /** @example 500 */
+            maxRecipients: number;
+        };
+        ClosurePreviewSession: {
+            /** Format: uuid */
+            sessionId: string;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date */
+            localDate: string;
+            /** @description The event's title for an event. */
+            classTypeName: string;
+            instructorName: string | null;
+            booked: number;
+            waitlisted: number;
+        };
+        ClosureUndone: {
+            sessionsReopened: number;
+            passesShortened: number;
+            /** @description Passes that keep their extra days because a place falls in them. */
+            passesKept: number;
         };
         Announcement: {
             /** Format: uuid */
@@ -9808,6 +10001,134 @@ export interface operations {
                     "application/json": components["schemas"]["Session"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    listClosures: {
+        parameters: {
+            query: {
+                /** @description First local date, in the studio's time zone. */
+                from: string;
+                /** @description Last local date, inclusive. At most 400 days after `from`. */
+                to: string;
+            };
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureList"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    createClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Closed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Closure"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    previewClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClosureDates"];
+            };
+        };
+        responses: {
+            /** @description OK. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosurePreview"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            402: components["responses"]["Restricted"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    undoClosure: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organizationId: components["parameters"]["OrganizationId"];
+                closureId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UndoClosureRequest"];
+            };
+        };
+        responses: {
+            /** @description Taken back. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClosureUndone"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             402: components["responses"]["Restricted"];
             403: components["responses"]["Forbidden"];
