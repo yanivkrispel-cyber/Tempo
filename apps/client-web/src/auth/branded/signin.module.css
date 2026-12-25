@@ -161,6 +161,11 @@
 .footer .link {
   font-size: 14px;
 }
+/* A link among the footer's buttons: as tall, its text in the middle. */
+a.link {
+  display: inline-flex;
+  align-items: center;
+}
 .built {
   font-size: 13px;
   color: var(--ink-muted);

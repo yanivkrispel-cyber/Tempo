@@ -8,6 +8,7 @@ import {
 } from "@tempo/api-client/auth";
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isInAppBrowser } from "../../app/inAppBrowser";
+import { AccessibilityLink } from "../../features/legal/AccessibilityLink";
 import { Banner, Button, Field, Input } from "../../shared/design-system";
 import { PASSWORD_POLICY, signInErrorText } from "./messages";
 import styles from "./signin.module.css";
@@ -600,6 +601,7 @@ export function BrandedSignIn({
         {view.name !== "offer" && (
           <footer className={styles.footer}>
             <LinkButton onClick={onHostedUi}>כניסה בדרך הרגילה</LinkButton>
+            <AccessibilityLink className={styles.link} />
             <span className={styles.built}>נבנה עם Tempo</span>
           </footer>
         )}

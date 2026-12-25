@@ -123,6 +123,7 @@ const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean; 
   { name: "invitation, signed in", path: "/invite#mocked-token-0000000000000000", signedIn: true },
   { name: "join", path: "/join#mocked-join-code-000000" },
   { name: "join, signed in", path: "/join#mocked-join-code-000000", signedIn: true },
+  { name: "accessibility statement", path: "/accessibility" },
   { name: "not found", path: "/no-such-page" },
 ];
 

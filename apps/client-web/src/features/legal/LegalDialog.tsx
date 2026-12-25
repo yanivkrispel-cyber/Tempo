@@ -2,7 +2,11 @@ import type { LegalDocumentId, LegalText } from "@tempo/legal";
 import { useEffect, useRef, useState } from "react";
 import { Banner, Button, Dialog, Skeleton } from "../../shared/design-system";
 
-const titles: Record<LegalDocumentId, string> = { terms: "תנאי השימוש", privacy: "מדיניות הפרטיות" };
+const titles: Record<LegalDocumentId, string> = {
+  terms: "תנאי השימוש",
+  privacy: "מדיניות הפרטיות",
+  accessibility: "הצהרת נגישות",
+};
 
 export interface LegalDialogProps {
   document: LegalDocumentId;
