@@ -43,17 +43,17 @@ does not wait for Kris; the rest waits for his answers there (Q-1 to Q-7).
 
 | Gap | Task on #746 | State |
 |---|---|---|
-| The user pool can be deleted with its stack (deletion protection off, `RemovalPolicy.DESTROY` outside prod) | K1 | open |
-| The only backup is Neon's 6-hour window | K2 (a daily encrypted dump and a rehearsed restore); the destination is Kris's (Q-3) | open |
+| The user pool can be deleted with its stack (deletion protection off, `RemovalPolicy.DESTROY` outside prod) | K1 | done (#751): on for both dev pools |
+| The only backup is Neon's 6-hour window | K2 (a daily encrypted dump and a rehearsed restore); the destination is Kris's (Q-3) | built and drilled (#752); the destination waits for Kris |
 | The health key has no offline copy, so a lost key makes the answers unreadable, even from a backup | Kris, #308 | open |
-| No alarms on dev; the canary's email unconfirmed | K5 (alarms behind a flag); the channel is Kris's (Q-4, #302) | open |
-| Errors on a member's screen never reach the team | K3 (the API), O1-1 (both apps) | open |
-| Sign-in mail goes through Cognito's built-in sender, with a daily cap | K7 (the finding and both plans); the domain is Kris's (Q-2, #304) | open |
-| No rehearsed way back from a bad merge; every merge deploys where the studio lives | K4 (`rollback.md`, the migration check, the merge window) | open |
-| A holiday closure is one cancelled class at a time | K8 (the note, the API), O1-3 (the screen) | open |
-| The summer-time switch (2027-03-26) has a unit test only | K6 | open |
-| Real-world import files (encodings, phone formats) | O2-1 | open |
-| No accessibility statement | O1-2; who owes it is a question for the lawyer | open |
+| No alarms on dev; the canary's email unconfirmed | K5 (alarms behind a flag); the channel is Kris's (Q-4, #302) | built (#754), off; the channel waits for Kris |
+| Errors on a member's screen never reach the team | K3 (the API), O1-1 (both apps) | done (#757, #764) |
+| Sign-in mail goes through Cognito's built-in sender, with a daily cap | K7 (the finding and both plans); the domain is Kris's (Q-2, #304) | the app says it plainly (#756, #763); the domain waits for Kris |
+| No rehearsed way back from a bad merge; every merge deploys where the studio lives | K4 (`rollback.md`, the migration check, the merge window) | done (#753), rehearsed: 15 minutes from pushing the revert |
+| A holiday closure is one cancelled class at a time | K8 (the note, the API), O1-3 (the screen) | the API is on dev (#758); the screen is #766 |
+| The summer-time switch (2027-03-26) has a unit test only | K6 | done (#755) |
+| Real-world import files (encodings, phone formats) | O2-1 | done (#768) |
+| No accessibility statement | O1-2; who owes it is a question for the lawyer | in both apps (#767); the text is a draft for the lawyer |
 | A written security procedure and database definitions | L2: `docs/legal/security-procedure.md` and `database-definitions.md`, drafts; questions 43 to 45 for the lawyer | drafts done (L2) |
 | Incident and breach notification | `incidents.md` exists (#545, proposed); it now applies from the first real member (note added by L2), and its tabletop with Kris is still to do | waits for Kris |
 | An owner who lost their authenticator | `lost-authenticator.md`; the pilot offer asks for two admins per studio | done (L3) |
