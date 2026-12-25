@@ -41,6 +41,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     // Tables the platform role reads only some columns of.
     private static readonly string[] PeopleColumns = ["display_name", "id", "membership_id", "organization_id", "status"];
     private static readonly string[] HealthDeclarationColumns = ["superseded_at"];
+    private static readonly string[] ClosureColumns = ["ends_on", "id", "organization_id", "starts_on", "status"]; // daily materialize
 
     [Fact]
     public async Task Platform_ReadsOnlyTheTablesItsCodeReads()
@@ -65,6 +66,7 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     [Theory]
     [InlineData("people.people")]
     [InlineData("people.health_declarations")]
+    [InlineData("scheduling.closures")]
     public async Task Platform_ReadsOnlyTheColumnsItsCodeReads(string table)
     {
         var database = await MigrateAsync();
@@ -82,7 +84,12 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
             """,
             table);
 
-        columns.Should().Equal(table == "people.people" ? PeopleColumns : HealthDeclarationColumns);
+        columns.Should().Equal(table switch
+        {
+            "people.people" => PeopleColumns,
+            "scheduling.closures" => ClosureColumns,
+            _ => HealthDeclarationColumns
+        });
     }
 
     [Theory]
@@ -90,6 +97,8 @@ public sealed class PlatformRoleReadsTests(PostgresFixture postgres) : IClassFix
     [InlineData("SELECT count(*) FROM people.consents")]
     [InlineData("SELECT count(*) FROM people.person_notes")]
     [InlineData("SELECT count(*) FROM scheduling.pass_products")]
+    [InlineData("SELECT title FROM scheduling.closures")]
+    [InlineData("SELECT count(*) FROM scheduling.closure_pass_extensions")]
     [InlineData("SELECT count(*) FROM notifications.session_messages")]
     [InlineData("SELECT answers_ciphertext FROM people.health_declarations")]
     [InlineData("SELECT has_yes FROM people.health_declarations")]
