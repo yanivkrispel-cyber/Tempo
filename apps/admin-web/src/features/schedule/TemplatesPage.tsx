@@ -174,7 +174,7 @@ function Templates({ timeZone }: { timeZone: string }) {
                             variant="ghost-danger"
                             size="sm"
                             onClick={() => setEnding(template)}
-                            aria-label={`סיום ${label}`}
+                            aria-label={`סיום: ${label}`}
                           >
                             סיום
                           </Button>
