@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 
+import { EventEmitter } from "node:events";
+
 import { demoMemberEmail, isDemoMember } from "./demo-members.mjs";
 import { waitForOperations, withBranch } from "./neon-branch.mjs";
 
@@ -83,6 +85,28 @@ test("a failing delete after a good drill is still an error", async () => {
     ),
     /neon unavailable/,
   );
+});
+
+test("Ctrl+C in the middle deletes the branch, and leaves no listener behind", { timeout: 5_000 }, async () => {
+  const signals = new EventEmitter();
+  const deleted = [];
+  await assert.rejects(
+    withBranch(
+      {
+        create: async () => ({ branch: { id: "br-5" }, operations: [] }),
+        wait: async () => {},
+        remove: async (id) => deleted.push(id),
+        signals,
+      },
+      () => {
+        setImmediate(() => signals.emit("SIGINT"));
+        return new Promise(() => {}); // A restore that would go on.
+      },
+    ),
+    /interrupted/,
+  );
+  assert.deepEqual(deleted, ["br-5"]);
+  assert.equal(signals.listenerCount("SIGINT"), 0);
 });
 
 test("--keep keeps the branch", async () => {
