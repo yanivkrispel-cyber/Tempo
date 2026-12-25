@@ -29,6 +29,19 @@ const repoRoot = join(e2eRoot, "..", "..");
 const built = new Map<MockedApp, string>();
 
 /**
+ * What the published apps are built with (deploy-development.yml), with made-up addresses; `published-flags.spec.ts`
+ * compares the flags. The domain names a region, as Cognito's own do: without one both apps hide their Cognito screens.
+ */
+export function buildEnv(app: MockedApp): Record<string, string> {
+  return {
+    VITE_API_URL: "",
+    VITE_COGNITO_DOMAIN: "https://tempo-mocked.auth.eu-central-1.amazoncognito.com",
+    VITE_COGNITO_CLIENT_ID: "e2e-mocked",
+    ...(app === "admin-web" ? { VITE_COGNITO_MFA_SETUP: "true" } : { VITE_BRANDED_LOGIN: "true" }),
+  };
+}
+
+/**
  * Builds an app once per run into the temp folder (a few seconds); `E2E_MOCKED_DIST` (admin-web) and
  * `E2E_MOCKED_CLIENT_DIST` (client-web) reuse a build.
  */
@@ -45,12 +58,7 @@ export function appBuild(app: MockedApp): string {
     cwd: repoRoot,
     stdio: "inherit",
     shell: process.platform === "win32",
-    env: {
-      ...process.env,
-      VITE_API_URL: "",
-      VITE_COGNITO_DOMAIN: "https://auth.tempo.test",
-      VITE_COGNITO_CLIENT_ID: "e2e-mocked",
-    },
+    env: { ...process.env, ...buildEnv(app) },
   });
   built.set(app, outDir);
   return outDir;

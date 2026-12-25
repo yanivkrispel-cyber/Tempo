@@ -26,7 +26,6 @@
 .secret {
   font-family: var(--font-mono);
   letter-spacing: 0.08em;
-  word-break: break-all;
 }
 .code {
   max-width: 200px;
