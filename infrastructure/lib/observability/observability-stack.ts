@@ -12,15 +12,16 @@ import {
 import { SnsAction } from "aws-cdk-lib/aws-cloudwatch-actions";
 import { HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
 import { Function as LambdaFunction } from "aws-cdk-lib/aws-lambda";
-import { Topic } from "aws-cdk-lib/aws-sns";
-import { EmailSubscription } from "aws-cdk-lib/aws-sns-subscriptions";
 import { Queue } from "aws-cdk-lib/aws-sqs";
 import { Construct } from "constructs";
 import { TempoEnvironmentConfig, resourceName } from "../../config/environment-config";
+import { createAlarmTopic } from "../constructs/alarm-topic";
 import { applyStandardTags } from "../constructs/tagging";
 import { NEON_FREE_LIMIT_TRIPWIRE_PERCENT, NEON_USAGE_INTERVAL_HOURS, NEON_USAGE_METRIC } from "../data/database-stack";
 
 export const API_P99_THRESHOLD_MS = 2000;
+/** Share of API requests answered 5xx that raises the pilot's alarm. */
+export const API_5XX_RATE_THRESHOLD = 0.05;
 export const SES_BOUNCE_RATE_THRESHOLD = 0.05;
 export const SES_COMPLAINT_RATE_THRESHOLD = 0.001;
 /** ADR-0022 tripwire: alert the owners at 70% of any Neon Free plan limit. */
@@ -63,6 +64,9 @@ export class ObservabilityStack extends Stack {
 
     if (config.observability.alarmsEnabled) {
       this.addAlarms(config, props);
+    }
+    if (config.observability.pilotAlarmsEnabled) {
+      this.addPilotAlarms(config, props);
     }
 
     new Dashboard(this, "Dashboard", {
@@ -109,7 +113,9 @@ export class ObservabilityStack extends Stack {
           markdown:
             `# Tempo ${config.environmentName}\n` +
             "API health, Lambda against its concurrency quota, the work queue, the daily jobs and the canary, Neon. " +
-            "Alarms (production only) are listed in ADR-0012; development has none, so this page is where to look."
+            (config.observability.pilotAlarmsEnabled
+              ? "The pilot's four alarms are listed in ADR-0012; for everything else this page is where to look."
+              : "Alarms (production only) are listed in ADR-0012; development has none, so this page is where to look.")
         })
       ],
       [
@@ -203,6 +209,67 @@ export class ObservabilityStack extends Stack {
   }
 
   /**
+   * The pilot's four alarms, on the environment that has no others (board #746 K5). Each watches one metric, so they
+   * use four of the ten free alarm metrics. Whoever should hear about them subscribes to the topic (Q-4).
+   */
+  private addPilotAlarms(config: TempoEnvironmentConfig, props: ObservabilityStackProps): void {
+    const fiveMinutes = Duration.minutes(5);
+    const topic = createAlarmTopic(this, "AlarmTopic", { topicName: resourceName(config, "alarms") });
+    // Failed runs of a function that runs on a schedule, over a little more than one interval: the alarm stays on until
+    // a later run has passed, instead of closing and opening again between runs.
+    const failedRuns = (id: string, name: string, functionName: string, alarmDescription: string, period: Duration, periods: number) =>
+      new Alarm(this, id, {
+        alarmName: resourceName(config, name),
+        alarmDescription,
+        metric: new Metric({
+          namespace: "AWS/Lambda",
+          metricName: "Errors",
+          dimensionsMap: { FunctionName: resourceName(config, functionName) },
+          statistic: "Sum",
+          period
+        }),
+        threshold: 1,
+        evaluationPeriods: periods,
+        datapointsToAlarm: 1,
+        comparisonOperator: ComparisonOperator.GREATER_THAN_OR_EQUAL_TO_THRESHOLD,
+        treatMissingData: TreatMissingData.NOT_BREACHING
+      });
+
+    const alarms = [
+      new Alarm(this, "Api5xxRateAlarm", {
+        alarmName: resourceName(config, "api-5xx-rate"),
+        alarmDescription: `More than ${API_5XX_RATE_THRESHOLD * 100}% of API requests are server errors`,
+        // The gateway records 0 or 1 for every request, so the average is the rate (checked on dev, 2026-12-25: as many
+        // samples as requests). A formula over two metrics would use two of the ten free alarm metrics.
+        metric: props.httpApi.metricServerError({ statistic: "Average", period: fiveMinutes }),
+        threshold: API_5XX_RATE_THRESHOLD,
+        // At night the canary's own call may be the only request, and one failure is then 100%.
+        evaluationPeriods: 3,
+        datapointsToAlarm: 2,
+        comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
+        treatMissingData: TreatMissingData.NOT_BREACHING
+      }),
+      failedRuns("CanaryFailureAlarm", "canary-failure", "api-canary", "Two of the canary's last three checks failed, or the canary itself did", fiveMinutes, 13),
+      this.throttlesAlarm(config),
+      failedRuns("NeonUsageCheckAlarm", "neon-usage-check", "neon-usage", "The Neon usage check failed, so nobody is watching the Free plan's limits", Duration.hours(1), NEON_USAGE_INTERVAL_HOURS + 1)
+    ];
+    for (const alarm of alarms) alarm.addAlarmAction(new SnsAction(topic));
+  }
+
+  /** Without a FunctionName dimension Lambda reports this across all functions in the Region. */
+  private throttlesAlarm(config: TempoEnvironmentConfig): Alarm {
+    return new Alarm(this, "LambdaThrottlesAlarm", {
+      alarmName: resourceName(config, "lambda-throttles"),
+      alarmDescription: "A Lambda function in this Region was throttled",
+      metric: new Metric({ namespace: "AWS/Lambda", metricName: "Throttles", statistic: "Sum", period: Duration.minutes(5) }),
+      threshold: 0,
+      evaluationPeriods: 1,
+      comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
+      treatMissingData: TreatMissingData.NOT_BREACHING
+    });
+  }
+
+  /**
    * Six of production's ten alarms (ADR-0012 amendment). The work queue
    * carries two more (DLQ messages visible, oldest message age) and the edge
    * stack the last two (CloudFront 5xx rate, canary failure), because
@@ -213,7 +280,7 @@ export class ObservabilityStack extends Stack {
     const alarmAction = this.buildAlarmAction(config);
     const fiveMinutes = Duration.minutes(5);
 
-    // Without a FunctionName dimension Lambda reports these across all
+    // Without a FunctionName dimension Lambda reports this across all
     // functions in the Region, so one alarm covers every function.
     const lambdaErrors = new Alarm(this, "LambdaErrorsAlarm", {
       alarmName: resourceName(config, "lambda-errors"),
@@ -225,15 +292,7 @@ export class ObservabilityStack extends Stack {
       treatMissingData: TreatMissingData.NOT_BREACHING
     });
 
-    const lambdaThrottles = new Alarm(this, "LambdaThrottlesAlarm", {
-      alarmName: resourceName(config, "lambda-throttles"),
-      alarmDescription: "A Lambda function in this Region was throttled",
-      metric: new Metric({ namespace: "AWS/Lambda", metricName: "Throttles", statistic: "Sum", period: fiveMinutes }),
-      threshold: 0,
-      evaluationPeriods: 1,
-      comparisonOperator: ComparisonOperator.GREATER_THAN_THRESHOLD,
-      treatMissingData: TreatMissingData.NOT_BREACHING
-    });
+    const lambdaThrottles = this.throttlesAlarm(config);
 
     const apiDuration = new Alarm(this, "ApiDurationP99Alarm", {
       alarmName: resourceName(config, "api-duration-p99"),
@@ -309,12 +368,8 @@ export class ObservabilityStack extends Stack {
       return undefined;
     }
 
-    const topic = new Topic(this, "AlarmTopic", {
-      topicName: resourceName(config, "alarms"),
-      enforceSSL: true
-    });
-    topic.addSubscription(new EmailSubscription(config.observability.alarmEmail));
-
-    return new SnsAction(topic);
+    return new SnsAction(
+      createAlarmTopic(this, "AlarmTopic", { topicName: resourceName(config, "alarms"), email: config.observability.alarmEmail })
+    );
   }
 }

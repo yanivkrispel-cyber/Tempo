@@ -100,5 +100,8 @@ exports.handler = async (event = {}) => {
   if (changed) await notify(check, state, failures, detail);
 
   console.log(JSON.stringify({ check, ok, detail, failures, alerting: state.alerting, notified: changed }));
+  // The pilot's alarm counts failed runs (board #746 K5). Last, so the state is saved and the email sent; the function
+  // has no retries, so the check does not run twice.
+  if (process.env.FAIL_WHEN_ALERTING === "true" && state.alerting) throw new Error(`${check} is failing: ${detail}`);
   return { check, ok, failures, alerting: state.alerting, notified: changed };
 };

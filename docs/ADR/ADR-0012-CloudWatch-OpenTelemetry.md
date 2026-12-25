@@ -83,6 +83,11 @@ CloudWatch's ten free alarms are pooled across the whole AWS Organization, and e
   10. Canary failure
 
   Lambda publishes Errors and Throttles at the account level ("across all functions"), so one alarm covers every function.
+- **The pilot runs on development, so four alarms are ready there, off** (2026-12-25, board #746 K5):
+  `observability.pilotAlarmsEnabled` in `infrastructure/config/development.ts`. They are the API 5xx rate, canary
+  failure, Lambda throttles and a failed Neon usage check, one metric each, to the topic `tempo-dev-alarms`, which has no
+  subscriber until the owner chooses a channel. They use the same ten free alarms, so they go off before production's
+  ten are created.
 - **Canary.** EventBridge Scheduler invokes it every five minutes. It calls the API's health endpoint through CloudFront and writes the result to the log. It also keeps one API instance warm.
 - **Tracing.** X-Ray sampling is a fixed 5% with no reservoir. A reservoir would trace almost every request at low traffic, and only the first 100,000 traces a month are free.
 - **Free Tier dashboard.** One CloudWatch dashboard shows usage against each free allowance:
