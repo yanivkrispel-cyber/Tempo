@@ -84,11 +84,12 @@ whether an email exists.
 | challenge `NEW_PASSWORD_REQUIRED` | a user an administrator created | a "choose a password" step (`RespondToAuthChallenge` with `NEW_PASSWORD`) |
 | challenge `MFA_SETUP` or `SELECT_MFA_TYPE` | the pool asks the user to set up MFA | send them to the Hosted UI, which can |
 | `CodeMismatchException` | wrong confirmation, reset or TOTP code | "הקוד לא נכון" |
-| `ExpiredCodeException` | old code | "הקוד פג. שלחנו חדש" plus resend |
+| `ExpiredCodeException` | old code | sign-up and reset send a new one and wait for the answer: "הקוד פג. שלחנו קוד חדש", or "הקוד פג, ולא נשלח קוד חדש" and when to try again. A resend refused with `InvalidParameterException` (a confirmed account) reads as sent (T-2). Elsewhere: "הקוד פג. נסו שוב עם קוד חדש" |
 | `UsernameExistsException` | sign-up with a taken email | the same neutral text as success ("אם האימייל פנוי, שלחנו קוד"), then the confirm step; a real owner goes to sign-in or reset from there |
 | `InvalidPasswordException` | sign-up or reset against the policy (12+, upper, lower, digit, symbol) | the policy in words, under the field |
 | `InvalidParameterException` | malformed input; also a reset for a user without a recovery method | "בדקו את הפרטים ונסו שוב" |
-| `LimitExceededException`, `TooManyRequestsException`, `TooManyFailedAttemptsException` | Cognito's rate limits and lockout | "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות" |
+| `LimitExceededException` with "daily email limit" in its message | Cognito's own sender used up its day: 50 emails for the whole account, until 09:00 UTC (#304) | "אי אפשר לשלוח עוד מיילים היום. נסו שוב מחר אחרי 12:00, או פנו לסטודיו" |
+| `LimitExceededException` otherwise, `TooManyRequestsException`, `TooManyFailedAttemptsException` | Cognito's rate limits and lockout | "יותר מדי ניסיונות. נסו שוב בעוד כמה דקות" |
 | `CodeDeliveryFailureException` | the code email couldn't be sent | "לא הצלחנו לשלוח קוד. נסו שוב" |
 | `WebAuthnNotSupportedException`, `WebAuthnNotEnabledException`, `WebAuthnChallengeNotFoundException`, `WebAuthnRelyingPartyMismatchException`, `WebAuthnOriginNotAllowedException`, `WebAuthnCredentialNotSupportedException`, `WebAuthnConfigurationMissingException`, `WebAuthnClientMismatchException` | the passkey path fails | fall back to the password step quietly; the offer is not shown again on this device |
 | a browser `NotAllowedError` from `navigator.credentials` | the person cancelled Face ID | stay on the step, offer the password |

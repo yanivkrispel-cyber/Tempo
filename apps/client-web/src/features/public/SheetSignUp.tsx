@@ -2,7 +2,7 @@ import { CognitoSignInError, type CognitoTokens, type SignInStep } from "@tempo/
 import type { LegalDocumentId } from "@tempo/legal";
 import { useState, type FormEvent } from "react";
 import { CodeField, EmailField, LinkButton, ResendButton, type SignInApi } from "../../auth/branded/BrandedSignIn";
-import { PASSWORD_POLICY, signInErrorText } from "../../auth/branded/messages";
+import { PASSWORD_POLICY, resendExpired, signInErrorText } from "../../auth/branded/messages";
 import { Banner, Button, Field, Input } from "../../shared/design-system";
 import { TermsAgreement } from "../legal/TermsAgreement";
 import styles from "./public.module.css";
@@ -41,14 +41,14 @@ export function SheetSignUp({
   const [notice, setNotice] = useState<{ tone: "danger" | "info"; text: string } | null>(null);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
-  const run = async (work: () => Promise<void>, onError: (error: CognitoSignInError) => void) => {
+  const run = async (work: () => Promise<void>, onError: (error: CognitoSignInError) => void | Promise<void>) => {
     setBusy(true);
     setNotice(null);
     setPasswordError(null);
     try {
       await work();
     } catch (error) {
-      onError(error instanceof CognitoSignInError ? error : new CognitoSignInError("failed", "Unknown"));
+      await onError(error instanceof CognitoSignInError ? error : new CognitoSignInError("failed", "Unknown"));
     } finally {
       setBusy(false);
     }
@@ -90,9 +90,9 @@ export function SheetSignUp({
             : await cognito.passwordDirect(email.trim(), password),
         );
       },
-      (error) => {
-        if (error.code === "code_expired") void cognito.resendCode(email.trim()).catch(() => undefined);
-        show(error);
+      async (error) => {
+        if (error.code !== "code_expired") return show(error);
+        setNotice({ tone: "danger", text: await resendExpired(() => cognito.resendCode(email.trim())) });
       },
     );
   };

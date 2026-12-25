@@ -9,7 +9,7 @@ import {
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { isInAppBrowser } from "../../app/inAppBrowser";
 import { Banner, Button, Field, Input } from "../../shared/design-system";
-import { PASSWORD_POLICY, signInErrorText } from "./messages";
+import { PASSWORD_POLICY, resendExpired, signInErrorText } from "./messages";
 import styles from "./signin.module.css";
 
 /** The calls the screen makes, so a test can hand it a fake Cognito. */
@@ -171,14 +171,14 @@ export function BrandedSignIn({
     }
   };
 
-  const run = async (work: () => Promise<void>, onError: (error: CognitoSignInError) => void) => {
+  const run = async (work: () => Promise<void>, onError: (error: CognitoSignInError) => void | Promise<void>) => {
     setBusy(true);
     setNotice(null);
     setPasswordError(null);
     try {
       await work();
     } catch (error) {
-      onError(error instanceof CognitoSignInError ? error : new CognitoSignInError("failed", "Unknown"));
+      await onError(error instanceof CognitoSignInError ? error : new CognitoSignInError("failed", "Unknown"));
     } finally {
       setBusy(false);
     }
@@ -187,6 +187,10 @@ export function BrandedSignIn({
   /** The answer to an error every step shares; a step handles its own codes first. */
   const show = (code: CognitoSignInErrorCode) =>
     setNotice({ tone: "danger", text: signInErrorText(code), hostedUi: code === "failed" });
+
+  /** The code expired: the button keeps spinning until it is known whether a new one was sent. */
+  const sendAnother = async (send: () => Promise<void>) =>
+    setNotice({ tone: "danger", text: await resendExpired(send) });
 
   const expired = () => go({ name: "email" }, { tone: "info", text: "עבר יותר מדי זמן. התחילו שוב." });
 
@@ -267,11 +271,9 @@ export function BrandedSignIn({
                 { tone: "success", text: "האימייל אומת. היכנסו עם הסיסמה." },
               );
           },
-          (error) => {
-            if (error.code === "code_expired") {
-              show(error.code);
-              void cognito.resendCode(email).catch(() => undefined);
-            } else if (error.code === "not_authorized")
+          async (error) => {
+            if (error.code === "code_expired") await sendAnother(() => cognito.resendCode(email));
+            else if (error.code === "not_authorized")
               go(
                 { name: "password", challenge: null, factors: [] },
                 { tone: "success", text: "האימייל אומת. היכנסו עם הסיסמה." },
@@ -291,12 +293,10 @@ export function BrandedSignIn({
               { tone: "success", text: "הסיסמה עודכנה. היכנסו איתה." },
             );
           },
-          (error) => {
+          async (error) => {
             if (error.code === "invalid_password") setPasswordError(PASSWORD_POLICY);
-            else if (error.code === "code_expired") {
-              show(error.code);
-              void cognito.forgotPassword(email).catch(() => undefined);
-            } else show(error.code);
+            else if (error.code === "code_expired") await sendAnother(() => cognito.forgotPassword(email));
+            else show(error.code);
           },
         );
       default:
