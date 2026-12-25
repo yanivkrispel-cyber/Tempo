@@ -223,12 +223,13 @@ describe("deliveries on the person card", () => {
           delivery(1, {}),
           delivery(2, { kind: "studio.announcement", channel: "inbox", status: "skipped", reason: "quiet_hours" }),
           delivery(3, { kind: "booking.promoted", status: "dead", reason: "http_410", attempts: 3 }),
+          delivery(4, { kind: "studio.closed" }),
         ],
       },
     });
     const section = await screen.findByRole("region", { name: "התראות אחרונות" });
     const rows = await within(section).findAllByRole("row");
-    expect(rows).toHaveLength(4);
+    expect(rows).toHaveLength(5);
     // 05:00Z is 08:00 in Israel (UTC+3 until 25 October).
     expect(rows[1]).toHaveTextContent(/08:00/);
     expect(rows[1]).toHaveTextContent("תזכורת זמן קצר לפני שיעור");
@@ -237,6 +238,7 @@ describe("deliveries on the person card", () => {
     expect(rows[2]).toHaveTextContent("הודעה לכל הסטודיו");
     expect(rows[2]).toHaveTextContent("לא נשלחה בשעות השקט");
     expect(rows[3]).toHaveTextContent("נכשלה סופית http_410 (3 ניסיונות)");
+    expect(rows[4]).toHaveTextContent("הסטודיו סגור, והמקום בוטל");
   });
 
   it("says when nothing was sent yet", async () => {

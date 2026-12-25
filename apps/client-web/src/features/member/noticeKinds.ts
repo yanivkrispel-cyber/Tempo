@@ -19,6 +19,7 @@ const kinds = [
   "member.milestone",
   "member.referral_rewarded",
   "studio.announcement",
+  "studio.closed",
 ] as const;
 
 export type NoticeKind = (typeof kinds)[number];
