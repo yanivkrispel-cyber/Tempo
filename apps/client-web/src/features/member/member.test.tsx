@@ -239,11 +239,11 @@ describe("booking a class", () => {
     expect(sheet).toHaveTextContent("היום · 19:00 · 60 דק׳");
     expect(sheet).toHaveTextContent("עם נועה");
     expect(sheet).toHaveTextContent("החדר הקטן");
-    expect(sheet).toHaveTextContent("תנוצל כניסה אחת מהכרטיסייה כרטיסיית 10. אחרי ההרשמה נשארו 6 כניסות.");
+    expect(sheet).toHaveTextContent("כרטיסיית 10: תנוצל כניסה אחת. אחרי ההרשמה יישארו 6 כניסות.");
     expect(sheet).toHaveTextContent("ביטול חינם עד היום 13:00.");
 
     await userEvent.click(within(sheet).getByRole("button", { name: "אישור ההרשמה" }));
-    expect(await findToast("נרשמת לשיעור. בכרטיסייה כרטיסיית 10 נשארו 6 כניסות.")).toBeInTheDocument();
+    expect(await findToast("נרשמת לשיעור. כרטיסיית 10: נשארו 6 כניסות.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     const posted = api.requests.filter((request) => request.method === "POST" && request.url.endsWith("/bookings"));
     expect(posted.map((request) => new URL(request.url).pathname)).toEqual([
@@ -275,7 +275,7 @@ describe("booking a class", () => {
     const sheet = screen.getByRole("dialog", { name: "הרשמה לשיעור יוגה בהריון" });
     await userEvent.click(within(sheet).getByRole("button", { name: "אישור ההרשמה" }));
 
-    expect(await findToast("נרשמת לשיעור. מכשיר 6 שמור לך. בכרטיסייה כרטיסיית 10 נשארו 6 כניסות.")).toBeInTheDocument();
+    expect(await findToast("נרשמת לשיעור. מכשיר 6 שמור לך. כרטיסיית 10: נשארו 6 כניסות.")).toBeInTheDocument();
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
@@ -425,7 +425,7 @@ describe("a class and cancelling", () => {
     const done = await screen.findByRole("dialog", { name: "שמרנו לך מקום, נגה" });
     expect(done).toHaveTextContent("יוגה בהריון, היום בשעה 19:00, החדר הקטן.");
     // What the pass gave is said in the dialog; no toast covers it on a phone.
-    expect(done).toHaveTextContent("בכרטיסייה כרטיסיית 10 נשארו 6 כניסות.");
+    expect(done).toHaveTextContent("כרטיסיית 10: נשארו 6 כניסות.");
     expect(screen.queryByText(/נרשמת לשיעור/)).not.toBeInTheDocument();
     expect(within(done).getByRole("button", { name: "הוספה ליומן" })).toBeInTheDocument();
     const shared: ShareData[] = [];
@@ -685,7 +685,7 @@ describe("the waitlist", () => {
     const { studio } = renderAt("/book");
     await userEvent.click(await screen.findByRole("button", { name: "להמתנה לשיעור יין יוגה ונשימה ב-20:15" }));
     const sheet = screen.getByRole("dialog", { name: "רשימת ההמתנה לשיעור יין יוגה ונשימה" });
-    expect(sheet).toHaveTextContent("בהמתנה לא נוצלת כניסה. אם יתפנה מקום, תנוצל כניסה אחת מהכרטיסייה כרטיסיית 10.");
+    expect(sheet).toHaveTextContent("כרטיסיית 10: בהמתנה לא נוצלת כניסה. אם יתפנה מקום, תנוצל כניסה אחת.");
     expect(sheet).toHaveTextContent("השיעור מלא. ממתין אחד לפניך.");
 
     await userEvent.click(within(sheet).getByRole("button", { name: "הצטרפות לרשימת ההמתנה" }));
