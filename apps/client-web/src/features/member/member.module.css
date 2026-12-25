@@ -191,6 +191,13 @@
 .settingsTitle {
   padding-top: 10px;
 }
+/* A settings card with buttons and fields under its rows: only a .tp-setting row brings its own space. */
+.withActions {
+  padding-block-end: 18px;
+}
+.withActions > :not(h2, p, :global(.tp-setting)) {
+  margin-block-start: 12px;
+}
 /* At 320px the text wraps and the switch keeps its size. */
 .settingText {
   display: flex;
