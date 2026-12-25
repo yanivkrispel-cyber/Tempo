@@ -256,6 +256,26 @@ describe("importing a file", () => {
     expect(within(check).queryByRole("button", { name: /^ייבוא/ })).not.toBeInTheDocument();
   });
 
+  it("says what to do when Excel saved a phone as 9.72502E+11", async () => {
+    const user = userEvent.setup();
+    renderAt(
+      "/o/neshima/passes/import",
+      answer({
+        dryRun: true,
+        importId: null,
+        totals: totals({ rows: 1, exists: 0, invalid: 1 }),
+        rows: [{ line: 2, outcome: "invalid", field: "phone", code: "phone.invalid" }],
+      }),
+    );
+    await pick(user, "טלפון,מוצר,בתוקף עד\n9.72502E+11,כרטיסיית 10,31/12/2026\n");
+    await user.click(screen.getByRole("button", { name: "בדיקת השורה" }));
+    expect(
+      await screen.findByText(
+        "אקסל קיצר את המספר. בקובץ המקורי מעצבים את העמודה כמספר בלי ספרות עשרוניות, ושומרים שוב.",
+      ),
+    ).toBeVisible();
+  });
+
   it("names the earlier row of a repeat in the file", async () => {
     const user = userEvent.setup();
     renderAt(

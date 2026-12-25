@@ -1,6 +1,6 @@
 import { useId, useState, type DragEvent, type ReactNode } from "react";
 import { Banner, Card, CardTitle, Chip, Icon, cx, type ChipTone } from "../../shared/design-system";
-import { MAX_ROWS, type CsvFile, type ReadProblem } from "./csv";
+import { MAX_ROWS, isShortened, type CsvFile, type ReadProblem } from "./csv";
 import styles from "./import.module.css";
 
 /* What the people import and the pass import (docs/40 section 9) share on screen. */
@@ -95,6 +95,12 @@ export function FileCard({
   );
 }
 
+/** Why the API refused a phone. A number that Excel shortened has to be saved again: its digits are not in the file. */
+export const phoneReason = (phone: string | null | undefined) =>
+  isShortened(phone)
+    ? "אקסל קיצר את המספר. בקובץ המקורי מעצבים את העמודה כמספר בלי ספרות עשרוניות, ושומרים שוב."
+    : "מספר הטלפון לא תקין";
+
 function problemText(problem: ReadProblem): ReactNode {
   switch (problem.reason) {
     case "too_big":
@@ -109,12 +115,6 @@ function problemText(problem: ReadProblem): ReactNode {
       return (
         <>
           זה קובץ של אקסל או של גיליון אחר. שמרו אותו כקובץ <bdi>CSV</bdi> ובחרו אותו שוב.
-        </>
-      );
-    case "unicode_text":
-      return (
-        <>
-          הקובץ נשמר כטקסט <bdi>Unicode</bdi>. שמרו אותו כ־<bdi>CSV UTF-8</bdi> ובחרו אותו שוב.
         </>
       );
     case "empty":

@@ -4,9 +4,11 @@ import {
   MAX_ROWS,
   parseCsv,
   proposeMapping,
+  proposePassMapping,
   readImportBytes,
   readImportFile,
   toImportRows,
+  toPassImportRows,
   type ReadResult,
 } from "./csv";
 
@@ -24,6 +26,14 @@ function windows1255(text: string): Uint8Array {
     if (code >= 0x5d0 && code <= 0x5ea) return 0xe0 + (code - 0x5d0);
     throw new Error(`This helper has no Windows-1255 byte for ${char}`);
   });
+}
+
+/** UTF-16 bytes with a BOM: little-endian is Excel's "Unicode Text". */
+function utf16(text: string, littleEndian: boolean): Uint8Array {
+  const view = new DataView(new ArrayBuffer(2 + text.length * 2));
+  view.setUint16(0, 0xfeff, littleEndian);
+  for (let index = 0; index < text.length; index++) view.setUint16(2 + index * 2, text.charCodeAt(index), littleEndian);
+  return new Uint8Array(view.buffer);
 }
 
 function read(bytes: Uint8Array): Extract<ReadResult, { ok: true }>["file"] {
@@ -65,7 +75,7 @@ describe("reading the file's bytes", () => {
     expect(result.ok && result.file.rows).toEqual([{ line: 2, cells: ["דנה ניסוי", "dana@example.com"] }]);
   });
 
-  it("refuses an Excel workbook and Unicode Text, so the screen can say how to save as CSV", () => {
+  it("refuses an Excel workbook, so the screen can say how to save as CSV", () => {
     expect(readImportBytes(Uint8Array.from([0x50, 0x4b, 0x03, 0x04, 0x14]))).toEqual({
       ok: false,
       reason: "spreadsheet",
@@ -74,7 +84,6 @@ describe("reading the file's bytes", () => {
       ok: false,
       reason: "spreadsheet",
     });
-    expect(readImportBytes(Uint8Array.from([0xff, 0xfe, 0xe9, 0x05]))).toEqual({ ok: false, reason: "unicode_text" });
   });
 
   it("says a file with no row after the header is empty", () => {
@@ -88,6 +97,55 @@ describe("reading the file's bytes", () => {
       utf8(["שם,מייל", ...Array.from({ length: rows }, (_, i) => `ניסוי ${i},e2e-${i}@example.com`)].join("\n"));
     expect(read(file(MAX_ROWS)).rows).toHaveLength(MAX_ROWS);
     expect(readImportBytes(file(MAX_ROWS + 1))).toEqual({ ok: false, reason: "too_many_rows", rows: MAX_ROWS + 1 });
+  });
+});
+
+// Board #746, O2-1: what studios really have at hand. One list, saved every way Excel and other systems save it.
+describe("one list, however it was saved", () => {
+  const people = [
+    ["שם מלא", "טלפון", "מייל"],
+    ["מאיה דמו", "050-2345678", "maya@example.com"],
+    ["רון ניסיון", "502345679", ""],
+    ["מאיה דמו", "972502345678", "maya@example.com"],
+  ];
+  const passes = [
+    ["טלפון", "מוצר", "כניסות שנותרו", "בתוקף עד"],
+    ["050-2345678", "כרטיסיית 10", "7", "31/12/2026"],
+    ["502345679", "מנוי חודשי", "", "31/12/2026"],
+  ];
+  const text = (rows: string[][], separator: string) => rows.map((row) => row.join(separator) + "\r\n").join("");
+  const saved: [string, (rows: string[][]) => Uint8Array][] = [
+    ["CSV UTF-8, with a BOM", (rows) => Uint8Array.from([...BOM, ...utf8(text(rows, ","))])],
+    ["CSV on a Hebrew Windows", (rows) => windows1255(text(rows, ","))],
+    ["CSV with semicolons", (rows) => windows1255(text(rows, ";"))],
+    ["Text (Tab delimited)", (rows) => windows1255(text(rows, "\t"))],
+    ["Unicode Text", (rows) => utf16(text(rows, "\t"), true)],
+    ["UTF-16, big-endian", (rows) => utf16(text(rows, ","), false)],
+    ["empty rows at the end", (rows) => windows1255(text(rows, ",") + ",,,\r\n\r\n")],
+  ];
+
+  it.each(saved)("people: %s", (_, save) => {
+    const file = read(save(people));
+    expect(toImportRows(file.rows, proposeMapping(file.header.cells))).toEqual([
+      { line: 2, displayName: "מאיה דמו", phone: "050-2345678", email: "maya@example.com" },
+      { line: 3, displayName: "רון ניסיון", phone: "502345679" },
+      { line: 4, displayName: "מאיה דמו", phone: "972502345678", email: "maya@example.com" },
+    ]);
+  });
+
+  it.each(saved)("passes: %s", (_, save) => {
+    const file = read(save(passes));
+    expect(toPassImportRows(file.rows, proposePassMapping(file.header.cells))).toEqual([
+      { line: 2, phone: "050-2345678", product: "כרטיסיית 10", entriesLeft: "7", validUntil: "31/12/2026" },
+      { line: 3, phone: "502345679", product: "מנוי חודשי", validUntil: "31/12/2026" },
+    ]);
+  });
+
+  it("drops the hidden direction marks that come with text copied from a chat or a contact card", () => {
+    const file = read(
+      utf8("שם מלא,טלפון,מייל\n\u200fמאיה דמו,\u202a+972 50-234-5678\u202c,\u200emaya@example.com\u200e\n"),
+    );
+    expect(file.rows[0]!.cells).toEqual(["מאיה דמו", "+972 50-234-5678", "maya@example.com"]);
   });
 });
 
@@ -169,6 +227,36 @@ describe("proposing a column for each field", () => {
       birthDate: 4,
     });
     expect(proposeMapping(["full_name", "PHONE", "email address"])).toEqual({ displayName: 0, phone: 1, email: 2 });
+  });
+
+  it.each([
+    ["שם", "שם משפחה"],
+    ["Name", "Surname"],
+  ])("takes %s beside %s as the given name, so nobody loses their family name", (name, family) => {
+    expect(proposeMapping([name, family, "טלפון"])).toEqual({ givenName: 0, familyName: 1, phone: 2 });
+    expect(proposeMapping([family, name])).toEqual({ familyName: 0, givenName: 1 });
+  });
+
+  it("keeps a full name column as it is beside a family name", () => {
+    expect(proposeMapping(["שם מלא", "שם משפחה"])).toEqual({ displayName: 0, familyName: 1 });
+    expect(proposeMapping(["שם", "שם פרטי", "שם משפחה"])).toEqual({ displayName: 0, givenName: 1, familyName: 2 });
+  });
+
+  it("knows the names that other systems' exports use", () => {
+    for (const name of ["שם הלקוח", "שם לקוח", "שם פרטי ומשפחה", "Client name", "Customer name", "Member name"])
+      expect(proposeMapping([name]), name).toEqual({ displayName: 0 });
+    for (const name of ["מס' טלפון", "מס׳ נייד", "טל'", "טל' נייד", "טלפון סלולרי", "Mobile number", "Cell phone"])
+      expect(proposeMapping([name]), name).toEqual({ phone: 0 });
+    for (const name of ["כתובת אימייל", "E-mail address"]) expect(proposeMapping([name]), name).toEqual({ email: 0 });
+    for (const name of ["ת. לידה", "תאריך הולדת"]) expect(proposeMapping([name]), name).toEqual({ birthDate: 0 });
+    for (const name of ["שם המוצר", "סוג המנוי", "שם המנוי", "סוג כרטיסיה", "Package"])
+      expect(proposePassMapping([name]), name).toEqual({ product: 0 });
+    for (const name of ["ניקובים", "ניקובים שנותרו", "יתרת ניקובים", "כניסות נותרות", "Sessions left", "Classes left"])
+      expect(proposePassMapping([name]), name).toEqual({ entriesLeft: 0 });
+    for (const name of ["תאריך תחילה", "תאריך תחילת מנוי"])
+      expect(proposePassMapping([name]), name).toEqual({ validFrom: 0 });
+    for (const name of ["תאריך סיום מנוי", "תאריך פקיעה", "Expiration date", "Expiry date", "Valid to"])
+      expect(proposePassMapping([name]), name).toEqual({ validUntil: 0 });
   });
 
   it("leaves unknown columns out, and gives each field its first column", () => {
