@@ -7,21 +7,29 @@ import { settle } from "../../support/screens";
 // The member app's dialogs; member-axe.spec.ts opens the screens behind them (board #708).
 
 const now = Date.now();
-const sessions = mockedData(now)["/sessions"]().items;
+const data = mockedData(now);
+const pass = data["/me/passes"]().items[0]!;
+const passPreview = {
+  id: pass.id,
+  name: pass.product.name,
+  kind: pass.product.kind,
+  endsOn: pass.endsOn,
+  entriesLeft: 6,
+};
+const sessions = data["/sessions"]().items.map((session) => ({ ...session, passPreview }));
 const bookable = sessions[2]!;
+const booked = sessions.find((session) => session.myBooking)!;
 
 const phone = { locale: "he-IL", timezoneId: "Asia/Jerusalem", reducedMotion: "reduce", hasTouch: true } as const;
 
 async function serveMember(context: BrowserContext) {
-  const data = mockedData(now);
-  let booking: object | null = null;
   await serveApp(context, "client-web", async (route, url, method) => {
     if (url === "/api/v1/session") return route.fulfill({ json: memberAccount() });
     if (url.endsWith(".webmanifest"))
       return route.fulfill({ json: { name: "Mock Studio", start_url: "/", display: "standalone", icons: [] } });
     const key = url.replace(/^\/api\/v1(\/organizations\/[^/]+)?/, "");
     if (method === "POST" && key === `/sessions/${bookable.id}/bookings`) {
-      booking = {
+      const booking = {
         ...data["/me/bookings"]().items[0]!,
         id: "00000000-0000-4000-8000-000000000999",
         session: bookable,
@@ -29,7 +37,8 @@ async function serveMember(context: BrowserContext) {
       };
       return route.fulfill({ status: 201, json: booking });
     }
-    if (key === `/sessions/${bookable.id}`) return route.fulfill({ json: bookable });
+    const session = sessions.find(({ id }) => key === `/sessions/${id}`);
+    if (session) return route.fulfill({ json: session });
     await route.fulfill({ json: key in data ? data[key as MockedPath]() : { items: [] } });
   });
 }
@@ -57,7 +66,7 @@ test("member profile: every dialog reads, fits and can be tapped (390, 1280)", a
   await context.close();
 });
 
-test("member booking: the sheet and its confirmation read, fit and can be tapped (390, 1280)", async ({
+test("member booking: the sheet, its confirmation and the cancellation read, fit and can be tapped (390, 1280)", async ({
   browser,
 }, testInfo) => {
   test.setTimeout(60_000);
@@ -73,10 +82,19 @@ test("member booking: the sheet and its confirmation read, fit and can be tapped
     .click();
   const sheet = page.getByRole("dialog", { name: /^הרשמה לשיעור/ });
   await expect(sheet).toBeVisible();
-  await expectDialogReads(page, testInfo, "client-web booking sheet", sheet);
+  // The slider's letters are a gradient cut to their shape, which cannot be measured: muted ink on the sunken surface,
+  // about 6 to 1, with a glint passing over it.
+  await expectDialogReads(page, testInfo, "client-web booking sheet", sheet, ".tp-slide__label");
   await sheet.getByRole("button", { name: /^אישור ההרשמה/ }).click();
-  const booked = page.getByRole("dialog", { name: /^שמרנו לך מקום/ });
-  await expect(booked).toBeVisible();
-  await expectDialogReads(page, testInfo, "client-web booked", booked);
+  const confirmation = page.getByRole("dialog", { name: /^שמרנו לך מקום/ });
+  await expect(confirmation).toBeVisible();
+  await expectDialogReads(page, testInfo, "client-web booked", confirmation);
+
+  await page.goto(`${origins["client-web"]}/classes/${booked.id}`);
+  await settle(page);
+  await page.getByRole("main").getByRole("button", { name: "ביטול הרשמה" }).click();
+  const cancel = page.getByRole("dialog", { name: "לבטל את ההרשמה?" });
+  await expect(cancel).toBeVisible();
+  await expectDialogReads(page, testInfo, "client-web cancel", cancel);
   await context.close();
 });

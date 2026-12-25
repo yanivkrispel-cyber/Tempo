@@ -8,8 +8,15 @@ import { settle, TOUCH_MIN } from "./screens";
 /**
  * An open dialog on a computer and on a phone: it fits the screen, its controls can be tapped, nothing touches its text,
  * its fields start on one line, every text is readable, and axe finds nothing serious. The page ends at 1280.
+ * `accepted` matches the texts whose contrast is left out (`faintTexts`).
  */
-export async function expectDialogReads(page: Page, testInfo: TestInfo, name: string, dialog: Locator) {
+export async function expectDialogReads(
+  page: Page,
+  testInfo: TestInfo,
+  name: string,
+  dialog: Locator,
+  accepted?: string,
+) {
   await settle(page);
   for (const width of [390, 1280]) {
     const where = `${name} at ${width}`;
@@ -45,7 +52,7 @@ export async function expectDialogReads(page: Page, testInfo: TestInfo, name: st
     expect.soft(found, where).toEqual([]);
     // The same elements at both widths: once is enough for names and roles.
     if (width === 390) await expectNoSeriousA11yViolations(page, testInfo, where);
-    expect.soft(await faintTexts(page), `${where}: every text is readable`).toEqual([]);
+    expect.soft(await faintTexts(page, accepted), `${where}: every text is readable`).toEqual([]);
   }
   await page.setViewportSize({ width: 1280, height: 844 });
 }
