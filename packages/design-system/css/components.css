@@ -2928,7 +2928,8 @@ button.tp-tabbar__item {
   --tp-sand-slab: var(--surface);
   --tp-spring: cubic-bezier(0.3, 1.35, 0.5, 1);
   --tp-glass-blur: blur(24px) saturate(1.8);
-  /* --glass-dark on a photo, which can be white: darker, so its white text still reads. */
+  /* --glass-dark on a photo, which can be white: darker, so its white text still reads. Alone on white it gives
+     4.39:1; the hero's scrim behind it brings that over 4.5:1, so elsewhere it needs a darker ground. */
   --tp-glass-on-photo: #1c161394;
 }
 

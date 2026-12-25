@@ -99,7 +99,7 @@ const answers = (coverUrl: string | null) => {
 };
 
 const app = `/s/${mockedSlug}`;
-const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean }[] = [
+const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean; longName?: string }[] = [
   { name: "studio", path: `${app}/` },
   { name: "studio on a white photo", path: `${app}/`, photo: true },
   { name: "week", path: `${app}/week/${at(6).slice(0, 10)}` },
@@ -108,6 +108,12 @@ const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean }
   { name: "full class", path: `${app}/c/${id(303)}` },
   { name: "offer", path: `${app}/o/${id(401)}` },
   { name: "offer on a white photo", path: `${app}/o/${id(401)}`, photo: true },
+  {
+    name: "offer with a long name on a white photo",
+    path: `${app}/o/${id(401)}`,
+    photo: true,
+    longName: "שלושה שיעורי היכרות עם פילאטיס מכשירים למתחילות ולמתקדמות אחרי לידה",
+  },
   { name: "prices", path: `${app}/prices` },
   { name: "sign-in", path: "/login" },
   { name: "studio sign-in", path: `${app}/login` },
@@ -118,7 +124,7 @@ const pages: { name: string; path: string; signedIn?: boolean; photo?: boolean }
   { name: "not found", path: "/no-such-page" },
 ];
 
-for (const { name, path, signedIn = false, photo = false } of pages)
+for (const { name, path, signedIn = false, photo = false, longName } of pages)
   test(`visitor ${name}: axe finds nothing serious, every text is readable (390)`, async ({ browser }, testInfo) => {
     const known = answers(photo ? white : null);
     const context = await browser.newContext({
@@ -130,7 +136,11 @@ for (const { name, path, signedIn = false, photo = false } of pages)
     const unknown = new Set<string>();
     await serveApp(context, "client-web", async (route, url, method) => {
       if (!known.has(url)) unknown.add(`${method} ${url}`);
-      await route.fulfill({ json: known.get(url) ?? { items: [] } });
+      const answer = known.get(url) ?? { items: [] };
+      const named = JSON.stringify(answer, (key, value: unknown) =>
+        key === "product" && longName ? { ...(value as object), name: longName } : value,
+      );
+      await route.fulfill({ json: JSON.parse(named) as unknown });
     });
     if (!signedIn) await context.addInitScript(() => window.localStorage.removeItem("tempo.client-web.session"));
     const page = await context.newPage();
@@ -138,6 +148,7 @@ for (const { name, path, signedIn = false, photo = false } of pages)
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${origins["client-web"]}${path}`);
     await expect(page.getByRole("heading", { level: 1 }).first()).toBeVisible();
+    if (longName) await expect(page.getByRole("heading", { level: 1 })).toContainText(longName);
     if (process.env.E2E_SCREENSHOTS) {
       await page.waitForTimeout(600);
       const file = `visitor-${name.replace(/\W+/g, "-")}.png`;
