@@ -64,7 +64,7 @@ export async function encryptDump(source, path, key, finished = Promise.resolve(
   finished.catch(() => {}); // Awaited below; a rejection before that is not an unhandled one.
   const partial = `${path}.partial`;
   const nonce = randomBytes(NONCE);
-  const cipher = createCipheriv("aes-256-gcm", key, nonce).setAAD(MAGIC);
+  const cipher = createCipheriv("aes-256-gcm", key, nonce, { authTagLength: TAG }).setAAD(MAGIC);
   let head = Buffer.alloc(0);
   try {
     await pipeline(
@@ -108,7 +108,7 @@ export async function* decrypted(path, key) {
   } finally {
     closeSync(file);
   }
-  const decipher = createDecipheriv("aes-256-gcm", key, nonce).setAAD(MAGIC).setAuthTag(tag);
+  const decipher = createDecipheriv("aes-256-gcm", key, nonce, { authTagLength: TAG }).setAAD(MAGIC).setAuthTag(tag);
   const start = MAGIC.length + NONCE;
   if (size - TAG > start) {
     for await (const chunk of createReadStream(path, { start, end: size - TAG - 1 })) yield decipher.update(chunk);
@@ -131,9 +131,9 @@ export const backupName = (environment, now) =>
   `tempo-${environment}-${now.toISOString().replace(/[-:]|\.\d+/g, "")}.dump.enc`;
 
 export function newestBackup(folder, environment) {
-  const pattern = new RegExp(`^tempo-${environment}-\\d{8}T\\d{6}Z\\.dump\\.enc$`);
+  const prefix = `tempo-${environment}-`;
   const name = readdirSync(folder)
-    .filter((entry) => pattern.test(entry))
+    .filter((entry) => entry.startsWith(prefix) && /^\d{8}T\d{6}Z\.dump\.enc$/.test(entry.slice(prefix.length)))
     .sort()
     .at(-1);
   if (!name) throw new Error(`no backup of ${environment} in ${folder}`);
