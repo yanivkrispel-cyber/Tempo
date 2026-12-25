@@ -8,7 +8,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import { useApi } from "../../api/ApiProvider";
 import { errorMessage } from "../../api/errors";
-import { meKey, useMe } from "../../account/account";
+import { meKey, useMe, type Me } from "../../account/account";
 import { useAuth } from "../../auth/AuthProvider";
 import { brandedLoginEnabled } from "../../auth/config";
 import { SignInButtons } from "../../auth/SignInButtons";
@@ -90,6 +90,8 @@ export function ReserveSheet({
   );
   // The answer of an offer taken by the sheet's own sign-up; the signed-in button keeps its answer in `join`.
   const [signedUpDone, setSignedUpDone] = useState<PublicJoinResponse | null>(null);
+  // Why the sheet's own sign-up got only as far as the account; the button below then tries the rest again.
+  const [signUpError, setSignUpError] = useState<string | null>(null);
   const choice = taking && { productId: taking.productId, sessionId: taking.sessionId };
   // Joining and booking from here never pass the app's terms screen, so the sheet asks (docs/43 section 2).
   const me = useMe();
@@ -98,7 +100,15 @@ export function ReserveSheet({
   const [agreed, setAgreed] = useState(false);
   const [reading, setReading] = useState<LegalDocumentId | null>(null);
 
-  const joinAndContinue = () => (mustAgree ? accept.mutate(undefined, { onSuccess: joinNow }) : joinNow());
+  const joinErrorText = (error: unknown) =>
+    (error instanceof TempoApiError && taking && offerMessages[error.code]) ||
+    errorMessage(error, "לא הצלחנו לצרף אותך. נסו שוב.");
+
+  const joinAndContinue = () => {
+    setSignUpError(null);
+    if (mustAgree) accept.mutate(undefined, { onSuccess: joinNow });
+    else joinNow();
+  };
 
   const joinNow = () =>
     join.mutate(choice, {
@@ -117,21 +127,35 @@ export function ReserveSheet({
    */
   const signedUp = async (tokens: CognitoTokens, name: string) => {
     const headers = { Authorization: `Bearer ${tokens.accessToken}` };
+    let account: Me | undefined;
+    let accepted = false;
+    let joined = false;
+    let readAgain = false;
     try {
-      await unwrap(api.POST("/api/v1/session", { headers }));
-      await unwrap(api.POST("/api/v1/me/terms/accept", { body: { version: termsVersion }, headers }));
+      account = await unwrap(api.POST("/api/v1/session", { headers }));
+      const terms = await unwrap(api.POST("/api/v1/me/terms/accept", { body: { version: termsVersion }, headers }));
+      account = { ...account, terms };
+      accepted = true;
       if (name) await unwrap(api.PATCH("/api/v1/me", { body: { displayName: name }, headers })).catch(() => undefined);
       const response = await joinStudio(api, studio.slug, headers, choice ?? undefined);
+      joined = true;
       chooseStudio(response.organizationId);
-      queryClient.setQueryData(meKey, await unwrap(api.POST("/api/v1/session", { headers })));
       if (taking) setSignedUpDone(response);
-    } catch {
-      // Signed in all the same: the sheet then offers "הצטרפות לסטודיו והמשך", which says what went wrong.
+      queryClient.setQueryData(meKey, await unwrap(api.POST("/api/v1/session", { headers })));
+    } catch (error) {
+      // Signed in all the same: the sheet says why, and offers "הצטרפות לסטודיו והמשך". The page keeps the sheet only
+      // when it has the account; without it, it would load it again and drop the sheet with its message.
+      if (account) queryClient.setQueryData(meKey, account);
+      if (joined) readAgain = true;
+      else setSignUpError(accepted ? joinErrorText(error) : errorMessage(error, "האישור לא נשמר. נסו שוב."));
     }
     client?.adopt(tokens);
+    // Joined, but the account in the cache is from before that: read again, it lists the studio and the page goes on.
+    if (readAgain) void queryClient.invalidateQueries({ queryKey: meKey });
   };
 
   const done = join.data ?? signedUpDone;
+  const joinError = join.isError ? joinErrorText(join.error) : signUpError;
   const body =
     done && taking ? (
       <OfferDone response={done} sessionId={taking.sessionId} />
@@ -170,10 +194,9 @@ export function ReserveSheet({
             {errorMessage(accept.error, "האישור לא נשמר. נסו שוב.")}
           </Banner>
         )}
-        {join.isError && (
+        {joinError && (
           <Banner tone="danger" icon="info">
-            {(join.error instanceof TempoApiError && taking && offerMessages[join.error.code]) ||
-              errorMessage(join.error, "לא הצלחנו לצרף אותך. נסו שוב.")}
+            {joinError}
           </Banner>
         )}
         <Button
@@ -196,6 +219,7 @@ export function ReserveSheet({
         onClose={() => {
           join.reset();
           accept.reset();
+          setSignUpError(null);
           onClose();
         }}
         title={done && taking ? "המבצע שלכם" : title}

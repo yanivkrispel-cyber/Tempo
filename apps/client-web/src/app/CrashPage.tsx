@@ -1,4 +1,5 @@
 import { useEffect, useRef } from "react";
+import { useHref } from "react-router";
 import { Button, ButtonLink, cx, Icon } from "../shared/design-system";
 
 /**
@@ -30,4 +31,12 @@ export function CrashPage({ inFrame = false, home }: { inFrame?: boolean; home?:
       </div>
     </main>
   );
+}
+
+/**
+ * Outside the frame the way home is a page load too: a guard's own chunk that failed (the terms screen's) stays failed
+ * for as long as the page lives, and a move inside the router would only meet it again.
+ */
+export function OuterCrashPage() {
+  return <CrashPage home={useHref("/").replace(/\/?$/, "/")} />;
 }

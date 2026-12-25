@@ -35,4 +35,15 @@ describe("the terms or the privacy policy over a screen", () => {
     await userEvent.click(screen.getByRole("button", { name: "סגירה" }));
     expect(onClose).toHaveBeenCalledOnce();
   });
+
+  it("points to a refresh when trying again does not help: after a deploy the old page's text is gone", async () => {
+    const load = () => Promise.reject(new TypeError("Failed to fetch dynamically imported module"));
+    render(<LegalDialog document="terms" onClose={() => undefined} load={load} />);
+    expect(await screen.findByText(failed)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "רענון העמוד" })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "ניסיון נוסף" }));
+    expect(await screen.findByRole("button", { name: "רענון העמוד" })).toBeInTheDocument();
+    expect(screen.getByText(/מה שמילאתם ולא נשמר יימחק/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "ניסיון נוסף" })).toBeInTheDocument();
+  });
 });
