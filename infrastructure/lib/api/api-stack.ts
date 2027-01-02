@@ -12,7 +12,7 @@ import { HttpUserPoolAuthorizer } from "aws-cdk-lib/aws-apigatewayv2-authorizers
 import { HttpLambdaIntegration } from "aws-cdk-lib/aws-apigatewayv2-integrations";
 import { IUserPool, IUserPoolClient } from "aws-cdk-lib/aws-cognito";
 import { PolicyStatement } from "aws-cdk-lib/aws-iam";
-import { CfnPermission, FunctionUrlAuthType } from "aws-cdk-lib/aws-lambda";
+import { CfnPermission, FunctionUrl, FunctionUrlAuthType } from "aws-cdk-lib/aws-lambda";
 import { BlockPublicAccess, Bucket, BucketEncryption, HttpMethods, ObjectOwnership } from "aws-cdk-lib/aws-s3";
 import { IStringParameter, StringParameter } from "aws-cdk-lib/aws-ssm";
 import { Construct } from "constructs";
@@ -79,6 +79,8 @@ export class ApiStack extends Stack {
   public readonly mediaBucket: Bucket;
   /** Domain of the API function's Function URL, the edge distribution's /api/* origin. */
   public readonly functionUrlDomain: string;
+  /** The API function's Function URL (AWS_IAM). */
+  public readonly functionUrl: FunctionUrl;
 
   constructor(scope: Construct, id: string, props: ApiStackProps) {
     super(scope, id, props);
@@ -317,8 +319,10 @@ export class ApiStack extends Stack {
 
     // The edge distribution's /api/* origin (ADR-0009 amendment). AWS_IAM means
     // only signed requests get in: CloudFront signs every one with its origin
-    // access control, so the URL cannot be called directly.
+    // access control, so the URL cannot be called directly. The development
+    // canary's health check calls it too, signed with its own role (zero cost).
     const functionUrl = this.apiFunction.function.addFunctionUrl({ authType: FunctionUrlAuthType.AWS_IAM });
+    this.functionUrl = functionUrl;
     this.functionUrlDomain = Fn.select(2, Fn.split("/", functionUrl.url));
 
     // The distribution lives in us-east-1 and reads this stack's URL, so it

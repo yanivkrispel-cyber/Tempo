@@ -2,7 +2,7 @@ import * as path from "node:path";
 import { Duration, Stack, StackProps } from "aws-cdk-lib";
 import { HttpApi } from "aws-cdk-lib/aws-apigatewayv2";
 import { UserPool, UserPoolClient } from "aws-cdk-lib/aws-cognito";
-import { Architecture, Code, Function as LambdaFunction, LoggingFormat, Runtime } from "aws-cdk-lib/aws-lambda";
+import { Architecture, Code, FunctionUrl, Function as LambdaFunction, LoggingFormat, Runtime } from "aws-cdk-lib/aws-lambda";
 import { Schedule, ScheduleExpression, ScheduleTargetInput } from "aws-cdk-lib/aws-scheduler";
 import { LambdaInvoke } from "aws-cdk-lib/aws-scheduler-targets";
 import { Topic } from "aws-cdk-lib/aws-sns";
@@ -31,6 +31,8 @@ export function devCanaryTopicName(config: TempoEnvironmentConfig): string {
 export interface DevCanaryStackProps extends StackProps {
   readonly config: TempoEnvironmentConfig;
   readonly httpApi: HttpApi;
+  /** The API function's Function URL: the health check calls it, signed, so it costs nothing (API Gateway bills per request). */
+  readonly apiFunctionUrl: FunctionUrl;
   readonly userPool: UserPool;
   readonly clientWebClient: UserPoolClient;
 }
@@ -38,7 +40,9 @@ export interface DevCanaryStackProps extends StackProps {
 /**
  * The development canary (Wave Q, Q10; ADR-0025). Production has its own
  * canary in the edge stack, behind CloudFront. This one calls the API directly,
- * because development runs without the edge. There is no CloudWatch alarm here:
+ * because development runs without the edge: the 5-minute health check through
+ * the API function's Function URL (a Lambda invocation, always free), the hourly
+ * deep check through API Gateway (billed per request on this account). There is no CloudWatch alarm here:
  * development keeps zero alarms (the ten free ones are pooled across the
  * Organization; alarm-budget.test.ts), unless `pilotAlarmsEnabled` is on; the
  * observability stack then watches this function's failed runs. The function keeps the last three
@@ -72,6 +76,7 @@ export class DevCanaryStack extends Stack {
       code: Code.fromAsset(path.join(__dirname, "../../lambda/canary"), { exclude: ["*.d.ts"] }),
       environment: {
         API_URL: props.httpApi.apiEndpoint,
+        HEALTH_URL: props.apiFunctionUrl.url,
         USER_POOL_ID: props.userPool.userPoolId,
         CLIENT_ID: props.clientWebClient.userPoolClientId,
         SMOKE_PARAMETER_PATH: smokePath,
@@ -100,6 +105,7 @@ export class DevCanaryStack extends Stack {
     }).grantRead(canary);
     props.userPool.grant(canary, "cognito-idp:AdminInitiateAuth");
     topic.grantPublish(canary);
+    props.apiFunctionUrl.grantInvokeUrl(canary);
 
     for (const [check, minutes] of [
       ["health", DEV_CANARY_HEALTH_MINUTES],
