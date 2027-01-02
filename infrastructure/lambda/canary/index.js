@@ -4,7 +4,11 @@
  * { mode: "health" } every 5 minutes and { mode: "deep" } every 60 minutes:
  *   - health: GET /api/v1/health, which never touches the database (Neon Free
  *     has 100 CU-hours a month; a database call every 5 minutes would keep the
- *     compute awake).
+ *     compute awake). It goes to the API function's Function URL, signed with
+ *     the canary's role: a Lambda invocation is in the always-free tier, and
+ *     API Gateway bills every request on this account (Kris: zero cost,
+ *     January 2027). The deep check still goes through API Gateway, so the
+ *     gateway, its authorizer and routes are checked every hour.
  *   - deep: signs in as the smoke-test user (credentials read from SSM at run
  *     time, never logged), then GET /api/v1/me and one tenant read.
  * There is no CloudWatch alarm (development has none: the ten free alarms are
@@ -18,6 +22,7 @@ const { CognitoIdentityProviderClient, AdminInitiateAuthCommand } = require("@aw
 const { SNSClient, PublishCommand } = require("@aws-sdk/client-sns");
 
 const { WINDOW, nextState } = require("./state");
+const { signedGetHeaders } = require("./sigv4");
 const SELFTEST_FAIL_PATH = "/api/v1/canary-selftest-not-found";
 
 const ssm = new SSMClient({});
@@ -29,12 +34,31 @@ async function call(path, token) {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     signal: AbortSignal.timeout(10_000)
   });
+  return checked(path, response);
+}
+
+/** GET through the API function's Function URL, signed with the canary's own credentials (Lambda puts them in the environment). */
+async function callFunctionUrl(path) {
+  const url = `${process.env.HEALTH_URL.replace(/\/$/, "")}${path}`;
+  const credentials = {
+    accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+    secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+    sessionToken: process.env.AWS_SESSION_TOKEN
+  };
+  const response = await fetch(url, {
+    headers: signedGetHeaders(url, credentials, process.env.AWS_REGION),
+    signal: AbortSignal.timeout(10_000)
+  });
+  return checked(path, response);
+}
+
+function checked(path, response) {
   if (response.status !== 200) throw new Error(`GET ${path} returned ${response.status}`);
   return response.json();
 }
 
 async function health(path) {
-  const body = await call(path);
+  const body = process.env.HEALTH_URL ? await callFunctionUrl(path) : await call(path);
   if (body.status !== "healthy") throw new Error(`GET ${path} reported status ${body.status}`);
   return `healthy, version ${body.version}`;
 }
@@ -71,7 +95,7 @@ async function notify(check, state, failures, detail) {
       TopicArn: process.env.TOPIC_ARN,
       Subject: `${prefix}tempo-dev canary: ${check} ${state.alerting ? "failing" : "recovered"}`,
       Message: [
-        `Check: ${check} (${process.env.API_URL})`,
+        `Check: ${check} (${check === "deep" || !process.env.HEALTH_URL ? process.env.API_URL : process.env.HEALTH_URL})`,
         `State: ${what} since ${state.since}`,
         `Last result: ${detail}`,
         `Logs: CloudWatch log group ${process.env.LOG_GROUP}`

@@ -83,6 +83,7 @@ export class TempoStage extends Stage {
         config,
         env,
         httpApi: api.httpApi,
+        apiFunctionUrl: api.functionUrl,
         userPool: identity.userPool,
         clientWebClient: identity.clientWebClient
       });

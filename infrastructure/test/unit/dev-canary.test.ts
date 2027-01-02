@@ -2,6 +2,7 @@ import { Stack } from "aws-cdk-lib";
 import { Match, Template } from "aws-cdk-lib/assertions";
 import { describe, expect, it } from "vitest";
 import { nextState } from "../../lambda/canary/state";
+import { signedGetHeaders } from "../../lambda/canary/sigv4";
 import { dev, prod } from "./helpers/synth";
 
 function canaryStack(stage: typeof dev): Stack | undefined {
@@ -58,6 +59,42 @@ describe("Development canary (Wave Q, Q10)", () => {
         ])
       }
     });
+  });
+});
+
+describe("Zero-cost health check (January 2027)", () => {
+  const stack = canaryStack(dev);
+  if (!stack) throw new Error("dev has no Canary stack");
+  const template = Template.fromStack(stack);
+
+  it("calls the API function's Function URL, not API Gateway, and may invoke only that URL", () => {
+    const fn = Object.values(template.findResources("AWS::Lambda::Function")).find(
+      (f) => f.Properties.FunctionName === "tempo-dev-api-canary"
+    );
+    const variables = fn?.Properties.Environment.Variables;
+    expect(JSON.stringify(variables.HEALTH_URL)).toContain("FunctionUrl");
+    expect(JSON.stringify(variables.API_URL)).not.toContain("FunctionUrl");
+    const statements = Object.values(template.findResources("AWS::IAM::Policy")).flatMap(
+      (p) => p.Properties.PolicyDocument.Statement as Array<{ Action: string | string[]; Resource: unknown }>
+    );
+    const invoke = statements.find((s) => JSON.stringify(s.Action).includes("lambda:InvokeFunctionUrl"));
+    expect(invoke).toBeDefined();
+    expect(JSON.stringify(invoke?.Resource)).toContain("ApiFunction");
+  });
+
+  it("signs with SigV4 for the lambda service (AWS test-suite key, fixed clock)", () => {
+    const headers = signedGetHeaders(
+      "https://abc.lambda-url.eu-central-1.on.aws/api/v1/health",
+      { accessKeyId: "AKIDEXAMPLE", secretAccessKey: "wJalrXUtnFEMI/K7MDENG+bPxRfiCYEXAMPLEKEY", sessionToken: "token" },
+      "eu-central-1",
+      new Date("2027-01-02T03:04:05.678Z")
+    );
+    expect(headers["x-amz-date"]).toBe("20270102T030405Z");
+    expect(headers["x-amz-security-token"]).toBe("token");
+    expect(headers).not.toHaveProperty("host");
+    expect(headers.authorization).toMatch(
+      /^AWS4-HMAC-SHA256 Credential=AKIDEXAMPLE\/20270102\/eu-central-1\/lambda\/aws4_request, SignedHeaders=host;x-amz-date;x-amz-security-token, Signature=[0-9a-f]{64}$/
+    );
   });
 });
 
