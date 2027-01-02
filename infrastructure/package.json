@@ -14,15 +14,15 @@
   },
   "devDependencies": {
     "@types/node": "22.10.10",
-    "aws-cdk": "2.1149.0",
+    "aws-cdk": "2.1152.0",
     "cdk-nag": "3.1.0",
     "ts-node": "10.9.2",
     "typescript": "6.0.3",
-    "vitest": "5.1.1",
-    "wrangler": "4.171.1"
+    "vitest": "5.1.2",
+    "wrangler": "4.177.0"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.278.0",
+    "aws-cdk-lib": "2.279.0",
     "constructs": "10.8.1",
     "source-map-support": "0.5.21"
   }
